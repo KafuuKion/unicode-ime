@@ -1,0 +1,11 @@
+{
+  "name": "Unicode IME",
+  "short_name": "Unicode IME",
+  "description": "Local Unicode text styles, transformations, and escapes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f2fa",
+  "theme_color": "#6750a4",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

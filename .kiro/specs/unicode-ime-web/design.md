@@ -1,0 +1,161 @@
+# Unicode IME Web Design
+
+## Overview
+
+The web version is a static TypeScript progressive web application in `Web/`. Cloudflare Pages serves the production `Web/dist/` output. All Unicode processing is compiled into browser JavaScript and executes synchronously on the client.
+
+The native application remains the behavioral reference. The browser port excludes keyboard-only `MacOptionKeyMap` and `ReplacementTargetPlanner` behavior because a webpage owns its editor selection directly and cannot become a system keyboard.
+
+## Technology
+
+- TypeScript with strict checking
+- Native DOM APIs and ES modules
+- No runtime framework and no runtime package dependency
+- One exact, pinned TypeScript development dependency
+- Node's built-in test runner
+- A small Node build script that copies static assets after TypeScript compilation
+- CSS custom properties and media queries for responsive/adaptive presentation
+
+This avoids a client runtime dependency while keeping the conversion core typed and independently testable.
+
+## Repository layout
+
+```text
+Web/
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── tsconfig.test.json
+├── index.html
+├── scripts/build.mjs
+├── public/
+│   ├── manifest.webmanifest
+│   ├── service-worker.js
+│   └── icon.svg
+├── src/
+│   ├── main.ts
+│   ├── styles.css
+│   ├── core/
+│   │   ├── unicode.ts
+│   │   ├── textStyles.ts
+│   │   ├── braille.ts
+│   │   ├── fractions.ts
+│   │   ├── interleave.ts
+│   │   ├── combining.ts
+│   │   ├── percent.ts
+│   │   ├── escapes.ts
+│   │   ├── punycode.ts
+│   │   ├── idn.ts
+│   │   ├── dakuten.ts
+│   │   ├── katakana.ts
+│   │   └── operations.ts
+│   ├── state/
+│   │   ├── model.ts
+│   │   └── preferences.ts
+│   └── ui/
+│       ├── app.ts
+│       ├── editor.ts
+│       ├── stylesPanel.ts
+│       ├── transformationsPanel.ts
+│       └── escapesPanel.ts
+└── tests/
+    └── *.test.ts
+```
+
+`dist/` and temporary test output are ignored.
+
+## Unicode boundary
+
+Different native operations use different text units:
+
+- Code points: style mapping, escapes, Punycode
+- UTF-8 bytes: percent conversion and DNS byte limits
+- Extended graphemes: backward styles, interleave, combining effects, dakuten, Katakana
+- UTF-16 offsets: textarea selection and JavaScript slicing
+
+`core/unicode.ts` centralizes these boundaries. `Intl.Segmenter` supplies grapheme segmentation. Code-point iteration uses `for...of`/`Array.from`; it must not use UTF-16 indexing for transformation internals.
+
+## Transformation core
+
+Each transformation module is pure: input plus options produces output or a typed error/result. No core module imports DOM, storage, clipboard, files, service workers, or network APIs.
+
+`core/operations.ts` defines a discriminated operation descriptor and one dispatcher. UI previews, result dialogs, Copy, and Replace all derive from the same operation result so they cannot diverge.
+
+Text style tables are literal ports of the Swift scalar tables. Unsupported text is preserved. Punycode and DNS validation are explicit TypeScript ports; browser `URL.hostname` is used only for the browser's UTS #46 ToASCII step, followed by the same canonical and length validation used by the native core.
+
+## State model
+
+The app owns one mutable state object:
+
+```ts
+type AppState = {
+  draft: string;
+  revision: number;
+  selection: { start: number; end: number; revision: number } | null;
+  activeSection: 'styles' | 'transformations' | 'escapes';
+  history: { past: Snapshot[]; future: Snapshot[] };
+  preferences: Preferences;
+  selectedTransformation: TransformationId;
+  escapeOperation: 'encode' | 'decode';
+  zalgoSeed: bigint;
+  message: UiMessage | null;
+};
+```
+
+Output remains derived data rather than mutable state. Zalgo seed changes only through Regenerate. Draft, history, selection, and seed remain in memory; preferences are stored in `localStorage`.
+
+## History
+
+Every committed text change records the previous complete draft and action name. Undo moves the current draft to `future`; redo reverses that move. New edits clear `future`. Consecutive plain typing input may be coalesced; transformation, paste, import, Clear, and Replace are always distinct history entries.
+
+The app intercepts keyboard history commands and `beforeinput` history events. It does not assume script-driven edits join browser-native textarea history consistently.
+
+## UI rendering
+
+The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, result, history controls, dialogs, and status region.
+
+The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range.
+
+At compact width, CSS displays tabs and hides the sidebar. At wide width, it displays a sidebar and hides tabs. Both controls update the same state and panel instances.
+
+## Clipboard and import services
+
+Clipboard and files are the only content-bearing browser side effects:
+
+- `navigator.clipboard.readText()` and `.writeText()` run only from user actions.
+- Paste events replace the complete draft.
+- Focused-editor copy remains native; unfocused copy supplies the active result.
+- File metadata is checked before `arrayBuffer()`.
+- A confirmation dialog precedes decoding.
+- Decode supports UTF-8 and BOM-directed UTF-16LE/BE.
+
+No content leaves the browser.
+
+## PWA and static deployment
+
+The manifest defines standalone display, theme colors, and the SVG icon. The service worker caches only same-origin successful GET responses and serves cached static assets when offline. It does not intercept or create transformation APIs.
+
+The build output contains only static files. Cloudflare Pages configuration:
+
+- Root directory: `Web`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Node version: current Node 24 LTS
+
+Cloudflare Access is configured outside the repository with an allow policy for approved email addresses.
+
+## Errors
+
+- Percent and IDN failures preserve source output, show a concise error, and disable Copy/Replace.
+- Escape decoding preserves invalid fragments, lists issues, and allows Copy/Replace.
+- Clipboard permission failures and unsupported file encodings leave the draft unchanged.
+- Unsupported `Intl.Segmenter` prevents startup and displays a compatibility message.
+
+## Validation
+
+- TypeScript strict type check
+- Node unit tests for all transformation families and 35 style table cardinality/fixtures
+- Production static build
+- Inspection that `dist/` contains no server code and source has no transformation network calls
+- Browser smoke test at phone and desktop widths when a browser runtime is available
+- Native `UnicodeCore` tests remain the reference suite; the web tests carry representative golden vectors from each Swift suite
