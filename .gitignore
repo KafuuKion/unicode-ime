@@ -8,3 +8,4 @@ xcuserdata/
 Web/node_modules/
 Web/dist/
 Web/.test-dist/
+__pycache__/

@@ -73,3 +73,11 @@ Keep allowed identities out of source. Configure Cloudflare Access policies duri
 ## Toolchain
 
 Use current Node 24 LTS for local/Cloudflare builds and pin the exact TypeScript package version. The current development machine has no Node runtime, so validation may use a temporary Node distribution outside the repository; no system-wide installation is required.
+
+## Repository privacy boundary
+
+Treat repository access by Cloudflare and other source, build, or deployment services as disclosure beyond the local machine, even while the repository remains private.
+
+Keep personal contact details, local account names, home-directory paths, machine identifiers, IDE user data, and credentials out of tracked files and commit metadata. Preserve the author display name and required Apple team, bundle, and app-group identifiers. Use a non-routable commit email and `Developer` in generated source headers.
+
+Enforce this boundary with the tracked repository privacy checker and pre-commit hook. Run the full tracked-file scan again before connecting the repository to an external service.
