@@ -13,5 +13,8 @@ struct Unicode_IMEApp: App {
         WindowGroup {
             ContentView()
         }
+        .commands {
+            HostCommands()
+        }
     }
 }

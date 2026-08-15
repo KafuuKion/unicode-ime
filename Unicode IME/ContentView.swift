@@ -1,21 +1,2231 @@
-//
-//  ContentView.swift
-//  Unicode IME
-//
-//  Created by Developer on 2026/08/14.
-//
-
 import SwiftUI
+import UnicodeCore
+import UniformTypeIdentifiers
+
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+private enum SharedHostSettings {
+    static let store = UserDefaults(
+        suiteName: "group.com.kafuukion.Unicode-IME"
+    ) ?? .standard
+}
 
 struct ContentView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
+
+    @StateObject private var draft = DraftModel(
+        text: "Hello · 你好 · こんにちは · 안녕하세요 · 👋"
+    )
+    @State private var activeSection: FeatureSection = .textStyles
+    @State private var textSelection: TextSelection?
+    @State private var sectionResults: [FeatureSection: SectionResult] = [:]
+    @State private var editorFrames: [FeatureSection: CGRect] = [:]
+    @State private var hasObservedInitialActive = false
+    @State private var isDropTargeted = false
+    @State private var dropAlert: DropAlert?
+    @FocusState private var focusedEditor: FeatureSection?
+    @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
+    @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
+    @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
+
+    private var sidebarSelection: Binding<FeatureSection?> {
+        Binding(
+            get: { activeSection },
+            set: { selection in
+                if let selection {
+                    activeSection = selection
+                }
+            }
+        )
+    }
+
+    private var activeResult: SectionResult? {
+        sectionResults[activeSection]
+    }
+
+    private var hostCommandContext: HostCommandContext {
+        HostCommandContext(
+            canCopyResult: activeResult?.canCopy == true,
+            copyResult: copyActiveResult,
+            pasteAndReplaceInput: pasteAndReplaceInput
+        )
+    }
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        ZStack {
+            if horizontalSizeClass == .compact {
+                compactNavigation
+            } else {
+                regularNavigation
+            }
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active else { return }
+
+            if !hasObservedInitialActive {
+                hasObservedInitialActive = true
+                guard readsClipboardOnLaunch, LaunchClipboardRead.claim() else { return }
+                replaceEntireInputFromClipboard(actionName: "Read Clipboard on Launch")
+            } else if readsClipboardOnReturn {
+                replaceEntireInputFromClipboard(actionName: "Read Clipboard on Return")
+            }
+        }
+        .onPreferenceChange(SectionResultPreferenceKey.self) { results in
+            sectionResults = results
+        }
+        .onPreferenceChange(InputEditorFramePreferenceKey.self) { frames in
+            editorFrames = frames
+        }
+        .simultaneousGesture(
+            SpatialTapGesture(coordinateSpace: .global)
+                .onEnded { value in
+                    guard
+                        let focusedEditor,
+                        let editorFrame = editorFrames[focusedEditor],
+                        !editorFrame.contains(value.location)
+                    else {
+                        return
+                    }
+                    self.focusedEditor = nil
+                }
+        )
+        .focusedSceneValue(\.hostCommandContext, hostCommandContext)
+        .onDrop(
+            of: [UTType.fileURL.identifier, UTType.plainText.identifier],
+            isTargeted: $isDropTargeted,
+            perform: handleDrop
+        )
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.accentColor.opacity(0.08))
+                    .stroke(Color.accentColor, lineWidth: 2)
+                    .padding(4)
+                    .allowsHitTesting(false)
+            }
+        }
+        .alert(item: $dropAlert) { alert in
+            switch alert.kind {
+            case .error(let message):
+                Alert(
+                    title: Text(alert.title),
+                    message: Text(message),
+                    dismissButton: .default(Text("OK"))
+                )
+            case .confirm(let file):
+                Alert(
+                    title: Text(alert.title),
+                    message: Text("Import \(file.name) (\(file.formattedSize))?"),
+                    primaryButton: .cancel(),
+                    secondaryButton: .default(Text("Import")) {
+                        importTextFile(file)
+                    }
+                )
+            }
+        }
+    }
+
+    private var compactNavigation: some View {
+        TabView(selection: $activeSection) {
+            ForEach(FeatureSection.allCases) { section in
+                NavigationStack {
+                    FeatureSectionView(
+                        section: section,
+                        draft: draft,
+                        textSelection: $textSelection,
+                        focusedEditor: $focusedEditor
+                    )
+                }
+                .tabItem {
+                    Label(section.title, systemImage: section.symbolName)
+                }
+                .tag(section)
+            }
+        }
+    }
+
+    private var regularNavigation: some View {
+        NavigationSplitView {
+            List(FeatureSection.allCases, selection: sidebarSelection) { section in
+                Label(section.title, systemImage: section.symbolName)
+                    .tag(section)
+            }
+            .navigationTitle("Unicode IME")
+        } detail: {
+            NavigationStack {
+                FeatureSectionView(
+                    section: activeSection,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: $focusedEditor
+                )
+            }
+        }
+    }
+
+    private func copyActiveResult() {
+        guard let activeResult, activeResult.canCopy else { return }
+        HostClipboard.writeText(activeResult.output)
+    }
+
+    private func pasteAndReplaceInput() {
+        replaceEntireInputFromClipboard(actionName: "Paste and Replace Input")
+    }
+
+    private func replaceEntireInputFromClipboard(actionName: String) {
+        guard let clipboardText = HostClipboard.readText() else { return }
+        replaceEntireInput(with: clipboardText, actionName: actionName)
+    }
+
+    private func replaceEntireInput(with text: String, actionName: String) {
+        textSelection = nil
+        draft.replaceText(with: text, actionName: actionName)
+    }
+
+    private func handleDrop(providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first else { return false }
+
+        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
+                guard error == nil, let url = Self.fileURL(from: item) else {
+                    Task { @MainActor in
+                        showDropError("The dropped file URL could not be read.")
+                    }
+                    return
+                }
+
+                Task { @MainActor in
+                    prepareDroppedFile(at: url)
+                }
+            }
+            return true
+        }
+
+        guard provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) else {
+            return false
+        }
+
+        provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, error in
+            guard error == nil, let text = Self.plainText(from: item) else {
+                Task { @MainActor in
+                    showDropError("The dropped text could not be read.")
+                }
+                return
+            }
+
+            Task { @MainActor in
+                replaceEntireInput(with: text, actionName: "Import Dropped Text")
+            }
+        }
+        return true
+    }
+
+    nonisolated private static func fileURL(from item: NSSecureCoding?) -> URL? {
+        if let url = item as? URL {
+            return url
+        }
+        if let data = item as? Data {
+            return NSURL(absoluteURLWithDataRepresentation: data, relativeTo: nil) as URL
+        }
+        return nil
+    }
+
+    nonisolated private static func plainText(from item: NSSecureCoding?) -> String? {
+        if let text = item as? String {
+            return text
+        }
+        if let text = item as? NSString {
+            return text as String
+        }
+        if let data = item as? Data {
+            return String(data: data, encoding: .utf8)
+        }
+        return nil
+    }
+
+    private func prepareDroppedFile(at url: URL) {
+        let accessedSecurityScope = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessedSecurityScope {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        do {
+            let values = try url.resourceValues(forKeys: [
+                .contentTypeKey,
+                .fileSizeKey,
+                .isRegularFileKey,
+                .nameKey
+            ])
+            guard values.isRegularFile == true else {
+                showDropError("Only regular text files can be imported.")
+                return
+            }
+
+            let contentTypeIsText = values.contentType?.conforms(to: .text) == true
+            let extensionIsText = UTType(filenameExtension: url.pathExtension)?.conforms(to: .text) == true
+            guard contentTypeIsText || extensionIsText else {
+                showDropError("The dropped file is not a supported text file.")
+                return
+            }
+            guard let byteSize = values.fileSize else {
+                showDropError("The dropped file size is unavailable.")
+                return
+            }
+
+            let byteLimit = Int64(importFileLimitMiB) * 1_048_576
+            guard Int64(byteSize) <= byteLimit else {
+                showDropError(
+                    "The dropped file is \(ByteCountFormatter.string(fromByteCount: Int64(byteSize), countStyle: .file)), which exceeds the \(importFileLimitMiB) MiB limit."
+                )
+                return
+            }
+
+            let file = PendingTextFile(
+                url: url,
+                name: values.name ?? url.lastPathComponent,
+                byteSize: Int64(byteSize)
+            )
+            dropAlert = DropAlert(
+                title: "Import Text File",
+                kind: .confirm(file)
+            )
+        } catch {
+            showDropError("The dropped file metadata could not be read: \(error.localizedDescription)")
+        }
+    }
+
+    private func importTextFile(_ file: PendingTextFile) {
+        Task {
+            do {
+                let text = try await Task.detached {
+                    let accessedSecurityScope = file.url.startAccessingSecurityScopedResource()
+                    defer {
+                        if accessedSecurityScope {
+                            file.url.stopAccessingSecurityScopedResource()
+                        }
+                    }
+                    var usedEncoding = String.Encoding.utf8
+                    return try String(contentsOf: file.url, usedEncoding: &usedEncoding)
+                }.value
+                replaceEntireInput(with: text, actionName: "Import Text File")
+            } catch {
+                showDropError("The text file could not be imported: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func showDropError(_ message: String) {
+        dropAlert = DropAlert(title: "Unable to Import", kind: .error(message))
+    }
+}
+
+private struct PendingTextFile: Sendable {
+    let url: URL
+    let name: String
+    let byteSize: Int64
+
+    var formattedSize: String {
+        ByteCountFormatter.string(fromByteCount: byteSize, countStyle: .file)
+    }
+}
+
+private struct DropAlert: Identifiable {
+    enum Kind {
+        case error(String)
+        case confirm(PendingTextFile)
+    }
+
+    let id = UUID()
+    let title: String
+    let kind: Kind
+}
+
+private enum FeatureSection: String, CaseIterable, Identifiable {
+    case textStyles
+    case transformations
+    case unicodeEscapes
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .textStyles: "Text Styles"
+        case .transformations: "Transformations"
+        case .unicodeEscapes: "Unicode Escapes"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .textStyles: "textformat"
+        case .transformations: "wand.and.stars"
+        case .unicodeEscapes: "chevron.left.forwardslash.chevron.right"
+        }
+    }
+}
+
+private struct SectionResult: Equatable {
+    let output: String
+    let canCopy: Bool
+}
+
+private struct SectionResultPreferenceKey: PreferenceKey {
+    static let defaultValue: [FeatureSection: SectionResult] = [:]
+
+    static func reduce(
+        value: inout [FeatureSection: SectionResult],
+        nextValue: () -> [FeatureSection: SectionResult]
+    ) {
+        value.merge(nextValue()) { _, latest in latest }
+    }
+}
+
+private struct InputEditorFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [FeatureSection: CGRect] = [:]
+
+    static func reduce(
+        value: inout [FeatureSection: CGRect],
+        nextValue: () -> [FeatureSection: CGRect]
+    ) {
+        value.merge(nextValue()) { _, latest in latest }
+    }
+}
+
+private struct FeatureSectionView: View {
+    let section: FeatureSection
+    @ObservedObject var draft: DraftModel
+    @Binding var textSelection: TextSelection?
+    var focusedEditor: FocusState<FeatureSection?>.Binding
+    @State private var scrollToResultRequest = 0
+
+    var body: some View {
+        Group {
+            switch section {
+            case .textStyles:
+                TextStylesPanel(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor,
+                    scrollToResultRequest: scrollToResultRequest
+                )
+            case .transformations:
+                TransformationsPanel(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor,
+                    scrollToResultRequest: scrollToResultRequest
+                )
+            case .unicodeEscapes:
+                UnicodeEscapesPanel(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor,
+                    scrollToResultRequest: scrollToResultRequest
+                )
+            }
+        }
+        .navigationTitle(section.title)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    scrollToResultRequest += 1
+                } label: {
+                    Label("Scroll to Result", systemImage: "arrow.down.to.line")
+                }
+                .accessibilityIdentifier("scroll-to-result")
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            HStack(spacing: 8) {
+                Button {
+                    textSelection = nil
+                    draft.undoManager.undo()
+                } label: {
+                    Label("Undo", systemImage: "arrow.uturn.backward")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(!draft.undoManager.canUndo)
+                .accessibilityLabel("Undo")
+                .accessibilityIdentifier("undo")
+
+                Button {
+                    textSelection = nil
+                    draft.undoManager.redo()
+                } label: {
+                    Label("Redo", systemImage: "arrow.uturn.forward")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(!draft.undoManager.canRedo)
+                .accessibilityLabel("Redo")
+                .accessibilityIdentifier("redo")
+            }
+            .buttonStyle(.plain)
+            .padding(4)
+            .background(.regularMaterial, in: Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+            .padding(16)
+        }
+    }
+}
+
+private struct InputEditor: View {
+    let section: FeatureSection
+    @ObservedObject var draft: DraftModel
+    @Binding var textSelection: TextSelection?
+    var focusedEditor: FocusState<FeatureSection?>.Binding
+    @State private var isImportSettingsPresented = false
+    @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
+    @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
+    @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
+    @AppStorage("keyboard.doubleSpacePeriod", store: SharedHostSettings.store)
+    private var keyboardDoubleSpacePeriod = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextEditor(
+                text: Binding {
+                    draft.text
+                } set: { newText in
+                    draft.replaceText(with: newText, actionName: "Edit Text")
+                },
+                selection: $textSelection
+            )
+            .font(.body.monospaced())
+            .frame(minHeight: 180)
+            .padding(8)
+            .background(.background, in: RoundedRectangle(cornerRadius: 8))
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: InputEditorFramePreferenceKey.self,
+                        value: [section: proxy.frame(in: .global)]
+                    )
+                }
+            }
+            .focused(focusedEditor, equals: section)
+            .accessibilityLabel("Unicode input")
+            .accessibilityIdentifier("unicode-input")
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    importButtons(expanded: false)
+                }
+
+                VStack(spacing: 12) {
+                    importButtons(expanded: true)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+        }
+        .sheet(isPresented: $isImportSettingsPresented) {
+            NavigationStack {
+                Form {
+                    Section("Clipboard") {
+                        Toggle("Read Clipboard on Launch", isOn: $readsClipboardOnLaunch)
+                        Text("Reads clipboard text once when the process first becomes active.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+
+                        Toggle("Read Clipboard When Returning", isOn: $readsClipboardOnReturn)
+                        Text("Reads clipboard text whenever the app later returns to active use.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Section("Dropped Text Files") {
+                        Stepper(
+                            "Maximum file size: \(importFileLimitMiB) MiB",
+                            value: $importFileLimitMiB,
+                            in: 1...100
+                        )
+                        Text("Dropped files above this limit are rejected from their metadata before the app reads their contents.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    #if os(iOS)
+                    Section("Keyboard Setup") {
+                        Text("1. Open Settings › General › Keyboard › Keyboards › Add New Keyboard.\n2. Choose Unicode IME Keyboard.\n3. Open it in the keyboard list and enable Allow Full Access.")
+                            .font(.callout)
+                        Text("Full Access is used only to share your Unicode IME settings and for Cut, Copy, or Paste when you explicitly tap those keyboard toolbar buttons. Unicode IME has no networking.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                        Link(
+                            "Open Unicode IME Settings",
+                            destination: URL(string: UIApplication.openSettingsURLString)!
+                        )
+                    }
+
+                    Section("Keyboard Typing") {
+                        Toggle("Double-Space Period", isOn: $keyboardDoubleSpacePeriod)
+                        Text("Off by default. The keyboard suppresses this shortcut in URL, email, search, phone, and numeric fields.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Section("Keyboard Limitations") {
+                        Text("iOS may expose only part of a field and may disallow custom keyboards in secure, phone, or app-restricted fields. Sentence targeting uses the text the host app exposes; Field replacement always asks for confirmation.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    #endif
+                }
+                .formStyle(.grouped)
+                .navigationTitle("Settings")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            isImportSettingsPresented = false
+                        }
+                    }
+                }
+            }
+            .frame(minWidth: 340, minHeight: 300)
+        }
+    }
+
+    @ViewBuilder
+    private func importButtons(expanded: Bool) -> some View {
+        Button("Read Clipboard", systemImage: "doc.on.clipboard") {
+            guard let clipboardText = HostClipboard.readText() else { return }
+            textSelection = nil
+            draft.replaceText(with: clipboardText, actionName: "Read Clipboard")
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .accessibilityIdentifier("read-clipboard")
+
+        Button("Settings", systemImage: "gearshape") {
+            isImportSettingsPresented = true
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .accessibilityIdentifier("settings")
+    }
+}
+
+private enum EditorTarget {
+    case wholeInput
+    case selection(Range<String.Index>)
+    case unavailable
+}
+
+private func resolvedEditorTarget(for selection: TextSelection?, in text: String) -> EditorTarget {
+    guard let selection else { return .wholeInput }
+
+    func validated(_ range: Range<String.Index>) -> Range<String.Index>? {
+        guard
+            let lowerBound = String.Index(range.lowerBound, within: text),
+            let upperBound = String.Index(range.upperBound, within: text),
+            lowerBound <= upperBound
+        else {
+            return nil
+        }
+        return lowerBound..<upperBound
+    }
+
+    switch selection.indices {
+    case .selection(let range):
+        guard !range.isEmpty else { return .wholeInput }
+        guard let range = validated(range) else { return .unavailable }
+        return .selection(range)
+    case .multiSelection(let ranges):
+        let nonemptyRanges = ranges.ranges.filter { !$0.isEmpty }
+        guard !nonemptyRanges.isEmpty else { return .wholeInput }
+        guard nonemptyRanges.count == 1,
+              let sourceRange = nonemptyRanges.first,
+              let range = validated(sourceRange)
+        else {
+            return .unavailable
+        }
+        return .selection(range)
+    @unknown default:
+        return .unavailable
+    }
+}
+
+private enum TransformationOperation: String, CaseIterable, Identifiable {
+    case brailleEncode
+    case brailleDecode
+    case fractionSuperSubscript
+    case fractionPlainSlash
+    case fractionNumerator
+    case fractionDenominator
+    case fractionVulgar
+    case interleave
+    case zalgo
+    case fixedOverlay
+    case percentEncode
+    case percentDecode
+    case idnEncode
+    case idnDecode
+    case dakuten
+    case handakuten
+    case halfwidthKatakana
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .brailleEncode: "Encode"
+        case .brailleDecode: "Decode"
+        case .fractionSuperSubscript: FractionStyle.superSubscript.title
+        case .fractionPlainSlash: FractionStyle.plainSlash.title
+        case .fractionNumerator: FractionStyle.numerator.title
+        case .fractionDenominator: FractionStyle.denominator.title
+        case .fractionVulgar: FractionStyle.vulgar.title
+        case .interleave: "Interleave"
+        case .zalgo: "Zalgo"
+        case .fixedOverlay: "Fixed Overlay"
+        case .percentEncode: "URL Percent Encode"
+        case .percentDecode: "URL Percent Decode"
+        case .idnEncode: "IDN Encode"
+        case .idnDecode: "IDN Decode"
+        case .dakuten: "Dakuten"
+        case .handakuten: "Handakuten"
+        case .halfwidthKatakana: "Half-Width Katakana"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .brailleEncode: "English text to six-dot Unicode Braille"
+        case .brailleDecode: "Six-dot Unicode Braille to English text"
+        case .fractionSuperSubscript: "Superscript numerator, fraction slash, subscript denominator"
+        case .fractionPlainSlash: "One space on each side of an ASCII slash"
+        case .fractionNumerator: "Superscript numerator component"
+        case .fractionDenominator: "Subscript denominator component"
+        case .fractionVulgar: "One precomposed character when Unicode defines it"
+        case .interleave: "Insert, replace, or remove whitespace and dash characters"
+        case .zalgo: "Random combining marks with configurable count and placement"
+        case .fixedOverlay: "Apply one cataloged combining overlay to every grapheme"
+        case .percentEncode: "Encode non-ASCII UTF-8 bytes while preserving ASCII"
+        case .percentDecode: "Decode embedded percent byte runs as UTF-8"
+        case .idnEncode: "Convert a Unicode domain to validated ASCII labels"
+        case .idnDecode: "Convert validated ASCII labels to Unicode"
+        case .dakuten: "Append a combining voiced sound mark to selected categories"
+        case .handakuten: "Append a combining semi-voiced sound mark to selected categories"
+        case .halfwidthKatakana: "Convert supported Katakana to half-width forms"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .brailleEncode: "character.book.closed"
+        case .brailleDecode: "textformat.abc"
+        case .fractionSuperSubscript: "textformat.superscript"
+        case .fractionPlainSlash: "divide"
+        case .fractionNumerator: "arrow.up"
+        case .fractionDenominator: "arrow.down"
+        case .fractionVulgar: "number"
+        case .interleave: "arrow.left.and.right"
+        case .zalgo: "sparkles"
+        case .fixedOverlay: "square.on.circle"
+        case .percentEncode: "percent"
+        case .percentDecode: "text.badge.checkmark"
+        case .idnEncode: "globe"
+        case .idnDecode: "character.cursor.ibeam"
+        case .dakuten: "character.ja"
+        case .handakuten: "circle.dotted"
+        case .halfwidthKatakana: "rectangle.compress.vertical"
+        }
+    }
+
+    var actionName: String {
+        switch self {
+        case .brailleEncode: "Encode Braille"
+        case .brailleDecode: "Decode Braille"
+        case .fractionSuperSubscript,
+             .fractionPlainSlash,
+             .fractionNumerator,
+             .fractionDenominator,
+             .fractionVulgar:
+            "Format Fraction"
+        case .interleave: "Interleave Text"
+        case .zalgo: "Apply Zalgo"
+        case .fixedOverlay: "Apply Combining Overlay"
+        case .percentEncode: "Percent Encode"
+        case .percentDecode: "Percent Decode"
+        case .idnEncode: "Encode IDN"
+        case .idnDecode: "Decode IDN"
+        case .dakuten: "Apply Dakuten"
+        case .handakuten: "Apply Handakuten"
+        case .halfwidthKatakana: "Convert to Half-Width Katakana"
+        }
+    }
+
+    var fractionStyle: FractionStyle? {
+        switch self {
+        case .fractionSuperSubscript: .superSubscript
+        case .fractionPlainSlash: .plainSlash
+        case .fractionNumerator: .numerator
+        case .fractionDenominator: .denominator
+        case .fractionVulgar: .vulgar
+        case .brailleEncode,
+             .brailleDecode,
+             .interleave,
+             .zalgo,
+             .fixedOverlay,
+             .percentEncode,
+             .percentDecode,
+             .idnEncode,
+             .idnDecode,
+             .dakuten,
+             .handakuten,
+             .halfwidthKatakana:
+            nil
+        }
+    }
+}
+
+private struct TransformationsPanel: View {
+    let section: FeatureSection
+    @ObservedObject var draft: DraftModel
+    @Binding var textSelection: TextSelection?
+    var focusedEditor: FocusState<FeatureSection?>.Binding
+    let scrollToResultRequest: Int
+
+    @State private var selectedOperation: TransformationOperation = .dakuten
+    @State private var isResultPopoverPresented = false
+    @AppStorage("keyboard.interleave.character", store: SharedHostSettings.store)
+    private var interleaveCharacter: InterleaveCharacter = .space
+    @AppStorage("keyboard.interleave.position", store: SharedHostSettings.store)
+    private var interleavePosition: InterleavePosition = .betweenAll
+    @AppStorage("keyboard.interleave.custom", store: SharedHostSettings.store)
+    private var customInterleave = ""
+    @AppStorage("keyboard.zalgo.count", store: SharedHostSettings.store)
+    private var zalgoCount = 3
+    @AppStorage("keyboard.zalgo.placement", store: SharedHostSettings.store)
+    private var zalgoPlacement: ZalgoPlacement = .both
+    @AppStorage("keyboard.zalgo.skipWhitespace", store: SharedHostSettings.store)
+    private var zalgoSkipsWhitespace = false
+    @State private var zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
+    @AppStorage("keyboard.combiningEffect", store: SharedHostSettings.store)
+    private var combiningEffect: CombiningEffect = .overline
+
+    @AppStorage("host.dakuten.lettersKanaHanNumbers", store: SharedHostSettings.store)
+    private var includesDakutenLettersKanaHanNumbers = true
+    @AppStorage("host.dakuten.punctuationAndSymbols", store: SharedHostSettings.store)
+    private var includesDakutenPunctuationAndSymbols = true
+    @AppStorage("host.dakuten.emoji", store: SharedHostSettings.store)
+    private var includesDakutenEmoji = true
+    @AppStorage("host.dakuten.whitespace", store: SharedHostSettings.store)
+    private var includesDakutenWhitespace = false
+
+    private static let brailleOperations: [TransformationOperation] = [
+        .brailleEncode,
+        .brailleDecode
+    ]
+
+    private static let fractionOperations: [TransformationOperation] = [
+        .fractionSuperSubscript,
+        .fractionPlainSlash,
+        .fractionNumerator,
+        .fractionDenominator,
+        .fractionVulgar
+    ]
+
+    private struct TransformationResult {
+        let output: String
+        let errorDescription: String?
+    }
+
+    private var dakutenCategories: Set<DakutenCategory> {
+        var categories: Set<DakutenCategory> = []
+        if includesDakutenLettersKanaHanNumbers {
+            categories.insert(.lettersKanaHanNumbers)
+        }
+        if includesDakutenPunctuationAndSymbols {
+            categories.insert(.punctuationAndSymbols)
+        }
+        if includesDakutenEmoji {
+            categories.insert(.emoji)
+        }
+        if includesDakutenWhitespace {
+            categories.insert(.whitespace)
+        }
+        return categories
+    }
+
+    private var editorTarget: EditorTarget {
+        resolvedEditorTarget(for: textSelection, in: draft.text)
+    }
+
+    private var targetText: String? {
+        switch editorTarget {
+        case .wholeInput:
+            draft.text
+        case .selection(let range):
+            String(draft.text[range])
+        case .unavailable:
+            nil
+        }
+    }
+
+    private var transformationResult: TransformationResult {
+        guard let targetText else {
+            return TransformationResult(output: "", errorDescription: nil)
+        }
+
+        switch selectedOperation {
+        case .brailleEncode:
+            return TransformationResult(
+                output: UnicodeTransformer.encodeBraille(targetText),
+                errorDescription: nil
+            )
+        case .brailleDecode:
+            return TransformationResult(
+                output: UnicodeTransformer.decodeBraille(targetText),
+                errorDescription: nil
+            )
+        case .fractionSuperSubscript,
+             .fractionPlainSlash,
+             .fractionNumerator,
+             .fractionDenominator,
+             .fractionVulgar:
+            guard let style = selectedOperation.fractionStyle else {
+                return TransformationResult(output: targetText, errorDescription: nil)
+            }
+            return TransformationResult(
+                output: UnicodeTransformer.transformFraction(targetText, style: style),
+                errorDescription: nil
+            )
+        case .interleave:
+            return TransformationResult(
+                output: UnicodeTransformer.interleave(
+                    targetText,
+                    character: interleaveCharacter,
+                    custom: customInterleave,
+                    position: interleavePosition
+                ),
+                errorDescription: nil
+            )
+        case .zalgo:
+            return TransformationResult(
+                output: UnicodeTransformer.applyZalgo(
+                    targetText,
+                    count: zalgoCount,
+                    placement: zalgoPlacement,
+                    skipWhitespace: zalgoSkipsWhitespace,
+                    seed: zalgoSeed
+                ),
+                errorDescription: nil
+            )
+        case .fixedOverlay:
+            return TransformationResult(
+                output: UnicodeTransformer.applyCombiningEffect(
+                    targetText,
+                    effect: combiningEffect
+                ),
+                errorDescription: nil
+            )
+        case .percentEncode:
+            return TransformationResult(
+                output: UnicodeTransformer.encodePercent(targetText),
+                errorDescription: nil
+            )
+        case .percentDecode:
+            do {
+                return TransformationResult(
+                    output: try UnicodeTransformer.decodePercent(targetText),
+                    errorDescription: nil
+                )
+            } catch {
+                return TransformationResult(
+                    output: targetText,
+                    errorDescription: error.localizedDescription
+                )
+            }
+        case .idnEncode:
+            do {
+                return TransformationResult(
+                    output: try UnicodeTransformer.encodeIDN(targetText),
+                    errorDescription: nil
+                )
+            } catch {
+                return TransformationResult(
+                    output: targetText,
+                    errorDescription: error.localizedDescription
+                )
+            }
+        case .idnDecode:
+            do {
+                return TransformationResult(
+                    output: try UnicodeTransformer.decodeIDN(targetText),
+                    errorDescription: nil
+                )
+            } catch {
+                return TransformationResult(
+                    output: targetText,
+                    errorDescription: error.localizedDescription
+                )
+            }
+        case .dakuten, .handakuten:
+            let mark: KanaCombiningMark = selectedOperation == .dakuten
+                ? .dakuten
+                : .handakuten
+            return TransformationResult(
+                output: UnicodeTransformer.applyKanaCombiningMark(
+                    targetText,
+                    mark: mark,
+                    categories: dakutenCategories
+                ),
+                errorDescription: nil
+            )
+        case .halfwidthKatakana:
+            return TransformationResult(
+                output: UnicodeTransformer.toHalfwidthKatakana(targetText),
+                errorDescription: nil
+            )
+        }
+    }
+
+    private var result: String {
+        transformationResult.output
+    }
+
+    private var resultErrorDescription: String? {
+        transformationResult.errorDescription
+    }
+
+    private var resultTitle: String {
+        let target: String
+        switch editorTarget {
+        case .wholeInput: target = "Entire Input"
+        case .selection: target = "Selection"
+        case .unavailable: target = "Multiple Selections Unavailable"
+        }
+        return "Result — \(target) — \(selectedOperation.title)"
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            List {
+                Section("Input") {
+                InputEditor(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor
+                )
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            .listSectionSeparator(.hidden)
+
+            Section {
+                operationRow(.dakuten)
+                operationRow(.handakuten)
+
+                if selectedOperation == .dakuten || selectedOperation == .handakuten {
+                    Toggle(
+                        DakutenCategory.lettersKanaHanNumbers.title,
+                        isOn: $includesDakutenLettersKanaHanNumbers
+                    )
+                    .accessibilityIdentifier("dakuten-category-letters-kana-han-numbers")
+
+                    Toggle(
+                        DakutenCategory.punctuationAndSymbols.title,
+                        isOn: $includesDakutenPunctuationAndSymbols
+                    )
+                    .accessibilityIdentifier("dakuten-category-punctuation-symbols")
+
+                    Toggle(
+                        DakutenCategory.emoji.title,
+                        isOn: $includesDakutenEmoji
+                    )
+                    .accessibilityIdentifier("dakuten-category-emoji")
+
+                    Toggle(
+                        DakutenCategory.whitespace.title,
+                        isOn: $includesDakutenWhitespace
+                    )
+                    .accessibilityIdentifier("dakuten-category-whitespace")
+                }
+            } header: {
+                Text("Kana Combining Marks")
+            } footer: {
+                Text("Choose which complete grapheme categories receive the selected voicing mark.")
+            }
+
+            Section("Katakana") {
+                operationRow(.halfwidthKatakana)
+            }
+
+            Section {
+                operationRow(.interleave)
+
+                if selectedOperation == .interleave {
+                    Menu {
+                        ForEach(InterleavePosition.allCases) { position in
+                            Button {
+                                interleavePosition = position
+                            } label: {
+                                HStack {
+                                    Text(position.title)
+                                    if position == interleavePosition {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Position")
+                            Spacer()
+                            Text(interleavePosition.title)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("interleave-position")
+
+                    Menu {
+                        ForEach(InterleaveCharacter.allCases) { character in
+                            Button {
+                                interleaveCharacter = character
+                            } label: {
+                                HStack {
+                                    Text("\(character.displaySymbol)  \(character.title)")
+                                    if character == interleaveCharacter {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Character")
+                            Spacer()
+                            Text("\(interleaveCharacter.displaySymbol)  \(interleaveCharacter.title)")
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("interleave-character")
+
+                    if interleaveCharacter == .custom {
+                        TextField("Custom characters", text: $customInterleave)
+                            .font(.body.monospaced())
+                            .accessibilityIdentifier("interleave-custom")
+                    }
+                }
+            } header: {
+                Text("Interleave")
+            } footer: {
+                Text("Insert, replace, or remove the complete whitespace and dash catalog. Custom accepts multiple characters.")
+            }
+
+            Section {
+                operationRow(.zalgo)
+
+                if selectedOperation == .zalgo {
+                    Stepper("Marks per side: \(zalgoCount)", value: $zalgoCount, in: 0...15)
+                        .accessibilityIdentifier("zalgo-count")
+
+                    Picker("Placement", selection: $zalgoPlacement) {
+                        ForEach(ZalgoPlacement.allCases) { placement in
+                            Text(placement.title).tag(placement)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("zalgo-placement")
+
+                    Toggle("Skip whitespace", isOn: $zalgoSkipsWhitespace)
+                        .accessibilityIdentifier("zalgo-skip-whitespace")
+
+                    Button("Regenerate", systemImage: "arrow.clockwise") {
+                        zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
+                    }
+                    .accessibilityIdentifier("zalgo-regenerate")
+                }
+
+                operationRow(.fixedOverlay)
+
+                if selectedOperation == .fixedOverlay {
+                    Menu {
+                        ForEach(CombiningEffect.allCases) { effect in
+                            Button {
+                                combiningEffect = effect
+                            } label: {
+                                HStack {
+                                    Text("\(effect.displaySymbol)  \(effect.title)")
+                                    if effect == combiningEffect {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Overlay")
+                            Spacer()
+                            Text("\(combiningEffect.displaySymbol)  \(combiningEffect.title)")
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("combining-overlay")
+                }
+            } header: {
+                Text("Combining Effects")
+            } footer: {
+                Text("Zalgo remains stable until Regenerate is tapped. Fixed overlays append after each complete grapheme.")
+            }
+
+            Section("URL Percent Encoding") {
+                operationRow(.percentEncode)
+                operationRow(.percentDecode)
+            }
+
+            Section {
+                ForEach(Self.fractionOperations) { operation in
+                    operationRow(operation)
+                }
+            } header: {
+                Text("Fractions")
+            } footer: {
+                Text("Enter one signed fraction such as -12/34. Values are never reduced automatically.")
+            }
+
+            Section {
+                operationRow(.idnEncode)
+                operationRow(.idnDecode)
+            } header: {
+                Text("Internationalized Domain Names")
+            } footer: {
+                Text("Encode produces validated nontransitional A-labels. Decode accepts validated A-labels.")
+            }
+
+            Section {
+                ForEach(Self.brailleOperations) { operation in
+                    operationRow(operation)
+                }
+            } header: {
+                Text("Six-Dot Braille")
+            } footer: {
+                Text("Encode uses common English capitals, numbers, punctuation, and safe contractions. Decode makes deterministic choices for ambiguous standalone cells.")
+            }
+
+            Section(resultTitle) {
+                if targetText == nil {
+                    Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
+                        .foregroundStyle(.secondary)
+                } else {
+                    if let resultErrorDescription {
+                        Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
+
+                    Text(result)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                        .accessibilityLabel("Transformation result")
+                        .accessibilityIdentifier("transformation-result")
+                }
+
+                adaptiveActionLayout
+            }
+            .id("transformations-result")
+            }
+            .scrollDismissesKeyboard(.never)
+            .hostListAppearance()
+            .onChange(of: scrollToResultRequest) { _, _ in
+                withAnimation {
+                    proxy.scrollTo("transformations-result", anchor: .top)
+                }
+            }
+        }
+        .preference(
+            key: SectionResultPreferenceKey.self,
+            value: [
+                .transformations: SectionResult(
+                    output: result,
+                    canCopy: !result.isEmpty && resultErrorDescription == nil
+                )
+            ]
+        )
+    }
+
+    private var resultPopover: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
+                .font(.title2.bold())
+
+            if let resultErrorDescription {
+                Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+
+            ScrollView {
+                Text(result)
+                    .font(.body.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .frame(minHeight: 120, maxHeight: 360)
+
+            Divider()
+
+            adaptiveActionLayout
         }
         .padding()
+        .frame(
+            minWidth: 280,
+            idealWidth: 420,
+            maxWidth: 520,
+            minHeight: 220,
+            idealHeight: 360,
+            maxHeight: 560,
+            alignment: .topLeading
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("transformation-result-popover")
+    }
+
+    @ViewBuilder
+    private var adaptiveActionLayout: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                actionButtons(expanded: false)
+            }
+
+            VStack(spacing: 12) {
+                actionButtons(expanded: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    private func operationRow(_ operation: TransformationOperation) -> some View {
+        let isSelected = operation == selectedOperation
+        let popoverBinding = Binding(
+            get: {
+                operation == selectedOperation && isResultPopoverPresented
+            },
+            set: { isPresented in
+                if !isPresented {
+                    isResultPopoverPresented = false
+                }
+            }
+        )
+
+        return Button {
+            if isSelected {
+                isResultPopoverPresented = true
+            } else {
+                isResultPopoverPresented = false
+                selectedOperation = operation
+            }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : operation.symbolName)
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    .frame(width: 24)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(operation.title)
+                        .font(.headline)
+                    Text(operation.detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: popoverBinding) {
+            resultPopover
+                .presentationCompactAdaptation(.popover)
+        }
+        .accessibilityLabel(operation.title)
+        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        .accessibilityHint(isSelected ? "Double tap again to open the full result" : "Double tap to select")
+        .accessibilityIdentifier("transformation-\(operation.rawValue)")
+    }
+
+    @ViewBuilder
+    private func actionButtons(expanded: Bool) -> some View {
+        Button("Copy", systemImage: "doc.on.doc") {
+            copyResult()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(result.isEmpty || resultErrorDescription != nil)
+        .accessibilityIdentifier("copy-transformation-result")
+
+        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
+            replaceInput()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(result.isEmpty || targetText == nil || resultErrorDescription != nil)
+        .accessibilityIdentifier("replace-transformation-input")
+
+        Button("Clear", systemImage: "trash", role: .destructive) {
+            clearInput()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(draft.text.isEmpty)
+        .accessibilityIdentifier("clear-transformation-input")
+    }
+
+    private func replaceInput() {
+        guard targetText != nil, resultErrorDescription == nil else { return }
+        var updatedText = draft.text
+
+        switch editorTarget {
+        case .wholeInput:
+            updatedText = result
+        case .selection(let range):
+            updatedText.replaceSubrange(range, with: result)
+        case .unavailable:
+            return
+        }
+
+        textSelection = nil
+        draft.replaceText(with: updatedText, actionName: selectedOperation.actionName)
+        isResultPopoverPresented = false
+    }
+
+    private func clearInput() {
+        textSelection = nil
+        draft.replaceText(with: "", actionName: "Clear Input")
+        isResultPopoverPresented = false
+    }
+
+    private func copyResult() {
+        guard !result.isEmpty, resultErrorDescription == nil else { return }
+        HostClipboard.writeText(result)
+    }
+}
+
+private enum UnicodeEscapeOperation: String, CaseIterable, Identifiable {
+    case encode
+    case decode
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .encode: "Encode"
+        case .decode: "Decode"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .encode: "chevron.left.forwardslash.chevron.right"
+        case .decode: "text.badge.checkmark"
+        }
+    }
+
+    var actionName: String {
+        switch self {
+        case .encode: "Encode Unicode Escapes"
+        case .decode: "Decode Unicode Escapes"
+        }
+    }
+}
+
+private struct UnicodeEscapesPanel: View {
+    let section: FeatureSection
+    @ObservedObject var draft: DraftModel
+    @Binding var textSelection: TextSelection?
+    var focusedEditor: FocusState<FeatureSection?>.Binding
+    let scrollToResultRequest: Int
+
+    @State private var selectedOperation: UnicodeEscapeOperation = .encode
+    @State private var isResultPopoverPresented = false
+    @AppStorage("host.selectedUnicodeEscapeFormat", store: SharedHostSettings.store)
+    private var selectedFormatRawValue = UnicodeEscapeFormat.utf16.rawValue
+    @AppStorage("host.selectedUnicodeEscapeMode", store: SharedHostSettings.store)
+    private var selectedModeRawValue = UnicodeEscapeMode.common.rawValue
+
+    private var selectedFormat: UnicodeEscapeFormat {
+        UnicodeEscapeFormat(rawValue: selectedFormatRawValue) ?? .utf16
+    }
+
+    private var selectedMode: UnicodeEscapeMode {
+        UnicodeEscapeMode(rawValue: selectedModeRawValue) ?? .common
+    }
+
+    private var editorTarget: EditorTarget {
+        resolvedEditorTarget(for: textSelection, in: draft.text)
+    }
+
+    private var targetText: String? {
+        switch editorTarget {
+        case .wholeInput:
+            draft.text
+        case .selection(let range):
+            String(draft.text[range])
+        case .unavailable:
+            nil
+        }
+    }
+
+    private var conversionResult: UnicodeEscapeDecodingResult {
+        guard let targetText else {
+            return UnicodeEscapeDecodingResult(output: "", issues: [])
+        }
+
+        switch selectedOperation {
+        case .encode:
+            return UnicodeEscapeDecodingResult(
+                output: UnicodeTransformer.encodeUnicodeEscapes(
+                    targetText,
+                    format: selectedFormat
+                ),
+                issues: []
+            )
+        case .decode:
+            return UnicodeTransformer.decodeUnicodeEscapes(
+                targetText,
+                mode: selectedMode
+            )
+        }
+    }
+
+    private var result: String {
+        conversionResult.output
+    }
+
+    private var issues: [UnicodeConversionError] {
+        conversionResult.issues
+    }
+
+    private var resultTitle: String {
+        let target: String
+        switch editorTarget {
+        case .wholeInput: target = "Entire Input"
+        case .selection: target = "Selection"
+        case .unavailable: target = "Multiple Selections Unavailable"
+        }
+        return "Result — \(target) — \(selectedOperation.title)"
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            List {
+                Section("Input") {
+                    InputEditor(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor
+                )
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                }
+                .listSectionSeparator(.hidden)
+
+                Section("Conversion") {
+                    Picker("Operation", selection: $selectedOperation) {
+                        ForEach(UnicodeEscapeOperation.allCases) { operation in
+                            Label(operation.title, systemImage: operation.symbolName)
+                                .tag(operation)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("unicode-escape-operation")
+
+                    if selectedOperation == .encode {
+                        Picker("Output Format", selection: $selectedFormatRawValue) {
+                            ForEach(UnicodeEscapeFormat.allCases) { format in
+                                Text(format.title).tag(format.rawValue)
+                            }
+                        }
+                        .accessibilityIdentifier("unicode-escape-format")
+                    } else {
+                        Picker("Decode Mode", selection: $selectedModeRawValue) {
+                            ForEach(UnicodeEscapeMode.allCases) { mode in
+                                Text(mode.title).tag(mode.rawValue)
+                            }
+                        }
+                        .accessibilityIdentifier("unicode-escape-mode")
+                    }
+                }
+
+                Section(resultTitle) {
+                    if targetText == nil {
+                        Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        issueLabels
+
+                        Text(result)
+                            .font(.body.monospaced())
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                            .accessibilityLabel("Unicode escape result")
+                            .accessibilityIdentifier("unicode-escape-result")
+                    }
+
+                    Button("Show Full Result", systemImage: "arrow.up.left.and.arrow.down.right") {
+                        isResultPopoverPresented = true
+                    }
+                    .disabled(result.isEmpty || targetText == nil)
+                    .popover(isPresented: $isResultPopoverPresented) {
+                        resultPopover
+                            .presentationCompactAdaptation(.popover)
+                    }
+                    .accessibilityIdentifier("show-unicode-escape-result")
+
+                    adaptiveActionLayout
+                }
+                .id("unicode-escapes-result")
+            }
+            .scrollDismissesKeyboard(.never)
+            .hostListAppearance()
+            .onChange(of: scrollToResultRequest) { _, _ in
+                withAnimation {
+                    proxy.scrollTo("unicode-escapes-result", anchor: .top)
+                }
+            }
+        }
+        .preference(
+            key: SectionResultPreferenceKey.self,
+            value: [
+                .unicodeEscapes: SectionResult(
+                    output: result,
+                    canCopy: !result.isEmpty
+                )
+            ]
+        )
+    }
+
+    @ViewBuilder
+    private var issueLabels: some View {
+        ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+            Label(issue.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        }
+    }
+
+    private var resultPopover: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
+                .font(.title2.bold())
+
+            issueLabels
+
+            ScrollView {
+                Text(result)
+                    .font(.body.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .frame(minHeight: 120, maxHeight: 360)
+
+            Divider()
+
+            adaptiveActionLayout
+        }
+        .padding()
+        .frame(
+            minWidth: 280,
+            idealWidth: 420,
+            maxWidth: 520,
+            minHeight: 220,
+            idealHeight: 360,
+            maxHeight: 560,
+            alignment: .topLeading
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("unicode-escape-result-popover")
+    }
+
+    @ViewBuilder
+    private var adaptiveActionLayout: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                actionButtons(expanded: false)
+            }
+
+            VStack(spacing: 12) {
+                actionButtons(expanded: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    @ViewBuilder
+    private func actionButtons(expanded: Bool) -> some View {
+        Button("Copy", systemImage: "doc.on.doc") {
+            copyResult()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(result.isEmpty)
+        .accessibilityIdentifier("copy-unicode-escape-result")
+
+        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
+            replaceInput()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(result.isEmpty || targetText == nil)
+        .accessibilityIdentifier("replace-unicode-escape-input")
+
+        Button("Clear", systemImage: "trash", role: .destructive) {
+            clearInput()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(draft.text.isEmpty)
+        .accessibilityIdentifier("clear-unicode-escape-input")
+    }
+
+    private func replaceInput() {
+        guard targetText != nil else { return }
+        var updatedText = draft.text
+
+        switch editorTarget {
+        case .wholeInput:
+            updatedText = result
+        case .selection(let range):
+            updatedText.replaceSubrange(range, with: result)
+        case .unavailable:
+            return
+        }
+
+        textSelection = nil
+        draft.replaceText(with: updatedText, actionName: selectedOperation.actionName)
+        isResultPopoverPresented = false
+    }
+
+    private func clearInput() {
+        textSelection = nil
+        draft.replaceText(with: "", actionName: "Clear Input")
+        isResultPopoverPresented = false
+    }
+
+    private func copyResult() {
+        guard !result.isEmpty else { return }
+        HostClipboard.writeText(result)
+    }
+}
+
+private struct TextStylesPanel: View {
+    let section: FeatureSection
+    @ObservedObject var draft: DraftModel
+    @Binding var textSelection: TextSelection?
+    var focusedEditor: FocusState<FeatureSection?>.Binding
+    let scrollToResultRequest: Int
+
+    @AppStorage("host.selectedTextStyle", store: SharedHostSettings.store)
+    private var selectedStyleRawValue = TextStyle.sans.rawValue
+    @AppStorage("host.favoriteTextStyles", store: SharedHostSettings.store)
+    private var favoriteStyleRawValues = ""
+
+    private static let priorityStyles: [TextStyle] = [
+        .sans,
+        .sansBold,
+        .sansItalic,
+        .sansBoldItalic,
+        .mathBold,
+        .boldItalic,
+        .boldScript,
+        .mathFraktur,
+        .boldFraktur,
+        .monospace,
+        .superscript,
+        .subscript,
+        .smallCaps,
+        .stroked,
+        .doubleStruck,
+        .inverted,
+        .invertedBackwards,
+        .reversed,
+        .reversedBackwards
+    ]
+
+    private static let displayStyles = priorityStyles + TextStyle.allCases.filter {
+        !priorityStyles.contains($0)
+    }
+
+    private var selectedStyle: TextStyle {
+        TextStyle(rawValue: selectedStyleRawValue) ?? .sans
+    }
+
+    private var favoriteStyles: Set<TextStyle> {
+        Set(
+            favoriteStyleRawValues
+                .split(separator: ",")
+                .compactMap { TextStyle(rawValue: String($0)) }
+        )
+    }
+
+    private var displayedFavoriteStyles: [TextStyle] {
+        Self.displayStyles.filter(favoriteStyles.contains)
+    }
+
+    private var displayedOtherStyles: [TextStyle] {
+        Self.displayStyles.filter { !favoriteStyles.contains($0) }
+    }
+
+    private var editorTarget: EditorTarget {
+        resolvedEditorTarget(for: textSelection, in: draft.text)
+    }
+
+    private var targetText: String? {
+        switch editorTarget {
+        case .wholeInput:
+            draft.text
+        case .selection(let range):
+            String(draft.text[range])
+        case .unavailable:
+            nil
+        }
+    }
+
+    private var resultTitle: String {
+        let target: String
+        switch editorTarget {
+        case .wholeInput: target = "Entire Input"
+        case .selection: target = "Selection"
+        case .unavailable: target = "Multiple Selections Unavailable"
+        }
+
+        return selectedStyle.isInvisibleOutput
+            ? "Result — \(target) — Invisible Tag"
+            : "Result — \(target)"
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            List {
+                Section("Input") {
+                InputEditor(
+                    section: section,
+                    draft: draft,
+                    textSelection: $textSelection,
+                    focusedEditor: focusedEditor
+                )
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            .listSectionSeparator(.hidden)
+
+            if !displayedFavoriteStyles.isEmpty {
+                Section("Favorites") {
+                    ForEach(displayedFavoriteStyles) { style in
+                        styleRow(for: style)
+                    }
+                }
+            }
+
+            Section("Styles") {
+                ForEach(displayedOtherStyles) { style in
+                    styleRow(for: style)
+                }
+            }
+
+            Section(resultTitle) {
+                resultDetails(for: selectedStyle)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        actionButtons(for: selectedStyle, expanded: false)
+                    }
+
+                    VStack(spacing: 12) {
+                        actionButtons(for: selectedStyle, expanded: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .id("text-styles-result")
+            }
+            .scrollDismissesKeyboard(.never)
+            .hostListAppearance()
+            .onChange(of: scrollToResultRequest) { _, _ in
+                withAnimation {
+                    proxy.scrollTo("text-styles-result", anchor: .top)
+                }
+            }
+        }
+        .preference(
+            key: SectionResultPreferenceKey.self,
+            value: [
+                .textStyles: SectionResult(
+                    output: result(for: selectedStyle),
+                    canCopy: !result(for: selectedStyle).isEmpty
+                )
+            ]
+        )
+    }
+
+    private func styleRow(for style: TextStyle) -> some View {
+        let isSelected = style == selectedStyle
+        let preview = result(for: style)
+        let description = previewDescription(preview, style: style)
+
+        return StylePreviewRow(
+            style: style,
+            isSelected: isSelected,
+            isFavorite: favoriteStyles.contains(style),
+            preview: preview,
+            description: description,
+            canReplace: targetText != nil,
+            onSelect: {
+                selectedStyleRawValue = style.rawValue
+            },
+            onToggleFavorite: {
+                toggleFavorite(style)
+            },
+            onCopy: {
+                copyResult(for: style)
+            },
+            onReplace: {
+                replaceInput(using: style)
+            }
+        ) {
+            resultPopover(for: style)
+        }
+    }
+
+    private func toggleFavorite(_ style: TextStyle) {
+        var updatedFavorites = favoriteStyles
+        if !updatedFavorites.insert(style).inserted {
+            updatedFavorites.remove(style)
+        }
+        favoriteStyleRawValues = Self.displayStyles
+            .filter(updatedFavorites.contains)
+            .map(\.rawValue)
+            .joined(separator: ",")
+    }
+
+    private func result(for style: TextStyle) -> String {
+        guard let targetText else { return "" }
+        return UnicodeTransformer.transform(targetText, style: style)
+    }
+
+    @ViewBuilder
+    private func resultDetails(for style: TextStyle) -> some View {
+        let output = result(for: style)
+
+        if targetText == nil {
+            Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
+                .foregroundStyle(.secondary)
+        } else {
+            if style.isInvisibleOutput, !output.isEmpty {
+                Label("Invisible Tag output", systemImage: "eye.slash")
+                    .font(.headline)
+                Text(tagDescription(for: output))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(output)
+                .font(.body.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                .accessibilityLabel("Converted result")
+                .accessibilityValue(resultDescription(output, style: style))
+                .accessibilityIdentifier("converted-result")
+        }
+    }
+
+    private func resultPopover(for style: TextStyle) -> some View {
+        let output = result(for: style)
+
+        return VStack(alignment: .leading, spacing: 16) {
+            Label(style.title, systemImage: style.isInvisibleOutput ? "eye.slash" : "textformat")
+                .font(.title2.bold())
+
+            if targetText == nil {
+                ContentUnavailableView(
+                    "Multiple Selections",
+                    systemImage: "selection.pin.in.out",
+                    description: Text("Use one selection or place the insertion point to transform the entire input.")
+                )
+            } else {
+                if style.isInvisibleOutput, !output.isEmpty {
+                    Text(tagDescription(for: output))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                ScrollView {
+                    Text(output)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .frame(minHeight: 120, maxHeight: 360)
+
+                Divider()
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        actionButtons(for: style, expanded: false)
+                    }
+
+                    VStack(spacing: 12) {
+                        actionButtons(for: style, expanded: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding()
+        .frame(
+            minWidth: 280,
+            idealWidth: 420,
+            maxWidth: 520,
+            minHeight: 220,
+            idealHeight: 360,
+            maxHeight: 560,
+            alignment: .topLeading
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("style-result-popover")
+    }
+
+    @ViewBuilder
+    private func actionButtons(for style: TextStyle, expanded: Bool) -> some View {
+        let output = result(for: style)
+
+        Button("Copy", systemImage: "doc.on.doc") {
+            copyResult(for: style)
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(output.isEmpty)
+        .accessibilityIdentifier("copy-result")
+
+        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
+            replaceInput(using: style)
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(output.isEmpty || targetText == nil)
+        .accessibilityIdentifier("replace-input")
+
+        Button("Clear", systemImage: "trash", role: .destructive) {
+            clearInput()
+        }
+        .frame(maxWidth: expanded ? .infinity : nil)
+        .disabled(draft.text.isEmpty)
+        .accessibilityIdentifier("clear-input")
+    }
+
+    private func previewDescription(_ preview: String, style: TextStyle) -> String {
+        if targetText == nil {
+            return "Multiple selections are not supported"
+        }
+        if preview.isEmpty {
+            return "No input"
+        }
+        return style.isInvisibleOutput ? tagDescription(for: preview) : preview
+    }
+
+    private func resultDescription(_ output: String, style: TextStyle) -> String {
+        if output.isEmpty {
+            return "No input"
+        }
+        return style.isInvisibleOutput ? tagDescription(for: output) : output
+    }
+
+    private func tagDescription(for output: String) -> String {
+        let count = output.unicodeScalars.count {
+            (0xE0020...0xE007E).contains($0.value)
+        }
+        let noun = count == 1 ? "scalar" : "scalars"
+        return "\(count) invisible tag \(noun); unsupported text remains visible"
+    }
+
+    private func replaceInput(using style: TextStyle) {
+        guard let targetText else { return }
+        let replacement = UnicodeTransformer.transform(targetText, style: style)
+        var updatedText = draft.text
+
+        switch editorTarget {
+        case .wholeInput:
+            updatedText = replacement
+        case .selection(let range):
+            updatedText.replaceSubrange(range, with: replacement)
+        case .unavailable:
+            return
+        }
+
+        textSelection = nil
+        draft.replaceText(with: updatedText, actionName: "Replace Input")
+    }
+
+    private func clearInput() {
+        textSelection = nil
+        draft.replaceText(with: "", actionName: "Clear Input")
+    }
+
+    private func copyResult(for style: TextStyle) {
+        let output = result(for: style)
+        guard !output.isEmpty else { return }
+        HostClipboard.writeText(output)
+    }
+
+}
+
+private struct StylePreviewRow<PopoverContent: View>: View {
+    let style: TextStyle
+    let isSelected: Bool
+    let isFavorite: Bool
+    let preview: String
+    let description: String
+    let canReplace: Bool
+    let onSelect: () -> Void
+    let onToggleFavorite: () -> Void
+    let onCopy: () -> Void
+    let onReplace: () -> Void
+
+    private let popoverContent: PopoverContent
+    @State private var isPopoverPresented = false
+
+    init(
+        style: TextStyle,
+        isSelected: Bool,
+        isFavorite: Bool,
+        preview: String,
+        description: String,
+        canReplace: Bool,
+        onSelect: @escaping () -> Void,
+        onToggleFavorite: @escaping () -> Void,
+        onCopy: @escaping () -> Void,
+        onReplace: @escaping () -> Void,
+        @ViewBuilder popoverContent: () -> PopoverContent
+    ) {
+        self.style = style
+        self.isSelected = isSelected
+        self.isFavorite = isFavorite
+        self.preview = preview
+        self.description = description
+        self.canReplace = canReplace
+        self.onSelect = onSelect
+        self.onToggleFavorite = onToggleFavorite
+        self.onCopy = onCopy
+        self.onReplace = onReplace
+        self.popoverContent = popoverContent()
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                if isSelected {
+                    isPopoverPresented = true
+                } else {
+                    onSelect()
+                }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(style.title)
+                            .font(.headline)
+                        Text(description)
+                            .font(.body.monospaced())
+                            .foregroundStyle(preview.isEmpty ? .secondary : .primary)
+                            .lineLimit(2)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .popover(isPresented: $isPopoverPresented) {
+                popoverContent
+                    .presentationCompactAdaptation(.popover)
+            }
+            .accessibilityLabel("\(style.title) style")
+            .accessibilityValue(isSelected ? "Selected. \(description)" : description)
+            .accessibilityHint(isSelected ? "Double tap again to open the full result" : "Double tap to select")
+            .accessibilityIdentifier("style-\(style.rawValue)")
+
+            Button(action: onToggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite ? Color.yellow : .secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(
+                isFavorite
+                    ? "Remove \(style.title) from Favorites"
+                    : "Add \(style.title) to Favorites"
+            )
+            .accessibilityValue(isFavorite ? "Favorite" : "Not favorite")
+            .accessibilityIdentifier("favorite-style-\(style.rawValue)")
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(action: onCopy) {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
+            .tint(.blue)
+            .disabled(preview.isEmpty)
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button(action: onReplace) {
+                Label("Replace", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+            }
+            .tint(Color.accentColor)
+            .disabled(preview.isEmpty || !canReplace)
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func hostListAppearance() -> some View {
+#if canImport(UIKit)
+        self
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.visible)
+            .background(Color(uiColor: .systemGroupedBackground))
+#elseif canImport(AppKit)
+        self
+            .listStyle(.inset)
+            .scrollContentBackground(.visible)
+            .background(Color(nsColor: .windowBackgroundColor))
+#else
+        self
+#endif
     }
 }
 
