@@ -70,9 +70,9 @@ struct ContentView: View {
             if !hasObservedInitialActive {
                 hasObservedInitialActive = true
                 guard readsClipboardOnLaunch, LaunchClipboardRead.claim() else { return }
-                replaceEntireInputFromClipboard(actionName: "Read Clipboard on Launch")
+                replaceEntireInputFromClipboard(actionName: HostLocalization.string("Read Clipboard on Launch"))
             } else if readsClipboardOnReturn {
-                replaceEntireInputFromClipboard(actionName: "Read Clipboard on Return")
+                replaceEntireInputFromClipboard(actionName: HostLocalization.string("Read Clipboard on Return"))
             }
         }
         .onPreferenceChange(SectionResultPreferenceKey.self) { results in
@@ -120,7 +120,13 @@ struct ContentView: View {
             case .confirm(let file):
                 Alert(
                     title: Text(alert.title),
-                    message: Text("Import \(file.name) (\(file.formattedSize))?"),
+                    message: Text(
+                        HostLocalization.format(
+                            "Import %@ (%@)?",
+                            file.name,
+                            file.formattedSize
+                        )
+                    ),
                     primaryButton: .cancel(),
                     secondaryButton: .default(Text("Import")) {
                         importTextFile(file)
@@ -174,7 +180,7 @@ struct ContentView: View {
     }
 
     private func pasteAndReplaceInput() {
-        replaceEntireInputFromClipboard(actionName: "Paste and Replace Input")
+        replaceEntireInputFromClipboard(actionName: HostLocalization.string("Paste and Replace Input"))
     }
 
     private func replaceEntireInputFromClipboard(actionName: String) {
@@ -219,7 +225,7 @@ struct ContentView: View {
             }
 
             Task { @MainActor in
-                replaceEntireInput(with: text, actionName: "Import Dropped Text")
+                replaceEntireInput(with: text, actionName: HostLocalization.string("Import Dropped Text"))
             }
         }
         return true
@@ -282,7 +288,14 @@ struct ContentView: View {
             let byteLimit = Int64(importFileLimitMiB) * 1_048_576
             guard Int64(byteSize) <= byteLimit else {
                 showDropError(
-                    "The dropped file is \(ByteCountFormatter.string(fromByteCount: Int64(byteSize), countStyle: .file)), which exceeds the \(importFileLimitMiB) MiB limit."
+                    HostLocalization.format(
+                        "The dropped file is %@, which exceeds the %lld MiB limit.",
+                        ByteCountFormatter.string(
+                            fromByteCount: Int64(byteSize),
+                            countStyle: .file
+                        ),
+                        Int64(importFileLimitMiB)
+                    )
                 )
                 return
             }
@@ -293,11 +306,16 @@ struct ContentView: View {
                 byteSize: Int64(byteSize)
             )
             dropAlert = DropAlert(
-                title: "Import Text File",
+                title: HostLocalization.string("Import Text File"),
                 kind: .confirm(file)
             )
         } catch {
-            showDropError("The dropped file metadata could not be read: \(error.localizedDescription)")
+            showDropError(
+                HostLocalization.format(
+                    "The dropped file metadata could not be read: %@",
+                    error.localizedDescription
+                )
+            )
         }
     }
 
@@ -314,15 +332,23 @@ struct ContentView: View {
                     var usedEncoding = String.Encoding.utf8
                     return try String(contentsOf: file.url, usedEncoding: &usedEncoding)
                 }.value
-                replaceEntireInput(with: text, actionName: "Import Text File")
+                replaceEntireInput(with: text, actionName: HostLocalization.string("Import Text File"))
             } catch {
-                showDropError("The text file could not be imported: \(error.localizedDescription)")
+                showDropError(
+                    HostLocalization.format(
+                        "The text file could not be imported: %@",
+                        error.localizedDescription
+                    )
+                )
             }
         }
     }
 
     private func showDropError(_ message: String) {
-        dropAlert = DropAlert(title: "Unable to Import", kind: .error(message))
+        dropAlert = DropAlert(
+            title: HostLocalization.string("Unable to Import"),
+            kind: .error(HostLocalization.string(message))
+        )
     }
 }
 
@@ -356,9 +382,9 @@ private enum FeatureSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .textStyles: "Text Styles"
-        case .transformations: "Transformations"
-        case .unicodeEscapes: "Unicode Escapes"
+        case .textStyles: HostLocalization.string("Text Styles")
+        case .transformations: HostLocalization.string("Transformations")
+        case .unicodeEscapes: HostLocalization.string("Unicode Escapes")
         }
     }
 
@@ -403,7 +429,7 @@ private struct FeatureSectionView: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
-    @State private var scrollToResultRequest = 0
+    @State private var scrollToBottomRequest = 0
 
     var body: some View {
         Group {
@@ -414,7 +440,7 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToResultRequest: scrollToResultRequest
+                    scrollToBottomRequest: scrollToBottomRequest
                 )
             case .transformations:
                 TransformationsPanel(
@@ -422,7 +448,7 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToResultRequest: scrollToResultRequest
+                    scrollToBottomRequest: scrollToBottomRequest
                 )
             case .unicodeEscapes:
                 UnicodeEscapesPanel(
@@ -430,7 +456,7 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToResultRequest: scrollToResultRequest
+                    scrollToBottomRequest: scrollToBottomRequest
                 )
             }
         }
@@ -438,25 +464,21 @@ private struct FeatureSectionView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button {
-                    scrollToResultRequest += 1
+                    scrollToBottomRequest += 1
                 } label: {
-                    Label("Scroll to Result", systemImage: "arrow.down.to.line")
+                    Label("Scroll to Bottom", systemImage: "arrow.down.to.line")
                 }
-                .accessibilityIdentifier("scroll-to-result")
+                .accessibilityIdentifier("scroll-to-bottom")
             }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            HStack(spacing: 8) {
+
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     textSelection = nil
                     draft.undoManager.undo()
                 } label: {
                     Label("Undo", systemImage: "arrow.uturn.backward")
-                        .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 44)
                 }
                 .disabled(!draft.undoManager.canUndo)
-                .accessibilityLabel("Undo")
                 .accessibilityIdentifier("undo")
 
                 Button {
@@ -464,18 +486,10 @@ private struct FeatureSectionView: View {
                     draft.undoManager.redo()
                 } label: {
                     Label("Redo", systemImage: "arrow.uturn.forward")
-                        .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 44)
                 }
                 .disabled(!draft.undoManager.canRedo)
-                .accessibilityLabel("Redo")
                 .accessibilityIdentifier("redo")
             }
-            .buttonStyle(.plain)
-            .padding(4)
-            .background(.regularMaterial, in: Capsule())
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-            .padding(16)
         }
     }
 }
@@ -498,7 +512,7 @@ private struct InputEditor: View {
                 text: Binding {
                     draft.text
                 } set: { newText in
-                    draft.replaceText(with: newText, actionName: "Edit Text")
+                    draft.replaceText(with: newText, actionName: HostLocalization.string("Edit Text"))
                 },
                 selection: $textSelection
             )
@@ -547,7 +561,10 @@ private struct InputEditor: View {
 
                     Section("Dropped Text Files") {
                         Stepper(
-                            "Maximum file size: \(importFileLimitMiB) MiB",
+                            HostLocalization.format(
+                                "Maximum file size: %lld MiB",
+                                Int64(importFileLimitMiB)
+                            ),
                             value: $importFileLimitMiB,
                             in: 1...100
                         )
@@ -602,7 +619,7 @@ private struct InputEditor: View {
         Button("Read Clipboard", systemImage: "doc.on.clipboard") {
             guard let clipboardText = HostClipboard.readText() else { return }
             textSelection = nil
-            draft.replaceText(with: clipboardText, actionName: "Read Clipboard")
+            draft.replaceText(with: clipboardText, actionName: HostLocalization.string("Read Clipboard"))
         }
         .frame(maxWidth: expanded ? .infinity : nil)
         .accessibilityIdentifier("read-clipboard")
@@ -678,45 +695,45 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .brailleEncode: "Encode"
-        case .brailleDecode: "Decode"
-        case .fractionSuperSubscript: FractionStyle.superSubscript.title
-        case .fractionPlainSlash: FractionStyle.plainSlash.title
-        case .fractionNumerator: FractionStyle.numerator.title
-        case .fractionDenominator: FractionStyle.denominator.title
-        case .fractionVulgar: FractionStyle.vulgar.title
-        case .interleave: "Interleave"
-        case .zalgo: "Zalgo"
-        case .fixedOverlay: "Fixed Overlay"
-        case .percentEncode: "URL Percent Encode"
-        case .percentDecode: "URL Percent Decode"
-        case .idnEncode: "IDN Encode"
-        case .idnDecode: "IDN Decode"
-        case .dakuten: "Dakuten"
-        case .handakuten: "Handakuten"
-        case .halfwidthKatakana: "Half-Width Katakana"
+        case .brailleEncode: HostLocalization.string("Encode")
+        case .brailleDecode: HostLocalization.string("Decode")
+        case .fractionSuperSubscript: FractionStyle.superSubscript.hostLocalizedTitle
+        case .fractionPlainSlash: FractionStyle.plainSlash.hostLocalizedTitle
+        case .fractionNumerator: FractionStyle.numerator.hostLocalizedTitle
+        case .fractionDenominator: FractionStyle.denominator.hostLocalizedTitle
+        case .fractionVulgar: FractionStyle.vulgar.hostLocalizedTitle
+        case .interleave: HostLocalization.string("Interleave")
+        case .zalgo: HostLocalization.string("Zalgo")
+        case .fixedOverlay: HostLocalization.string("Fixed Overlay")
+        case .percentEncode: HostLocalization.string("URL Percent Encode")
+        case .percentDecode: HostLocalization.string("URL Percent Decode")
+        case .idnEncode: HostLocalization.string("IDN Encode")
+        case .idnDecode: HostLocalization.string("IDN Decode")
+        case .dakuten: HostLocalization.string("Dakuten")
+        case .handakuten: HostLocalization.string("Handakuten")
+        case .halfwidthKatakana: HostLocalization.string("Half-Width Katakana")
         }
     }
 
     var detail: String {
         switch self {
-        case .brailleEncode: "English text to six-dot Unicode Braille"
-        case .brailleDecode: "Six-dot Unicode Braille to English text"
-        case .fractionSuperSubscript: "Superscript numerator, fraction slash, subscript denominator"
-        case .fractionPlainSlash: "One space on each side of an ASCII slash"
-        case .fractionNumerator: "Superscript numerator component"
-        case .fractionDenominator: "Subscript denominator component"
-        case .fractionVulgar: "One precomposed character when Unicode defines it"
-        case .interleave: "Insert, replace, or remove whitespace and dash characters"
-        case .zalgo: "Random combining marks with configurable count and placement"
-        case .fixedOverlay: "Apply one cataloged combining overlay to every grapheme"
-        case .percentEncode: "Encode non-ASCII UTF-8 bytes while preserving ASCII"
-        case .percentDecode: "Decode embedded percent byte runs as UTF-8"
-        case .idnEncode: "Convert a Unicode domain to validated ASCII labels"
-        case .idnDecode: "Convert validated ASCII labels to Unicode"
-        case .dakuten: "Append a combining voiced sound mark to selected categories"
-        case .handakuten: "Append a combining semi-voiced sound mark to selected categories"
-        case .halfwidthKatakana: "Convert supported Katakana to half-width forms"
+        case .brailleEncode: HostLocalization.string("English text to six-dot Unicode Braille")
+        case .brailleDecode: HostLocalization.string("Six-dot Unicode Braille to English text")
+        case .fractionSuperSubscript: HostLocalization.string("Superscript numerator, fraction slash, subscript denominator")
+        case .fractionPlainSlash: HostLocalization.string("One space on each side of an ASCII slash")
+        case .fractionNumerator: HostLocalization.string("Superscript numerator component")
+        case .fractionDenominator: HostLocalization.string("Subscript denominator component")
+        case .fractionVulgar: HostLocalization.string("One precomposed character when Unicode defines it")
+        case .interleave: HostLocalization.string("Insert, replace, or remove whitespace and dash characters")
+        case .zalgo: HostLocalization.string("Random combining marks with configurable count and placement")
+        case .fixedOverlay: HostLocalization.string("Apply one cataloged combining overlay to every grapheme")
+        case .percentEncode: HostLocalization.string("Encode non-ASCII UTF-8 bytes while preserving ASCII")
+        case .percentDecode: HostLocalization.string("Decode embedded percent byte runs as UTF-8")
+        case .idnEncode: HostLocalization.string("Convert a Unicode domain to validated ASCII labels")
+        case .idnDecode: HostLocalization.string("Convert validated ASCII labels to Unicode")
+        case .dakuten: HostLocalization.string("Append a combining voiced sound mark to selected categories")
+        case .handakuten: HostLocalization.string("Append a combining semi-voiced sound mark to selected categories")
+        case .halfwidthKatakana: HostLocalization.string("Convert supported Katakana to half-width forms")
         }
     }
 
@@ -744,24 +761,24 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
 
     var actionName: String {
         switch self {
-        case .brailleEncode: "Encode Braille"
-        case .brailleDecode: "Decode Braille"
+        case .brailleEncode: HostLocalization.string("Encode Braille")
+        case .brailleDecode: HostLocalization.string("Decode Braille")
         case .fractionSuperSubscript,
              .fractionPlainSlash,
              .fractionNumerator,
              .fractionDenominator,
              .fractionVulgar:
-            "Format Fraction"
-        case .interleave: "Interleave Text"
-        case .zalgo: "Apply Zalgo"
-        case .fixedOverlay: "Apply Combining Overlay"
-        case .percentEncode: "Percent Encode"
-        case .percentDecode: "Percent Decode"
-        case .idnEncode: "Encode IDN"
-        case .idnDecode: "Decode IDN"
-        case .dakuten: "Apply Dakuten"
-        case .handakuten: "Apply Handakuten"
-        case .halfwidthKatakana: "Convert to Half-Width Katakana"
+            HostLocalization.string("Format Fraction")
+        case .interleave: HostLocalization.string("Interleave Text")
+        case .zalgo: HostLocalization.string("Apply Zalgo")
+        case .fixedOverlay: HostLocalization.string("Apply Combining Overlay")
+        case .percentEncode: HostLocalization.string("Percent Encode")
+        case .percentDecode: HostLocalization.string("Percent Decode")
+        case .idnEncode: HostLocalization.string("Encode IDN")
+        case .idnDecode: HostLocalization.string("Decode IDN")
+        case .dakuten: HostLocalization.string("Apply Dakuten")
+        case .handakuten: HostLocalization.string("Apply Handakuten")
+        case .halfwidthKatakana: HostLocalization.string("Convert to Half-Width Katakana")
         }
     }
 
@@ -794,8 +811,9 @@ private struct TransformationsPanel: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
-    let scrollToResultRequest: Int
+    let scrollToBottomRequest: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: TransformationOperation = .dakuten
     @State private var isResultPopoverPresented = false
     @AppStorage("keyboard.interleave.character", store: SharedHostSettings.store)
@@ -944,7 +962,7 @@ private struct TransformationsPanel: View {
             } catch {
                 return TransformationResult(
                     output: targetText,
-                    errorDescription: error.localizedDescription
+                    errorDescription: HostLocalization.errorDescription(error)
                 )
             }
         case .idnEncode:
@@ -956,7 +974,7 @@ private struct TransformationsPanel: View {
             } catch {
                 return TransformationResult(
                     output: targetText,
-                    errorDescription: error.localizedDescription
+                    errorDescription: HostLocalization.errorDescription(error)
                 )
             }
         case .idnDecode:
@@ -968,7 +986,7 @@ private struct TransformationsPanel: View {
             } catch {
                 return TransformationResult(
                     output: targetText,
-                    errorDescription: error.localizedDescription
+                    errorDescription: HostLocalization.errorDescription(error)
                 )
             }
         case .dakuten, .handakuten:
@@ -1002,11 +1020,15 @@ private struct TransformationsPanel: View {
     private var resultTitle: String {
         let target: String
         switch editorTarget {
-        case .wholeInput: target = "Entire Input"
-        case .selection: target = "Selection"
-        case .unavailable: target = "Multiple Selections Unavailable"
+        case .wholeInput: target = HostLocalization.string("Entire Input")
+        case .selection: target = HostLocalization.string("Selection")
+        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
         }
-        return "Result — \(target) — \(selectedOperation.title)"
+        return HostLocalization.format(
+            "Result — %@ — %@",
+            target,
+            selectedOperation.title
+        )
     }
 
     var body: some View {
@@ -1032,25 +1054,25 @@ private struct TransformationsPanel: View {
 
                 if selectedOperation == .dakuten || selectedOperation == .handakuten {
                     Toggle(
-                        DakutenCategory.lettersKanaHanNumbers.title,
+                        DakutenCategory.lettersKanaHanNumbers.hostLocalizedTitle,
                         isOn: $includesDakutenLettersKanaHanNumbers
                     )
                     .accessibilityIdentifier("dakuten-category-letters-kana-han-numbers")
 
                     Toggle(
-                        DakutenCategory.punctuationAndSymbols.title,
+                        DakutenCategory.punctuationAndSymbols.hostLocalizedTitle,
                         isOn: $includesDakutenPunctuationAndSymbols
                     )
                     .accessibilityIdentifier("dakuten-category-punctuation-symbols")
 
                     Toggle(
-                        DakutenCategory.emoji.title,
+                        DakutenCategory.emoji.hostLocalizedTitle,
                         isOn: $includesDakutenEmoji
                     )
                     .accessibilityIdentifier("dakuten-category-emoji")
 
                     Toggle(
-                        DakutenCategory.whitespace.title,
+                        DakutenCategory.whitespace.hostLocalizedTitle,
                         isOn: $includesDakutenWhitespace
                     )
                     .accessibilityIdentifier("dakuten-category-whitespace")
@@ -1075,7 +1097,7 @@ private struct TransformationsPanel: View {
                                 interleavePosition = position
                             } label: {
                                 HStack {
-                                    Text(position.title)
+                                    Text(position.hostLocalizedTitle)
                                     if position == interleavePosition {
                                         Image(systemName: "checkmark")
                                     }
@@ -1086,7 +1108,7 @@ private struct TransformationsPanel: View {
                         HStack {
                             Text("Position")
                             Spacer()
-                            Text(interleavePosition.title)
+                            Text(interleavePosition.hostLocalizedTitle)
                                 .foregroundStyle(.secondary)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption)
@@ -1103,7 +1125,7 @@ private struct TransformationsPanel: View {
                                 interleaveCharacter = character
                             } label: {
                                 HStack {
-                                    Text("\(character.displaySymbol)  \(character.title)")
+                                    Text("\(character.displaySymbol)  \(character.hostLocalizedTitle)")
                                     if character == interleaveCharacter {
                                         Image(systemName: "checkmark")
                                     }
@@ -1114,7 +1136,7 @@ private struct TransformationsPanel: View {
                         HStack {
                             Text("Character")
                             Spacer()
-                            Text("\(interleaveCharacter.displaySymbol)  \(interleaveCharacter.title)")
+                            Text("\(interleaveCharacter.displaySymbol)  \(interleaveCharacter.hostLocalizedTitle)")
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.up.chevron.down")
@@ -1142,12 +1164,19 @@ private struct TransformationsPanel: View {
                 operationRow(.zalgo)
 
                 if selectedOperation == .zalgo {
-                    Stepper("Marks per side: \(zalgoCount)", value: $zalgoCount, in: 0...15)
+                    Stepper(
+                        HostLocalization.format(
+                            "Marks per side: %lld",
+                            Int64(zalgoCount)
+                        ),
+                        value: $zalgoCount,
+                        in: 0...15
+                    )
                         .accessibilityIdentifier("zalgo-count")
 
                     Picker("Placement", selection: $zalgoPlacement) {
                         ForEach(ZalgoPlacement.allCases) { placement in
-                            Text(placement.title).tag(placement)
+                            Text(placement.hostLocalizedTitle).tag(placement)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -1171,7 +1200,7 @@ private struct TransformationsPanel: View {
                                 combiningEffect = effect
                             } label: {
                                 HStack {
-                                    Text("\(effect.displaySymbol)  \(effect.title)")
+                                    Text("\(effect.displaySymbol)  \(effect.hostLocalizedTitle)")
                                     if effect == combiningEffect {
                                         Image(systemName: "checkmark")
                                     }
@@ -1182,7 +1211,7 @@ private struct TransformationsPanel: View {
                         HStack {
                             Text("Overlay")
                             Spacer()
-                            Text("\(combiningEffect.displaySymbol)  \(combiningEffect.title)")
+                            Text("\(combiningEffect.displaySymbol)  \(combiningEffect.hostLocalizedTitle)")
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.up.chevron.down")
@@ -1234,35 +1263,28 @@ private struct TransformationsPanel: View {
                 Text("Encode uses common English capitals, numbers, punctuation, and safe contractions. Decode makes deterministic choices for ambiguous standalone cells.")
             }
 
-            Section(resultTitle) {
-                if targetText == nil {
-                    Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
-                        .foregroundStyle(.secondary)
-                } else {
-                    if let resultErrorDescription {
-                        Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                    }
-
-                    Text(result)
-                        .font(.body.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                        .accessibilityLabel("Transformation result")
-                        .accessibilityIdentifier("transformation-result")
-                }
-
-                adaptiveActionLayout
-            }
-            .id("transformations-result")
+            SectionBottomMarker()
+                .id("transformations-bottom")
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
-            .onChange(of: scrollToResultRequest) { _, _ in
-                withAnimation {
-                    proxy.scrollTo("transformations-result", anchor: .top)
+            .onChange(of: scrollToBottomRequest) { _, _ in
+                if reduceMotion {
+                    proxy.scrollTo("transformations-bottom", anchor: .bottom)
+                } else {
+                    withAnimation {
+                        proxy.scrollTo("transformations-bottom", anchor: .bottom)
+                    }
                 }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FloatingResultPane(title: resultTitle) {
+                transformationResultDetails
+            } actions: {
+                adaptiveActionLayout
+            }
+            .accessibilityIdentifier("transformation-result-pane")
         }
         .preference(
             key: SectionResultPreferenceKey.self,
@@ -1273,6 +1295,26 @@ private struct TransformationsPanel: View {
                 )
             ]
         )
+    }
+
+    @ViewBuilder
+    private var transformationResultDetails: some View {
+        if targetText == nil {
+            Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
+                .foregroundStyle(.secondary)
+        } else {
+            if let resultErrorDescription {
+                Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+
+            Text(result)
+                .font(.body.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                .accessibilityLabel("Transformation result")
+                .accessibilityIdentifier("transformation-result")
+        }
     }
 
     private var resultPopover: some View {
@@ -1371,8 +1413,16 @@ private struct TransformationsPanel: View {
                 .presentationCompactAdaptation(.popover)
         }
         .accessibilityLabel(operation.title)
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
-        .accessibilityHint(isSelected ? "Double tap again to open the full result" : "Double tap to select")
+        .accessibilityValue(
+            isSelected
+                ? HostLocalization.string("Selected")
+                : HostLocalization.string("Not selected")
+        )
+        .accessibilityHint(
+            isSelected
+                ? HostLocalization.string("Double tap again to open the full result")
+                : HostLocalization.string("Double tap to select")
+        )
         .accessibilityIdentifier("transformation-\(operation.rawValue)")
     }
 
@@ -1420,7 +1470,7 @@ private struct TransformationsPanel: View {
 
     private func clearInput() {
         textSelection = nil
-        draft.replaceText(with: "", actionName: "Clear Input")
+        draft.replaceText(with: "", actionName: HostLocalization.string("Clear Input"))
         isResultPopoverPresented = false
     }
 
@@ -1438,8 +1488,8 @@ private enum UnicodeEscapeOperation: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .encode: "Encode"
-        case .decode: "Decode"
+        case .encode: HostLocalization.string("Encode")
+        case .decode: HostLocalization.string("Decode")
         }
     }
 
@@ -1452,8 +1502,8 @@ private enum UnicodeEscapeOperation: String, CaseIterable, Identifiable {
 
     var actionName: String {
         switch self {
-        case .encode: "Encode Unicode Escapes"
-        case .decode: "Decode Unicode Escapes"
+        case .encode: HostLocalization.string("Encode Unicode Escapes")
+        case .decode: HostLocalization.string("Decode Unicode Escapes")
         }
     }
 }
@@ -1463,8 +1513,9 @@ private struct UnicodeEscapesPanel: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
-    let scrollToResultRequest: Int
+    let scrollToBottomRequest: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: UnicodeEscapeOperation = .encode
     @State private var isResultPopoverPresented = false
     @AppStorage("host.selectedUnicodeEscapeFormat", store: SharedHostSettings.store)
@@ -1528,11 +1579,15 @@ private struct UnicodeEscapesPanel: View {
     private var resultTitle: String {
         let target: String
         switch editorTarget {
-        case .wholeInput: target = "Entire Input"
-        case .selection: target = "Selection"
-        case .unavailable: target = "Multiple Selections Unavailable"
+        case .wholeInput: target = HostLocalization.string("Entire Input")
+        case .selection: target = HostLocalization.string("Selection")
+        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
         }
-        return "Result — \(target) — \(selectedOperation.title)"
+        return HostLocalization.format(
+            "Result — %@ — %@",
+            target,
+            selectedOperation.title
+        )
     }
 
     var body: some View {
@@ -1565,56 +1620,42 @@ private struct UnicodeEscapesPanel: View {
                     if selectedOperation == .encode {
                         Picker("Output Format", selection: $selectedFormatRawValue) {
                             ForEach(UnicodeEscapeFormat.allCases) { format in
-                                Text(format.title).tag(format.rawValue)
+                                Text(format.hostLocalizedTitle).tag(format.rawValue)
                             }
                         }
                         .accessibilityIdentifier("unicode-escape-format")
                     } else {
                         Picker("Decode Mode", selection: $selectedModeRawValue) {
                             ForEach(UnicodeEscapeMode.allCases) { mode in
-                                Text(mode.title).tag(mode.rawValue)
+                                Text(mode.hostLocalizedTitle).tag(mode.rawValue)
                             }
                         }
                         .accessibilityIdentifier("unicode-escape-mode")
                     }
                 }
 
-                Section(resultTitle) {
-                    if targetText == nil {
-                        Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        issueLabels
-
-                        Text(result)
-                            .font(.body.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                            .accessibilityLabel("Unicode escape result")
-                            .accessibilityIdentifier("unicode-escape-result")
-                    }
-
-                    Button("Show Full Result", systemImage: "arrow.up.left.and.arrow.down.right") {
-                        isResultPopoverPresented = true
-                    }
-                    .disabled(result.isEmpty || targetText == nil)
-                    .popover(isPresented: $isResultPopoverPresented) {
-                        resultPopover
-                            .presentationCompactAdaptation(.popover)
-                    }
-                    .accessibilityIdentifier("show-unicode-escape-result")
-
-                    adaptiveActionLayout
-                }
-                .id("unicode-escapes-result")
+                SectionBottomMarker()
+                    .id("unicode-escapes-bottom")
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
-            .onChange(of: scrollToResultRequest) { _, _ in
-                withAnimation {
-                    proxy.scrollTo("unicode-escapes-result", anchor: .top)
+            .onChange(of: scrollToBottomRequest) { _, _ in
+                if reduceMotion {
+                    proxy.scrollTo("unicode-escapes-bottom", anchor: .bottom)
+                } else {
+                    withAnimation {
+                        proxy.scrollTo("unicode-escapes-bottom", anchor: .bottom)
+                    }
                 }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FloatingResultPane(title: resultTitle) {
+                unicodeEscapeResultDetails
+            } actions: {
+                unicodeEscapeResultActions
+            }
+            .accessibilityIdentifier("unicode-escape-result-pane")
         }
         .preference(
             key: SectionResultPreferenceKey.self,
@@ -1628,9 +1669,42 @@ private struct UnicodeEscapesPanel: View {
     }
 
     @ViewBuilder
+    private var unicodeEscapeResultDetails: some View {
+        if targetText == nil {
+            Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
+                .foregroundStyle(.secondary)
+        } else {
+            issueLabels
+
+            Text(result)
+                .font(.body.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                .accessibilityLabel("Unicode escape result")
+                .accessibilityIdentifier("unicode-escape-result")
+        }
+    }
+
+    private var unicodeEscapeResultActions: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button("Show Full Result", systemImage: "arrow.up.left.and.arrow.down.right") {
+                isResultPopoverPresented = true
+            }
+            .disabled(result.isEmpty || targetText == nil)
+            .popover(isPresented: $isResultPopoverPresented) {
+                resultPopover
+                    .presentationCompactAdaptation(.popover)
+            }
+            .accessibilityIdentifier("show-unicode-escape-result")
+
+            adaptiveActionLayout
+        }
+    }
+
+    @ViewBuilder
     private var issueLabels: some View {
         ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
-            Label(issue.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+            Label(issue.hostLocalizedDescription, systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
         }
     }
@@ -1727,7 +1801,7 @@ private struct UnicodeEscapesPanel: View {
 
     private func clearInput() {
         textSelection = nil
-        draft.replaceText(with: "", actionName: "Clear Input")
+        draft.replaceText(with: "", actionName: HostLocalization.string("Clear Input"))
         isResultPopoverPresented = false
     }
 
@@ -1742,8 +1816,9 @@ private struct TextStylesPanel: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
-    let scrollToResultRequest: Int
+    let scrollToBottomRequest: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("host.selectedTextStyle", store: SharedHostSettings.store)
     private var selectedStyleRawValue = TextStyle.sans.rawValue
     @AppStorage("host.favoriteTextStyles", store: SharedHostSettings.store)
@@ -1813,14 +1888,14 @@ private struct TextStylesPanel: View {
     private var resultTitle: String {
         let target: String
         switch editorTarget {
-        case .wholeInput: target = "Entire Input"
-        case .selection: target = "Selection"
-        case .unavailable: target = "Multiple Selections Unavailable"
+        case .wholeInput: target = HostLocalization.string("Entire Input")
+        case .selection: target = HostLocalization.string("Selection")
+        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
         }
 
         return selectedStyle.isInvisibleOutput
-            ? "Result — \(target) — Invisible Tag"
-            : "Result — \(target)"
+            ? HostLocalization.format("Result — %@ — Invisible Tag", target)
+            : HostLocalization.format("Result — %@", target)
     }
 
     var body: some View {
@@ -1854,30 +1929,28 @@ private struct TextStylesPanel: View {
                 }
             }
 
-            Section(resultTitle) {
-                resultDetails(for: selectedStyle)
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        actionButtons(for: selectedStyle, expanded: false)
-                    }
-
-                    VStack(spacing: 12) {
-                        actionButtons(for: selectedStyle, expanded: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-            }
-            .id("text-styles-result")
+            SectionBottomMarker()
+                .id("text-styles-bottom")
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
-            .onChange(of: scrollToResultRequest) { _, _ in
-                withAnimation {
-                    proxy.scrollTo("text-styles-result", anchor: .top)
+            .onChange(of: scrollToBottomRequest) { _, _ in
+                if reduceMotion {
+                    proxy.scrollTo("text-styles-bottom", anchor: .bottom)
+                } else {
+                    withAnimation {
+                        proxy.scrollTo("text-styles-bottom", anchor: .bottom)
+                    }
                 }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FloatingResultPane(title: resultTitle) {
+                resultDetails(for: selectedStyle)
+            } actions: {
+                textStyleActionLayout(for: selectedStyle)
+            }
+            .accessibilityIdentifier("text-style-result-pane")
         }
         .preference(
             key: SectionResultPreferenceKey.self,
@@ -1965,7 +2038,7 @@ private struct TextStylesPanel: View {
         let output = result(for: style)
 
         return VStack(alignment: .leading, spacing: 16) {
-            Label(style.title, systemImage: style.isInvisibleOutput ? "eye.slash" : "textformat")
+            Label(style.hostLocalizedTitle, systemImage: style.isInvisibleOutput ? "eye.slash" : "textformat")
                 .font(.title2.bold())
 
             if targetText == nil {
@@ -2018,6 +2091,20 @@ private struct TextStylesPanel: View {
         .accessibilityIdentifier("style-result-popover")
     }
 
+    private func textStyleActionLayout(for style: TextStyle) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                actionButtons(for: style, expanded: false)
+            }
+
+            VStack(spacing: 12) {
+                actionButtons(for: style, expanded: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
     @ViewBuilder
     private func actionButtons(for style: TextStyle, expanded: Bool) -> some View {
         let output = result(for: style)
@@ -2046,17 +2133,17 @@ private struct TextStylesPanel: View {
 
     private func previewDescription(_ preview: String, style: TextStyle) -> String {
         if targetText == nil {
-            return "Multiple selections are not supported"
+            return HostLocalization.string("Multiple selections are not supported")
         }
         if preview.isEmpty {
-            return "No input"
+            return HostLocalization.string("No input")
         }
         return style.isInvisibleOutput ? tagDescription(for: preview) : preview
     }
 
     private func resultDescription(_ output: String, style: TextStyle) -> String {
         if output.isEmpty {
-            return "No input"
+            return HostLocalization.string("No input")
         }
         return style.isInvisibleOutput ? tagDescription(for: output) : output
     }
@@ -2065,8 +2152,7 @@ private struct TextStylesPanel: View {
         let count = output.unicodeScalars.count {
             (0xE0020...0xE007E).contains($0.value)
         }
-        let noun = count == 1 ? "scalar" : "scalars"
-        return "\(count) invisible tag \(noun); unsupported text remains visible"
+        return HostLocalization.invisibleTagDescription(scalarCount: count)
     }
 
     private func replaceInput(using style: TextStyle) {
@@ -2084,12 +2170,12 @@ private struct TextStylesPanel: View {
         }
 
         textSelection = nil
-        draft.replaceText(with: updatedText, actionName: "Replace Input")
+        draft.replaceText(with: updatedText, actionName: HostLocalization.string("Replace Input"))
     }
 
     private func clearInput() {
         textSelection = nil
-        draft.replaceText(with: "", actionName: "Clear Input")
+        draft.replaceText(with: "", actionName: HostLocalization.string("Clear Input"))
     }
 
     private func copyResult(for style: TextStyle) {
@@ -2155,7 +2241,7 @@ private struct StylePreviewRow<PopoverContent: View>: View {
                         .foregroundStyle(isSelected ? Color.accentColor : .secondary)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(style.title)
+                        Text(style.hostLocalizedTitle)
                             .font(.headline)
                         Text(description)
                             .font(.body.monospaced())
@@ -2173,9 +2259,19 @@ private struct StylePreviewRow<PopoverContent: View>: View {
                 popoverContent
                     .presentationCompactAdaptation(.popover)
             }
-            .accessibilityLabel("\(style.title) style")
-            .accessibilityValue(isSelected ? "Selected. \(description)" : description)
-            .accessibilityHint(isSelected ? "Double tap again to open the full result" : "Double tap to select")
+            .accessibilityLabel(
+                HostLocalization.format("%@ style", style.hostLocalizedTitle)
+            )
+            .accessibilityValue(
+                isSelected
+                    ? HostLocalization.format("Selected. %@", description)
+                    : description
+            )
+            .accessibilityHint(
+                isSelected
+                    ? HostLocalization.string("Double tap again to open the full result")
+                    : HostLocalization.string("Double tap to select")
+            )
             .accessibilityIdentifier("style-\(style.rawValue)")
 
             Button(action: onToggleFavorite) {
@@ -2186,10 +2282,20 @@ private struct StylePreviewRow<PopoverContent: View>: View {
             }
             .accessibilityLabel(
                 isFavorite
-                    ? "Remove \(style.title) from Favorites"
-                    : "Add \(style.title) to Favorites"
+                    ? HostLocalization.format(
+                        "Remove %@ from Favorites",
+                        style.hostLocalizedTitle
+                    )
+                    : HostLocalization.format(
+                        "Add %@ to Favorites",
+                        style.hostLocalizedTitle
+                    )
             )
-            .accessibilityValue(isFavorite ? "Favorite" : "Not favorite")
+            .accessibilityValue(
+                isFavorite
+                    ? HostLocalization.string("Favorite")
+                    : HostLocalization.string("Not favorite")
+            )
             .accessibilityIdentifier("favorite-style-\(style.rawValue)")
         }
         .buttonStyle(.plain)

@@ -26,12 +26,12 @@ export class AppModel {
   setSelection(start: number, end: number): void {
     this.selection = start >= 0 && end > start && end <= this.draft.length ? {start,end,revision:this.revision} : null;
   }
-  target(): { readonly text:string; readonly start:number; readonly end:number; readonly label:string } {
+  target(): { readonly text:string; readonly start:number; readonly end:number; readonly kind:'selection'|'entireInput' } {
     const selection = this.selection;
     if (selection && selection.revision === this.revision && selection.start >= 0 && selection.end <= this.draft.length && selection.end > selection.start) {
-      return {text:this.draft.slice(selection.start,selection.end),start:selection.start,end:selection.end,label:'Selection'};
+      return {text:this.draft.slice(selection.start,selection.end),start:selection.start,end:selection.end,kind:'selection'};
     }
-    return {text:this.draft,start:0,end:this.draft.length,label:'Entire Input'};
+    return {text:this.draft,start:0,end:this.draft.length,kind:'entireInput'};
   }
   replaceDraft(text: string, action: string): void {
     if (text === this.draft) return;

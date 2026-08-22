@@ -1,9 +1,12 @@
+import { messages } from './localization.js';
+import { loadPreferences } from './state/preferences.js';
 import { UnicodeImeApp } from './ui/app.js';
 
 const root=document.querySelector<HTMLElement>('#app');
 if(!root)throw new Error('Application root is missing.');
 if(typeof Intl.Segmenter!=='function'){
-  root.innerHTML='<main class="unsupported"><h1>Unsupported Browser</h1><p>Unicode IME requires a current browser with Intl.Segmenter grapheme support.</p></main>';
+  const locale=loadPreferences().locale;const ui=messages(locale).ui;document.documentElement.lang=locale;
+  const main=document.createElement('main');main.className='unsupported';const heading=document.createElement('h1');heading.textContent=ui.unsupportedBrowser;const detail=document.createElement('p');detail.textContent=ui.unsupportedBrowserDetail;main.append(heading,detail);root.replaceChildren(main);
 }else{
   new UnicodeImeApp(root);
   if('serviceWorker' in navigator)window.addEventListener('load',()=>void navigator.serviceWorker.register('./service-worker.js'));

@@ -27,7 +27,7 @@ The native Xcode project and `UnicodeCore` package remain intact.
 
 ## Supported browsers
 
-Target current Safari on iPhone, iPad, and macOS plus current Chromium-based browsers. Required platform APIs are:
+Target current Safari on iPhone, iPad, and macOS, current Chromium-based browsers, and current Firefox. Required platform APIs are:
 
 - ES modules
 - `Intl.Segmenter` with grapheme granularity
@@ -35,9 +35,16 @@ Target current Safari on iPhone, iPad, and macOS plus current Chromium-based bro
 - `localStorage`
 - Clipboard APIs on HTTPS/localhost
 - File picker and drag/drop APIs
-- Service workers for optional offline shell caching
+- Service workers for app-shell caching and offline reload after a successful load
 
 The UI must show a clear unsupported-browser message if `Intl.Segmenter` is unavailable.
+
+## Localization
+
+- The interface supports English (`en`), Japanese (`ja`), and Simplified Chinese (`zh-Hans`).
+- When no explicit preference exists, the initial language follows the browser's preferred language.
+- An explicit language choice is stored as a browser-local preference and restored on later loads.
+- Localization changes interface text only; transformation inputs, outputs, identifiers, and ordering remain unchanged.
 
 ## Application sections
 
@@ -78,7 +85,7 @@ Requirements:
 - Tag maps printable ASCII to tag scalars and labels invisible output with a scalar count.
 - Use the approved host priority order, with Favorites first and no duplicated styles.
 - A separate star button toggles favorite status without selecting the row.
-- Selecting a row updates the live result; activating the selected row again opens the full-result dialog.
+- Selecting a row updates the live result in the bottom Results dock; activating the selected row again opens the full-result dialog.
 
 ## Transformations
 
@@ -153,14 +160,16 @@ Port the native deterministic common-English encoder and decoder, including capi
 
 ## Results and actions
 
-Every section provides:
+Every section publishes its active result and actions to one fixed bottom Results dock:
 
-- A live result
+- A live Selection or Entire Input result
 - Copy
 - Replace Input
 - Clear
 - A full-result dialog or selected-row repeat activation
-- Scroll to Result
+- Scroll to Bottom
+
+The dock remains visible while section content scrolls, and the page reserves enough bottom space so the dock does not obscure the final controls or content. Scroll to Bottom moves the active section to its final content rather than locating an inline Result row.
 
 Copy and Replace are disabled for empty results. Hard transformation errors additionally disable Copy and Replace. Actions must remain visible and keyboard accessible; swipe gestures may be enhancements but never the only action.
 
@@ -175,8 +184,9 @@ Persist only these browser-local preferences:
 - Selected fixed overlay
 - Dakuten category toggles
 - File-size limit
+- Explicit display language
 
-Defaults match the native host. Storage is per browser profile and origin; no native App Group or cross-device synchronization is claimed.
+Conversion defaults match the native host. When no explicit display-language preference exists, language follows the browser preference. Storage is per browser profile and origin; no native App Group or cross-device synchronization is claimed.
 
 ## Clipboard and files
 
@@ -200,11 +210,13 @@ Defaults match the native host. Storage is per browser profile and origin; no na
 
 ## PWA and accessibility
 
-- Provide a web app manifest, installable display mode, application icon, theme colors, and service-worker app-shell caching.
+- Provide a web app manifest, installable display mode, application icon, `#39c5bb` theme color, and service-worker app-shell caching.
+- Use `#39c5bb` as the shared accent for coordinated light and dark themes.
+- Treat Liquid Glass effects as progressive enhancement; preserve a readable opaque fallback when unsupported or when reduced transparency is requested.
 - The service worker caches same-origin static assets only and implements no transformation endpoint.
 - Use semantic navigation, headings, lists, fieldsets, textarea, buttons, dialogs, and live status regions.
 - Maintain visible focus indicators and at least 44×44 CSS-pixel utility targets.
-- Support browser zoom, large text, light/dark appearance, reduced motion, and forced colors.
+- Support browser zoom, large text, reduced motion, reduced transparency, and forced colors without hiding Results or actions.
 - Explicitly label invisible/control catalog values and combining marks.
 
 ## Explicit limitations and exclusions
@@ -222,4 +234,6 @@ Defaults match the native host. Storage is per browser profile and origin; no na
 - Type checking and tests pass.
 - The production app works at phone and desktop widths and retains one draft/history across sections.
 - Browser storage contains preferences only.
-- The native Xcode project continues to build unchanged by the web target.
+- The interface is complete in English, Japanese, and Simplified Chinese; explicit web language selection persists locally.
+- Current Safari, Chromium-based browsers, and Firefox support the bottom Results dock; Firefox 153 completed the recorded real-browser and offline-service-worker smoke check.
+- The native Xcode project continues to build independently of the web target.

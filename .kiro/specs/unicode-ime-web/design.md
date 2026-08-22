@@ -34,6 +34,7 @@ Web/
 │   └── icon.svg
 ├── src/
 │   ├── main.ts
+│   ├── localization.ts
 │   ├── styles.css
 │   ├── core/
 │   │   ├── unicode.ts
@@ -53,11 +54,7 @@ Web/
 │   │   ├── model.ts
 │   │   └── preferences.ts
 │   └── ui/
-│       ├── app.ts
-│       ├── editor.ts
-│       ├── stylesPanel.ts
-│       ├── transformationsPanel.ts
-│       └── escapesPanel.ts
+│       └── app.ts
 └── tests/
     └── *.test.ts
 ```
@@ -102,7 +99,11 @@ type AppState = {
 };
 ```
 
-Output remains derived data rather than mutable state. Zalgo seed changes only through Regenerate. Draft, history, selection, and seed remain in memory; preferences are stored in `localStorage`.
+Output remains derived data rather than mutable state. Zalgo seed changes only through Regenerate. Draft, history, selection, and seed remain in memory. Preferences, including an explicit display-language choice, are stored in `localStorage`.
+
+## Localization
+
+`localization.ts` owns the English, Japanese, and Simplified Chinese interface catalogs. With no saved choice, startup resolves the browser's preferred language; an explicit user choice is written through the existing preferences store. Rendering, status messages, dialogs, and accessibility labels use the active catalog. Core operation descriptors and transformed output remain locale-independent.
 
 ## History
 
@@ -112,11 +113,17 @@ The app intercepts keyboard history commands and `beforeinput` history events. I
 
 ## UI rendering
 
-The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, result, history controls, dialogs, and status region.
+The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, the fixed bottom Results dock, history controls, dialogs, and the status region.
+
+The active section publishes one derived operation result to both the Results dock and full-result dialogs. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
 
 The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range.
 
 At compact width, CSS displays tabs and hides the sidebar. At wide width, it displays a sidebar and hides tabs. Both controls update the same state and panel instances.
+
+## Visual presentation
+
+Light and dark palettes share the `#39c5bb` accent. Liquid Glass styling is feature-detected and progressively enhanced; unsupported browsers and reduced-transparency preferences receive a readable nontransparent fallback. Reduced-motion preferences suppress nonessential dock and navigation motion without changing state transitions.
 
 ## Clipboard and import services
 
@@ -133,7 +140,7 @@ No content leaves the browser.
 
 ## PWA and static deployment
 
-The manifest defines standalone display, theme colors, and the SVG icon. The service worker caches only same-origin successful GET responses and serves cached static assets when offline. It does not intercept or create transformation APIs.
+The manifest defines standalone display, the `#39c5bb` theme color, and the SVG icon. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
 
 The build output contains only static files. Cloudflare Pages configuration:
 
@@ -157,5 +164,5 @@ Cloudflare Access is configured outside the repository with an allow policy for 
 - Node unit tests for all transformation families and 35 style table cardinality/fixtures
 - Production static build
 - Inspection that `dist/` contains no server code and source has no transformation network calls
-- Browser smoke test at phone and desktop widths when a browser runtime is available
+- Browser smoke checks at phone and desktop widths, with a recorded Firefox 153 real-browser check covering the fixed Results dock, three localized interfaces, 200% text, service-worker registration, and offline reload
 - Native `UnicodeCore` tests remain the reference suite; the web tests carry representative golden vectors from each Swift suite

@@ -1,7 +1,7 @@
-const CACHE='unicode-ime-shell-v1';
+const CACHE='unicode-ime-shell-v2';
 const SHELL=[
   './','./index.html','./styles.css','./manifest.webmanifest','./icon.svg',
-  './assets/main.js','./assets/ui/app.js','./assets/state/model.js','./assets/state/preferences.js',
+  './assets/main.js','./assets/localization.js','./assets/ui/app.js','./assets/state/model.js','./assets/state/preferences.js',
   './assets/core/unicode.js','./assets/core/textStyles.js','./assets/core/braille.js',
   './assets/core/fractions.js','./assets/core/interleave.js','./assets/core/combining.js',
   './assets/core/percent.js','./assets/core/escapes.js','./assets/core/punycode.js',

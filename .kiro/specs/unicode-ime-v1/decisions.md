@@ -19,10 +19,10 @@ Status: Approved on 2026-08-14
 13. The host style list uses the approved common-style priority order while the remaining styles retain canonical catalog order.
 14. Re-tapping the selected style opens a floating row-anchored popover with scrollable full output and all result actions.
 15. Style-row right-to-left swipe copies; left-to-right swipe replaces the selected range or whole input.
-16. Global Undo/Redo uses toolbar controls in Task 4 and moves to an always-reachable floating presentation in a later visual pass.
-17. Result buttons remain native in Task 4 and receive a more prominent iOS 26 design treatment later.
-18. Host UI uses adaptive system colors and materials and must support both light and dark appearances.
-19. The global Scroll to Result control uses the navigation side opposite primary-action Undo/Redo. Panels use `ScrollViewReader` with stable String Result IDs; continuously bound `ScrollPosition` state was rejected because native `List` could not resolve the target and reset lazy rows during picker/popover presentation.
+16. Global Undo/Redo uses always-reachable navigation-toolbar controls shared by the host sections.
+17. The active section publishes its result and primary actions to one bottom floating Results surface; row-anchored and full-result popovers remain available.
+18. Host UI uses adaptive system colors and materials and supports both light and dark appearances.
+19. The host installs Results with `safeAreaInset(edge: .bottom)` so content is not obscured. Scroll to Bottom targets each panel's final content anchor and honors Reduce Motion; Result-specific scroll IDs are not used.
 20. Host selection ranges are validated against the current draft before use. A stale range is unavailable rather than a whole-input fallback, and programmatic Replace/Clear clears selection before publishing changed text.
 21. Catalog selector labels show actual characters and dotted-circle combining samples. Control and invisible format characters use `U+` labels instead of blank or layout-breaking rows. Interleave and Fixed Overlay use native `Menu` rows because `Picker` presentation restored the surrounding list to the top.
 22. Transformations popovers mirror Text Styles: tapping an unselected operation selects it, while tapping the selected operation again opens a popover anchored to that row. Result-row popover presentation was rejected because focus restoration moved the list when the popover closed.
@@ -34,6 +34,7 @@ Status: Approved on 2026-08-14
 28. Editor focus is section-keyed at the root because compact tabs can retain multiple panel trees. Every genuine outside tap clears focus while leaving `TextSelection` intact, allowing a nonempty range to drive selection-scoped Copy Result only after the editor is unfocused. Editor frames and the simultaneous spatial tap gesture both use global coordinates, so native double-tap selection inside the editor is never treated as an outside tap. Parent tap-priority handling was rejected because it can intercept editor selection, and scroll-driven keyboard dismissal is disabled.
 29. Favorite Text Styles are shared user settings. Host and keyboard persist the same stable style raw values in the App Group, show favorites first in established display order, and exclude them from the following Styles section. Separate star controls toggle membership without selecting the row or opening its result.
 30. Host and keyboard Transformation catalogs use one exact group order: Dakuten/handakuten, Half-width Katakana, Interleave, Zalgo/fixed overlays, percent encoding, Fractions, IDN/Punycode, Braille. The host initially selects Dakuten so its selected operation remains visible in the first group.
+31. The host interface supports English, Japanese, and Simplified Chinese through system language selection. No host language override is persisted, and localization does not change transformation output or keyboard behavior.
 
 ## Keyboard decisions
 

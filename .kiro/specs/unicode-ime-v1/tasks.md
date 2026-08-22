@@ -1,13 +1,13 @@
 # Unicode IME v1 Implementation Tasks
 
-Status: Implementation and automated validation complete through Task 17; provisioning registration and device-only runtime checks remain manual.
+Status: Implementation complete through Task 18; the existing automated-validation baseline and provisioning/device-only runtime checks remain as recorded below.
 
 Each task leaves a working, demoable increment. Targeted tests and builds are recorded below, followed by the exact device checks that cannot be completed in the repository environment.
 
 - [x] **1. Shared module and host shells** — Create `UnicodeCore` with an identity transformation and multilingual preservation test. Replace the template UI with adaptive Text Styles, Transformations, and Unicode Escapes navigation and an editor shell. Build iPhone, iPad, and macOS.
 - [x] **2. First style slice** — Implement Fullwidth, Circled, and Math Bold; add selection-aware conversion, preview, Copy, Replace Input, and Clear.
 - [x] **3. Complete 35 styles** — Add all remaining Unicode Toys mappings, invisible Tag labeling, and backward grapheme reordering.
-- [x] **4. Adaptive host and preferences** — Finish host navigation/editor behavior; persist the active host style; apply the approved preview priority order; add repeat-tap result popovers, directional swipe actions, adaptive light/dark presentation, prominent result actions, and a persistent floating Undo/Redo capsule.
+- [x] **4. Adaptive host and preferences** — Finish host navigation/editor behavior; persist the active host style; apply the approved preview priority order; add repeat-tap result popovers, directional swipe actions, adaptive light/dark presentation, prominent result actions, and reachable navigation-toolbar Undo/Redo controls.
 - [x] **5. Braille and fractions** — Add explicit Braille encode/decode and all documented fraction outputs.
 - [x] **6. Interleave and combining effects** — Add the complete interleave catalog, configurable Zalgo, and fixed overlays.
 - [x] **7. Percent encoding and escapes** — Add UTF-8 percent conversion and common/broad Unicode escape modes.
@@ -22,7 +22,8 @@ Each task leaves a working, demoable increment. Targeted tests and builds are re
 - [x] **14. Complete utility panel** — Add downward style-strip expansion into a nonwrapping Text Styles/Transformations/Unicode Escapes pager, vertical catalogs with shared Favorites first, the approved Transformation group order, collapse controls, and complete selected-text utility actions.
 - [x] **15. Sentence and field targeting** — Add multilingual sentence planning and confirmed available-field fallback.
 - [x] **16. Mobile macOS Option layers** — Add Option/Option-Shift mappings and dead-key composition. Baseline tables and pure tests are complete; exhaustive comparison with macOS Keyboard Viewer remains a manual release check.
-- [x] **17. Setup, accessibility, and final validation** — Add installation/limitation guidance, Dynamic Type, VoiceOver actions, pure integration logic tests, end-to-end build validation, prominent result actions, and the floating Undo/Redo capsule. Device interaction checks remain listed below rather than being claimed as automated.
+- [x] **17. Setup, accessibility, and final validation** — Add installation/limitation guidance, Dynamic Type, VoiceOver actions, pure integration logic tests, end-to-end build validation, prominent result actions, and reachable navigation-toolbar Undo/Redo controls. Device interaction checks remain listed below rather than being claimed as automated.
+- [x] **18. Localized floating Results host presentation** — Move active host results and actions into a bottom `safeAreaInset` surface with reserved content space, replace Scroll to Result with Scroll to Bottom, add English/Japanese/Simplified Chinese system-language localization, and make scrolling honor Reduce Motion. Transformation output and keyboard behavior are unchanged; no dependency or test suite was added.
 
 ## Tasks 11–17 validation evidence
 
@@ -32,6 +33,13 @@ Each task leaves a working, demoable increment. Targeted tests and builds are re
 - macOS host build succeeded and did not embed the iOS keyboard extension.
 - Host and extension identifiers, shared App Group entitlement, Full Access declaration, iOS-only embedding, and removal of visionOS/device-family 7 were verified in project configuration.
 - Extension `Info.plist` and both entitlement plists pass `plutil -lint`.
+
+## Task 18 implementation record
+
+- Generic iOS Simulator and macOS Debug host builds succeeded after the Results/localization changes; the iOS build embedded the keyboard extension.
+- Both products contain `ja.lproj` and `zh-Hans.lproj` resources. Each localization has the same 322 unique keys and matching format placeholders.
+- Swift diagnostics and `.strings` plist validation passed. No transformation output, keyboard behavior, runtime dependency, or test suite changed.
+- Existing provisioning and physical-device checks remain manual as listed below.
 
 ## Manual deployment and runtime checks
 

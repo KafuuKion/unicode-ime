@@ -2,7 +2,9 @@ import { scalarFrom, scalarHex } from './unicode.js';
 
 export type EscapeFormat = 'utf16' | 'swift' | 'uPlus' | 'htmlHex' | 'htmlDecimal';
 export type EscapeMode = 'common' | 'broad';
-export interface EscapeResult { readonly output: string; readonly issues: readonly string[]; }
+export type EscapeIssueCode = 'invalidUnicodeEscape';
+export interface EscapeIssue { readonly code: EscapeIssueCode; readonly detail: string; }
+export interface EscapeResult { readonly output: string; readonly issues: readonly EscapeIssue[]; }
 
 export function encodeEscapes(input: string, format: EscapeFormat): string {
   return Array.from(input, scalar => {
@@ -76,7 +78,7 @@ function parseHtml(input: string, start: number): Parsed {
 
 export function decodeEscapes(input: string, mode: EscapeMode): EscapeResult {
   let output = '';
-  const issues: string[] = [];
+  const issues: EscapeIssue[] = [];
   for (let index = 0; index < input.length;) {
     let parsed: Parsed | null = null;
     if (input.startsWith('\\u', index)) parsed = parseBackslash(input, index);
@@ -91,7 +93,7 @@ export function decodeEscapes(input: string, mode: EscapeMode): EscapeResult {
     const fragment = input.slice(index, parsed.end);
     if (parsed.scalar === null) {
       output += fragment;
-      issues.push(`Invalid Unicode escape: ${fragment}`);
+      issues.push({code:'invalidUnicodeEscape',detail:fragment});
     } else output += parsed.scalar;
     index = parsed.end;
   }

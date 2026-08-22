@@ -1,4 +1,4 @@
-import { ConversionError } from './percent.js';
+import { ConversionError, type ConversionErrorCode } from './percent.js';
 
 const BASE = 36;
 const TMIN = 1;
@@ -8,7 +8,7 @@ const DAMP = 700;
 const INITIAL_BIAS = 72;
 const INITIAL_CODE_POINT = 128;
 
-const invalid = (reason: string): ConversionError => new ConversionError(`Invalid domain name: ${reason}`);
+const invalid = (code: ConversionErrorCode): ConversionError => new ConversionError(code);
 const threshold = (position: number, bias: number): number => position <= bias ? TMIN : position >= bias + TMAX ? TMAX : position - bias;
 function adapt(delta: number, pointCount: number, first: boolean): number {
   let adjusted = first ? Math.floor(delta / DAMP) : Math.floor(delta / 2);
@@ -21,17 +21,17 @@ function adapt(delta: number, pointCount: number, first: boolean): number {
 function encodedDigit(digit: number): string {
   if (digit >= 0 && digit < 26) return String.fromCharCode(0x61 + digit);
   if (digit < 36) return String.fromCharCode(0x30 + digit - 26);
-  throw invalid('Punycode contains an invalid digit.');
+  throw invalid('punycodeInvalidDigit');
 }
 function decodedDigit(character: string): number {
   const value = character.codePointAt(0) ?? -1;
   if (value >= 0x30 && value <= 0x39) return value - 0x30 + 26;
   if (value >= 0x41 && value <= 0x5a) return value - 0x41;
   if (value >= 0x61 && value <= 0x7a) return value - 0x61;
-  throw invalid('Punycode contains an invalid digit.');
+  throw invalid('punycodeInvalidDigit');
 }
 function checked(value: number): number {
-  if (!Number.isSafeInteger(value) || value < 0) throw invalid('Punycode arithmetic overflow.');
+  if (!Number.isSafeInteger(value) || value < 0) throw invalid('punycodeOverflow');
   return value;
 }
 
@@ -46,7 +46,7 @@ export function encodePunycode(input: string): string {
   let bias = INITIAL_BIAS;
   while (handled < points.length) {
     const candidates = points.filter(value => value >= codePoint);
-    if (candidates.length === 0) throw invalid('Punycode input cannot be encoded.');
+    if (candidates.length === 0) throw invalid('punycodeCannotEncode');
     const next = Math.min(...candidates);
     delta = checked(delta + checked((next - codePoint) * (handled + 1)));
     codePoint = next;
@@ -79,7 +79,7 @@ export function decodePunycode(input: string): string {
   if (delimiter >= 0) {
     for (const character of encoded.slice(0, delimiter)) {
       const value = character.codePointAt(0) ?? 0x80;
-      if (value >= 0x80) throw invalid('Punycode basic segment contains non-ASCII text.');
+      if (value >= 0x80) throw invalid('punycodeBasicNonAscii');
       output.push(value);
     }
     inputIndex = delimiter + 1;
@@ -92,7 +92,7 @@ export function decodePunycode(input: string): string {
     let weight = 1;
     for (let position = BASE; ; position += BASE) {
       const character = encoded[inputIndex];
-      if (character === undefined) throw invalid('Punycode input ends in an incomplete sequence.');
+      if (character === undefined) throw invalid('punycodeIncomplete');
       inputIndex += 1;
       const digit = decodedDigit(character);
       insertionIndex = checked(insertionIndex + checked(digit * weight));
@@ -103,7 +103,7 @@ export function decodePunycode(input: string): string {
     const pointCount = output.length + 1;
     bias = adapt(insertionIndex - previous, pointCount, previous === 0);
     codePoint = checked(codePoint + Math.floor(insertionIndex / pointCount));
-    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) throw invalid('Punycode decodes to an invalid Unicode scalar.');
+    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) throw invalid('punycodeInvalidScalar');
     insertionIndex %= pointCount;
     output.splice(insertionIndex, 0, codePoint);
     insertionIndex += 1;

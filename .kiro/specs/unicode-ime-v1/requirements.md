@@ -18,11 +18,13 @@ Unicode IME is a personal, offline SwiftUI app and iOS/iPadOS custom keyboard fo
 
 The app has three adaptive sections:
 
-1. **Text Styles** — editor, all style previews, selected/whole-text conversion, live result, Copy, Replace Input, and Clear.
+1. **Text Styles** — editor, all style previews, selected/whole-text conversion, a live result in the shared bottom Results surface, Copy, Replace Input, and Clear.
 2. **Transformations** — Braille, fractions, IDN/Punycode, interleave, Zalgo/fixed overlays, URL percent encoding, combining dakuten/handakuten, and half-width Katakana.
 3. **Unicode Escapes** — common and broad Unicode escape encoding/decoding.
 
-Use tabs/navigation on iPhone and a sidebar on iPad/macOS. In the host editor, transform the current selection when one exists; otherwise transform the complete editor. A global navigation-side control scrolls every working section to Result and sits opposite the Undo/Redo controls so the navigation title remains unobstructed. Catalog selection menus show the actual character or combining-mark sample beside its name; invisible and control characters use an explicit code-point label.
+Use tabs/navigation on iPhone and a sidebar on iPad/macOS. In the host editor, transform the current selection when one exists; otherwise transform the complete editor. Every working section publishes its active result and actions to a bottom floating Results surface installed with `safeAreaInset(edge: .bottom)`, so scrollable content retains space above it. Scroll to Bottom moves the active section to its final content rather than to an inline Result row. Catalog selection menus show the actual character or combining-mark sample beside its name; invisible and control characters use an explicit code-point label.
+
+The host interface supports English, Japanese, and Simplified Chinese and follows the system language. It does not persist an independent language preference. Localization changes host interface text only; transformation output and custom-keyboard behavior remain unchanged.
 
 ## Host clipboard and direct import
 
@@ -78,9 +80,9 @@ All remaining styles follow in their existing canonical catalog order. Favorite 
 - The popover shows the complete result in a scrollable area and provides Copy, Replace Input, and Clear.
 - A right-to-left row swipe copies that row's preview result.
 - A left-to-right row swipe replaces the selected input range with that row's result, or replaces the complete input when there is no selection.
-- Undo and Redo are global across host sections. Task 4 places them in the navigation toolbar; a later visual pass makes them floating and always reachable.
-- Result and popover actions use native buttons now. A later visual pass gives them a more prominent iOS 26 design treatment without changing behavior.
-- The complete host interface must remain readable and functional in both system light and dark appearances using adaptive system colors and materials.
+- Undo and Redo are global across host sections and remain reachable in the navigation toolbar.
+- The bottom Results surface and result popovers use prominent native actions without changing Copy, Replace Input, or Clear behavior.
+- The complete host interface remains readable and functional in both system light and dark appearances using adaptive system colors and materials, and Scroll to Bottom honors Reduce Motion.
 
 ## Transformations
 
@@ -215,6 +217,8 @@ Share through App Group UserDefaults:
 ### Setup and accessibility
 
 - The host Settings sheet explains installation, Allow Full Access, the no-networking privacy boundary, double-space behavior, and iOS host-context limitations.
+- Host navigation, the bottom Results surface, dialogs, status messages, and accessibility labels are localized in English, Japanese, and Simplified Chinese and follow the system language.
+- Host Scroll to Bottom behavior honors Reduce Motion without hiding Results or actions.
 - Keyboard controls use adaptive system colors, Dynamic Type-compatible text, minimum 44-point utility controls, VoiceOver labels/hints/values, and explicit accessibility activation for gesture-backed Delete, Space, and Return keys.
 - Delete cancels a pending dead key before deleting document text. Space emits a pending spacing accent. Unsupported dead-key composition emits the visible spacing accent followed by the mapped character.
 
