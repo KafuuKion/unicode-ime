@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#e9efed" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111716" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
+  <meta name="darkreader-lock">
+  <script>
+    try {
+      const preferences=JSON.parse(localStorage.getItem('unicode-ime.preferences.v1')??'{}');
+      const theme=preferences.theme==='light'||preferences.theme==='dark'?preferences.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+      document.documentElement.dataset.theme=theme;
+    } catch { document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; }
+  </script>
   <title>Unicode IME</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
