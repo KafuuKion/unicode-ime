@@ -15,6 +15,19 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: stri
   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
 }
 function button(text:string,action:()=>void,className=''):HTMLButtonElement {const node=element('button',className,text);node.type='button';node.addEventListener('click',action);return node;}
+const ICON_PATHS={
+  undo:'M9 3 5 7l4 4M5 7h8a6 6 0 1 1-6 6',
+  redo:'m15 3 4 4-4 4m4-4h-8a6 6 0 1 0 6 6',
+  bottom:'M12 4v12m-5-5 5 5 5-5M5 20h14',
+  copy:'M9 9h10v10H9zM5 15H4V4h11v1',
+  replace:'M4 12h10m-4-4 4 4-4 4M17 5h3v14h-3',
+  clear:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5',
+  expand:'M9 4H4v5m0-5 6 6m5 10h5v-5m0 5-6-6',
+} as const;
+type IconName=keyof typeof ICON_PATHS;
+function icon(name:IconName):SVGSVGElement {const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',ICON_PATHS[name]);svg.append(path);return svg;}
+function setIconButtonLabel(node:HTMLButtonElement,label:string):void {node.setAttribute('aria-label',label);node.title=label;}
+function iconButton(label:string,name:IconName,action:()=>void,className=''):HTMLButtonElement {const node=button('',action,[className,'icon-button'].filter(Boolean).join(' '));node.append(icon(name));setIconButtonLabel(node,label);return node;}
 function option(value:string,label:string):HTMLOptionElement {const node=element('option','',label);node.value=value;return node;}
 function field(labelNode:HTMLElement,control:HTMLElement):HTMLLabelElement {const label=element('label','field');label.append(labelNode,control);return label;}
 function catalogName(catalog:Readonly<Record<string,string>>,id:string):string {return catalog[id]??id;}
@@ -33,10 +46,10 @@ export class UnicodeImeApp {
   private readonly sideNav=element('nav','section-nav');
   private readonly tabs=element('nav','tab-bar');
   private readonly navControls:{readonly section:SectionId;readonly control:HTMLButtonElement}[]=[];
-  private readonly undoButton=button('',()=>this.history('undo'),'history-button');
-  private readonly redoButton=button('',()=>this.history('redo'),'history-button');
+  private readonly undoButton=iconButton('','undo',()=>this.history('undo'),'history-button');
+  private readonly redoButton=iconButton('','redo',()=>this.history('redo'),'history-button');
   private readonly historyControls=element('div','history-controls');
-  private readonly scrollBottomButton=button('',()=>this.scrollToBottom(),'secondary');
+  private readonly scrollBottomButton=iconButton('','bottom',()=>this.scrollToBottom(),'secondary');
   private readonly editorLabel=element('label','editor-label');
   private readonly readClipboardButton=button('',()=>void this.readClipboard(),'secondary');
   private readonly chooseFileButton=button('',()=>this.fileInput.click(),'secondary');
@@ -68,7 +81,7 @@ export class UnicodeImeApp {
     sidebar.append(this.sideNav);
 
     const main=element('main','main');
-    const heading=element('header','page-header');heading.append(this.title,this.scrollBottomButton);
+    const heading=element('header','page-header');const headerActions=element('div','header-actions');this.historyControls.append(this.undoButton,this.redoButton);headerActions.append(this.historyControls,this.scrollBottomButton);heading.append(this.title,headerActions);
     const editorCard=element('section','editor-card');
     this.editorLabel.htmlFor='unicode-input';
     this.textarea.id='unicode-input';this.textarea.rows=8;this.textarea.spellcheck=false;this.textarea.value=this.model.draft;
@@ -84,7 +97,6 @@ export class UnicodeImeApp {
     editorCard.append(this.editorLabel,this.textarea,utilities);
     main.append(heading,editorCard,this.panel);
 
-    this.historyControls.append(this.undoButton,this.redoButton);
     this.resultBox.setAttribute('aria-labelledby','result-title');
     this.resultDock.append(this.resultBox);
     this.status.setAttribute('role','status');this.status.setAttribute('aria-live','polite');
@@ -113,13 +125,12 @@ export class UnicodeImeApp {
     document.documentElement.lang=this.locale;document.title='Unicode IME';
     this.sideNav.setAttribute('aria-label',ui.applicationSections);this.tabs.setAttribute('aria-label',ui.applicationSections);
     for(const {section,control} of this.navControls)control.textContent=ui.sections[section];
-    this.scrollBottomButton.textContent=ui.scrollBottom;
+    setIconButtonLabel(this.scrollBottomButton,ui.scrollBottom);
     this.editorLabel.textContent=ui.input;this.textarea.setAttribute('aria-label',ui.unicodeInput);
     this.readClipboardButton.textContent=ui.readClipboard;this.chooseFileButton.textContent=ui.chooseTextFile;
     this.settingsSummary.textContent=ui.settings;this.languageLabel.textContent=ui.language;this.limitLabel.textContent=ui.maximumFileSize;
     this.preferencesHelp.textContent=ui.preferencesHelp;this.languageSelect.value=this.locale;
-    this.undoButton.textContent=ui.undo;this.undoButton.setAttribute('aria-label',ui.undo);
-    this.redoButton.textContent=ui.redo;this.redoButton.setAttribute('aria-label',ui.redo);
+    setIconButtonLabel(this.undoButton,ui.undo);setIconButtonLabel(this.redoButton,ui.redo);
     this.render();
   }
 
@@ -214,13 +225,13 @@ export class UnicodeImeApp {
 
   private renderDerived():void {
     const result=this.currentResult();const ui=this.text.ui;
-    const heading=element('h2','result-title',result.title);heading.id='result-title';const header=element('div','result-header');header.append(heading,this.historyControls);
+    const heading=element('h2','result-title',result.title);heading.id='result-title';const header=element('div','result-header');header.append(heading);
     this.resultBox.replaceChildren(header);
     if(result.error)this.resultBox.append(element('p','error',result.error));
     for(const issue of result.issues)this.resultBox.append(element('p','warning',issue));
     if(result.tagCount!==null)this.resultBox.append(element('p','help',ui.invisibleResult(result.tagCount)));
     const output=element('pre','result-output',result.output);output.tabIndex=0;this.resultBox.append(output);
-    const actions=element('div','result-actions');const copy=button(ui.copy,()=>void this.copyResult(),'primary');const replace=button(ui.replaceInput,()=>this.replaceResult(),'primary');const clear=button(ui.clear,()=>{this.model.replaceDraft('','Clear Input');this.syncText();this.render();},'danger');const full=button(ui.showFullResult,()=>this.openDialog(),'secondary');
+    const actions=element('div','result-actions');const copy=iconButton(ui.copy,'copy',()=>void this.copyResult(),'primary');const replace=iconButton(ui.replaceInput,'replace',()=>this.replaceResult(),'primary');const clear=iconButton(ui.clear,'clear',()=>{this.model.replaceDraft('','Clear Input');this.syncText();this.render();},'clear-action');const full=iconButton(ui.showFullResult,'expand',()=>this.openDialog(),'secondary');
     copy.disabled=!result.output||Boolean(result.error);replace.disabled=!result.output||Boolean(result.error);clear.disabled=!this.model.draft;full.disabled=!result.output;actions.append(copy,replace,clear,full);this.resultBox.append(actions);
     this.undoButton.disabled=!this.model.canUndo;this.redoButton.disabled=!this.model.canRedo;
     if(this.resultDialog.open)this.renderResultDialog(result);

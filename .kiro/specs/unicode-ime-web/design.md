@@ -113,9 +113,9 @@ The app intercepts keyboard history commands and `beforeinput` history events. I
 
 ## UI rendering
 
-The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, the fixed bottom Results dock, history controls, dialogs, and the status region.
+The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, the fixed bottom Results dock, the page-top history/navigation toolbar, dialogs, and the status region.
 
-The active section publishes one derived operation result to both the Results dock and full-result dialogs. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
+The active section publishes one derived operation result to both the Results dock and full-result dialogs. The dock keeps Copy, Replace Input, Clear, and Show Full Result in one compact icon row, including at phone width. Undo, Redo, and Scroll to Bottom are icon controls in normal page-header flow rather than part of the dock. All icon-only controls use the existing localized labels for both their accessible names and tooltips, while their decorative SVGs remain hidden from assistive technology. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
 
 The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range.
 
@@ -123,7 +123,7 @@ At compact width, CSS displays tabs and hides the sidebar. At wide width, it dis
 
 ## Visual presentation
 
-Light and dark palettes share the `#39c5bb` accent. Liquid Glass styling is feature-detected and progressively enhanced; unsupported browsers and reduced-transparency preferences receive a readable nontransparent fallback. Reduced-motion preferences suppress nonessential dock and navigation motion without changing state transitions.
+Light and dark palettes share the `#39c5bb` accent. Clear uses the Hatsune Miku magenta accent while error text retains the danger red. Liquid Glass styling is feature-detected and progressively enhanced: the Results dock and actionable pills use translucent gradients and backdrop blur when supported, while unsupported browsers and reduced-transparency or forced-colors preferences receive readable opaque fallbacks. Transformation Options fieldsets have visible separation from their selected transformation rows. Reduced-motion preferences suppress nonessential dock and navigation motion without changing state transitions.
 
 ## Clipboard and import services
 

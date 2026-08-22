@@ -160,14 +160,15 @@ Port the native deterministic common-English encoder and decoder, including capi
 
 ## Results and actions
 
-Every section publishes its active result and actions to one fixed bottom Results dock:
+Every section publishes its active result and four actions to one fixed bottom Results dock:
 
 - A live Selection or Entire Input result
 - Copy
 - Replace Input
 - Clear
 - A full-result dialog or selected-row repeat activation
-- Scroll to Bottom
+
+The four Results actions form one compact icon row at phone and wider layouts. Undo, Redo, and Scroll to Bottom remain outside the dock in a page-top icon toolbar so history navigation does not increase the dock height. Every icon-only control retains a localized accessible name and matching tooltip.
 
 The dock remains visible while section content scrolls, and the page reserves enough bottom space so the dock does not obscure the final controls or content. Scroll to Bottom moves the active section to its final content rather than locating an inline Result row.
 
@@ -204,7 +205,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 
 - Maintain one application-owned history shared across all sections.
 - Typing, Replace, Clear, clipboard paste/read, dropped text, and confirmed file import participate.
-- Undo/Redo controls remain floating and reachable.
+- Keep Undo/Redo in the normal-flow page-top icon toolbar, outside the Results dock.
 - Support Command/Ctrl-Z and Shift-Command/Ctrl-Z.
 - Programmatic changes must not depend on inconsistent native textarea undo behavior.
 
@@ -212,7 +213,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 
 - Provide a web app manifest, installable display mode, application icon, `#39c5bb` theme color, and service-worker app-shell caching.
 - Use `#39c5bb` as the shared accent for coordinated light and dark themes.
-- Treat Liquid Glass effects as progressive enhancement; preserve a readable opaque fallback when unsupported or when reduced transparency is requested.
+- Treat Liquid Glass effects as progressive enhancement: use translucent gradients and backdrop blur for the Results dock and actionable pills when supported, while preserving readable opaque fallbacks when unsupported, reduced transparency is requested, or forced colors are active.
 - The service worker caches same-origin static assets only and implements no transformation endpoint.
 - Use semantic navigation, headings, lists, fieldsets, textarea, buttons, dialogs, and live status regions.
 - Maintain visible focus indicators and at least 44×44 CSS-pixel utility targets.

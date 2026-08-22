@@ -8,6 +8,7 @@
   --accent-bright: #39c5bb;
   --accent-ink: #052c29;
   --pink: #b73d75;
+  --pink-ink: #7d204c;
   --canvas: #e9efed;
   --content: #f9fbfa;
   --content-strong: #ffffff;
@@ -18,7 +19,6 @@
   --border: #aebdb9;
   --hairline: color-mix(in srgb, #ffffff 72%, #88a19b);
   --danger: #a52b34;
-  --danger-soft: #f7dfe1;
   --warning: #795100;
   --focus: #00756e;
   --shadow: 0 18px 55px #14332d24, 0 2px 8px #14332d1f;
@@ -62,6 +62,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .page-header h1 { margin-block: .55em; font-size: clamp(1.55rem, 5vw, 2.25rem); letter-spacing: -.025em; }
+.header-actions, .history-controls { display: flex; align-items: center; gap: 8px; }
+.header-actions { flex: 0 0 auto; }
+.icon-button { display: inline-grid; min-inline-size: 44px; place-items: center; padding: 9px; }
+.icon-button svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; vector-effect: non-scaling-stroke; }
 .brand { padding: 10px; font-size: 1.35rem; font-weight: 800; letter-spacing: -.025em; }
 
 .editor-card, .panel {
@@ -86,7 +90,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font: 1rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
   box-shadow: inset 0 1px 3px #17322c12;
 }
-.utility-actions, .result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 12px; }
+.utility-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 12px; }
 .primary, .nav-button.selected, .tab-button.selected, .segmented button[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--accent) 78%, #000000);
   background: var(--accent-bright);
@@ -94,8 +98,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: inset 0 1px 0 #ffffff9c, 0 2px 8px color-mix(in srgb, var(--accent) 24%, transparent);
   font-weight: 720;
 }
-.secondary { border-color: var(--border); background: color-mix(in srgb, var(--content-strong) 78%, transparent); color: var(--text); }
-.danger { border-color: color-mix(in srgb, var(--danger) 28%, transparent); background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.secondary { border-color: var(--border); background: color-mix(in srgb, var(--content-strong) 82%, var(--glass-solid)); color: var(--text); }
+.clear-action { border-color: color-mix(in srgb, var(--pink) 46%, var(--border)); background: color-mix(in srgb, var(--pink) 16%, var(--content-strong)); color: var(--pink-ink); font-weight: 700; }
 
 .settings { position: relative; }
 .settings summary {
@@ -162,7 +166,7 @@ select, input[type="number"], input:not([type]) {
   text-overflow: ellipsis;
 }
 .favorite { inline-size: 48px; padding: 0; background: transparent; color: var(--pink); font-size: 1.35rem; }
-.controls { margin: 0 0 12px; padding: 8px 12px 12px; border: 0; border-inline-start: 3px solid var(--accent); }
+.controls { margin: 14px 0 12px; padding: 8px 12px 12px; border: 0; border-inline-start: 3px solid var(--accent); }
 .controls legend { color: var(--muted); font-weight: 750; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: var(--canvas); }
 .segmented button { border-radius: 12px; background: transparent; color: var(--text); }
@@ -177,7 +181,7 @@ select, input[type="number"], input:not([type]) {
   inset-inline: 10px;
   inset-block-end: var(--tab-space);
   max-block-size: var(--dock-max);
-  padding: 10px;
+  padding: 8px;
   overflow: hidden;
   border: 1px solid var(--hairline);
   border-radius: 28px;
@@ -187,26 +191,25 @@ select, input[type="number"], input:not([type]) {
 }
 .result-card {
   display: flex;
-  max-block-size: calc(var(--dock-max) - 20px);
+  max-block-size: calc(var(--dock-max) - 16px);
   min-block-size: 0;
   flex-direction: column;
-  padding: 4px 5px 5px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: transparent;
 }
-.result-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
-.result-title { flex: 1 1 16rem; min-inline-size: 0; margin: 0; font-size: clamp(1rem, 3.5vw, 1.18rem); line-height: 1.25; }
-.history-controls { display: flex; flex: 0 0 auto; gap: 5px; }
-.history-button { min-inline-size: 48px; padding-inline: 12px; border-color: transparent; background: transparent; color: var(--text); }
+.result-header { min-inline-size: 0; }
+.result-title { min-inline-size: 0; margin: 0; font-size: clamp(1rem, 3.5vw, 1.18rem); line-height: 1.25; }
+.history-button { min-inline-size: 44px; padding: 9px; border-color: var(--border); background: color-mix(in srgb, var(--content-strong) 82%, var(--glass-solid)); color: var(--text); }
 .result-card > p { margin-block: 7px 0; }
 .result-output {
-  min-block-size: 54px;
+  min-block-size: 48px;
   max-block-size: 7.5rem;
-  margin-block: 9px 0;
+  margin-block: 7px 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 15px;
   background: var(--content-strong);
@@ -215,8 +218,8 @@ select, input[type="number"], input:not([type]) {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.result-actions { margin-block-start: 9px; }
-.result-actions > button { flex: 1 1 9rem; min-inline-size: 0; min-block-size: 44px; white-space: normal; }
+.result-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-block-start: 7px; }
+.result-actions > button { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; padding-inline: 0; }
 
 .tab-bar {
   position: fixed;
@@ -278,19 +281,39 @@ select, input[type="number"], input:not([type]) {
     -webkit-backdrop-filter: saturate(135%) blur(22px);
     backdrop-filter: saturate(135%) blur(22px);
   }
+  .result-dock {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--content-strong) 68%, transparent), color-mix(in srgb, var(--glass-solid) 52%, transparent));
+    -webkit-backdrop-filter: saturate(150%) blur(28px);
+    backdrop-filter: saturate(150%) blur(28px);
+  }
+  .primary, .secondary, .history-button, .clear-action, .settings summary, .nav-button.selected, .tab-button.selected, .segmented button[aria-pressed="true"] {
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+    backdrop-filter: saturate(140%) blur(12px);
+  }
+  .primary, .nav-button.selected, .tab-button.selected, .segmented button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent-bright) 58%, var(--hairline));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent-bright) 68%, transparent), color-mix(in srgb, var(--accent) 42%, transparent));
+  }
+  .secondary, .history-button, .settings summary {
+    border-color: var(--hairline);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--content-strong) 72%, transparent), color-mix(in srgb, var(--glass-solid) 46%, transparent));
+  }
+  .clear-action {
+    border-color: color-mix(in srgb, var(--pink) 58%, var(--hairline));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--pink) 36%, transparent), color-mix(in srgb, var(--content-strong) 52%, transparent));
+  }
 }
 
 @starting-style {
   .result-dialog[open] { opacity: 0; transform: translateY(16px) scale(.97); }
 }
 
-@keyframes dock-enter { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes dock-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes status { 0%, 78% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(8px); } }
 
 @media (max-width: 420px), (min-resolution: 2dppx) and (max-width: 760px) {
-  .result-actions > button { flex-basis: calc(50% - 5px); }
   .page-header { align-items: flex-start; flex-direction: column; }
-  .page-header .secondary { align-self: flex-start; }
+  .header-actions { align-self: flex-start; }
 }
 
 @media (min-width: 760px) {
@@ -325,6 +348,7 @@ select, input[type="number"], input:not([type]) {
     --accent-bright: #39c5bb;
     --accent-ink: #041d1b;
     --pink: #f178ab;
+    --pink-ink: #ffd8e9;
     --canvas: #111716;
     --content: #1a2221;
     --content-strong: #202a28;
@@ -335,7 +359,6 @@ select, input[type="number"], input:not([type]) {
     --border: #566661;
     --hairline: color-mix(in srgb, #d4f3eb 25%, #384a46);
     --danger: #ffafb5;
-    --danger-soft: #4a2529;
     --warning: #ffd085;
     --focus: #65e3d9;
     --shadow: 0 20px 58px #00000066, 0 2px 9px #00000052;
@@ -368,13 +391,20 @@ select, input[type="number"], input:not([type]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  .primary, .nav-button.selected, .tab-button.selected, .segmented button[aria-pressed="true"] { background: var(--accent-bright); }
+  .secondary, .history-button, .settings summary { background: var(--content-strong); }
+  .clear-action { background: color-mix(in srgb, var(--pink) 16%, var(--content-strong)); }
+  .primary, .secondary, .history-button, .clear-action, .settings summary, .nav-button.selected, .tab-button.selected, .segmented button[aria-pressed="true"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .result-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 @media (forced-colors: active) {
   :root { --focus: Highlight; }
   body { background: Canvas; }
-  button, .editor-card, .panel, .editor, .settings-content, .result-dock, .result-output, .tab-bar, .result-dialog, select, input {
+  button, summary, .editor-card, .panel, .editor, .settings-content, .result-dock, .result-output, .tab-bar, .result-dialog, select, input {
     border: 1px solid CanvasText;
     box-shadow: none;
     forced-color-adjust: auto;
@@ -384,7 +414,8 @@ select, input[type="number"], input:not([type]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  button, .settings summary { background: ButtonFace; color: ButtonText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .primary, .selected, .segmented button[aria-pressed="true"] { background: Highlight; color: HighlightText; }
-  .favorite, .danger, .error, .warning { color: CanvasText; }
+  .favorite, .clear-action, .error, .warning { color: CanvasText; }
   .result-dialog::backdrop { background: Canvas; opacity: .75; }
 }
