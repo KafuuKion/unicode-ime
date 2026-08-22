@@ -17,13 +17,12 @@ The native Xcode project and `UnicodeCore` package remain intact.
 - Preferences may be stored in browser `localStorage`; draft text, selection, clipboard content, imported content, results, and undo history must not be persisted.
 - The production application must remain functional after its static assets are loaded without making transformation-related network requests.
 
-## Hosting and private access
+## Public hosting
 
 - Produce a static `dist/` directory suitable for Cloudflare Pages.
-- Cloudflare Access is the deployment-layer access control for the owner and approved friends. The repository does not implement its own login system.
-- Access policies and approved email addresses are configured in Cloudflare, not embedded in source.
-- A hidden `pages.dev` URL alone is not treated as access control.
-- Authentication and the first application load require network access. Cached application assets may work offline afterward, but offline access through Cloudflare Access is not guaranteed.
+- The production Pages site is intentionally public and does not require Cloudflare Access.
+- The repository and application do not implement login, accounts, passwords, tokens, or identity allowlists.
+- The first application load requires network access. Cached application assets may work offline afterward.
 
 ## Supported browsers
 

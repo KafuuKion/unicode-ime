@@ -29,7 +29,7 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] Clipboard and files require explicit user actions.
 - [x] The PWA makes no transformation-related network request.
 - [x] `dist/` is directly deployable to Cloudflare Pages.
-- [x] Cloudflare Access remains deployment configuration, not application code.
+- [x] The Cloudflare Pages deployment is intentionally public, and the application contains no login or identity allowlist.
 - [x] Type checking, tests, and production build pass.
 - [x] The native project and package continue to pass their existing validation.
 

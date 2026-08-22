@@ -149,7 +149,7 @@ The build output contains only static files. Cloudflare Pages configuration:
 - Output directory: `dist`
 - Node version: current Node 24 LTS
 
-Cloudflare Access is configured outside the repository with an allow policy for approved email addresses.
+The production Pages site is intentionally public. The repository and static app contain no login, identity allowlist, password, token, or other application access control.
 
 ## Errors
 

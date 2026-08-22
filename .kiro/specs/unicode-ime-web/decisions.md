@@ -9,7 +9,7 @@
 
 ## Static Cloudflare Pages deployment
 
-Use Cloudflare Pages for static hosting. Do not add Pages Functions, Workers, KV, D1, R2, authentication code, or transformation APIs. Cloudflare Access provides the external allowlist for the owner and friends.
+Use Cloudflare Pages for public static hosting. Do not add Pages Functions, Workers, KV, D1, R2, authentication code, identity allowlists, or transformation APIs.
 
 Reason: all requested processing is deterministic and local; a server adds cost, privacy exposure, and operational work without product value.
 
@@ -64,11 +64,11 @@ Use one application-owned history shared by all sections. Do not rely on browser
 
 ## Offline scope
 
-Cache the static application shell after a successful load. Do not claim guaranteed offline authentication through Cloudflare Access.
+Cache the public static application shell after a successful load. Offline reload is available only after the browser has cached the deployed assets.
 
-## Access control
+## Public access
 
-Keep allowed identities out of source. Configure Cloudflare Access policies during deployment. The static app contains no password, token, secret, or user list.
+The production Pages site is intentionally public. Do not add application accounts, passwords, tokens, identity allowlists, or Cloudflare Access as a project requirement.
 
 ## Toolchain
 
