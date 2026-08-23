@@ -13,9 +13,9 @@
 "Reads clipboard text once when the process first becomes active." = "进程首次进入活动状态时读取一次剪贴板文本。";
 "Read Clipboard When Returning" = "返回时读取剪贴板";
 "Reads clipboard text whenever the app later returns to active use." = "此后每次应用返回活动状态时读取剪贴板文本。";
-"Dropped Text Files" = "拖放的文本文件";
+"Text Files" = "文本文件";
 "Maximum file size: %lld MiB" = "最大文件大小：%lld MiB";
-"Dropped files above this limit are rejected from their metadata before the app reads their contents." = "超过此限制的拖放文件会根据元数据被拒绝，应用不会读取其内容。";
+"Files above this limit are rejected from their metadata before the app reads their contents." = "超过此限制的文件会根据元数据被拒绝，应用不会读取其内容。";
 "Keyboard Setup" = "键盘设置";
 "1. Open Settings › General › Keyboard › Keyboards › Add New Keyboard.\n2. Choose Unicode IME Keyboard.\n3. Open it in the keyboard list and enable Allow Full Access." = "1. 打开“设置”›“通用”›“键盘”›“键盘”›“添加新键盘”。\n2. 选择 Unicode IME Keyboard。\n3. 在键盘列表中打开它并启用“允许完全访问”。";
 "Full Access is used only to share your Unicode IME settings and for Cut, Copy, or Paste when you explicitly tap those keyboard toolbar buttons. Unicode IME has no networking." = "完全访问权限仅用于共享 Unicode IME 设置，以及在您明确轻点键盘工具栏上的剪切、复制或粘贴按钮时执行相应操作。Unicode IME 不进行网络通信。";
@@ -29,14 +29,15 @@
 "Done" = "完成";
 "Read Clipboard" = "读取剪贴板";
 
-"The dropped file URL could not be read." = "无法读取拖放文件的 URL。";
+"The file URL could not be read." = "无法读取文件的 URL。";
 "The dropped text could not be read." = "无法读取拖放的文本。";
 "Only regular text files can be imported." = "只能导入常规文本文件。";
-"The dropped file is not a supported text file." = "拖放的文件不是支持的文本文件。";
-"The dropped file size is unavailable." = "无法获取拖放文件的大小。";
-"The dropped file is %@, which exceeds the %lld MiB limit." = "拖放文件的大小为 %@，超过 %lld MiB 的限制。";
+"The file is not a supported text file." = "文件不是支持的文本文件。";
+"The file size is unavailable." = "无法获取文件大小。";
+"The file is %@, which exceeds the %lld MiB limit." = "文件大小为 %@，超过 %lld MiB 的限制。";
 "Import Text File" = "导入文本文件";
-"The dropped file metadata could not be read: %@" = "无法读取拖放文件的元数据：%@";
+"The file metadata could not be read: %@" = "无法读取文件的元数据：%@";
+"The file could not be selected: %@" = "无法选择文件：%@";
 "The text file could not be imported: %@" = "无法导入文本文件：%@";
 "Unable to Import" = "无法导入";
 "Import %@ (%@)?" = "导入 %@（%@）？";
@@ -130,6 +131,10 @@
 "Replace" = "替换";
 "Clear" = "清除";
 "Show Full Result" = "显示完整结果";
+"Copy the result to the clipboard." = "将结果复制到剪贴板。";
+"Replace the targeted input with the result." = "用结果替换目标输入。";
+"Clear the input." = "清除输入。";
+"Show the full result." = "显示完整结果。";
 "Selected" = "已选择";
 "Not selected" = "未选择";
 "Double tap again to open the full result" = "再次轻点两下以打开完整结果";

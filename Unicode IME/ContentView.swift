@@ -28,6 +28,8 @@ struct ContentView: View {
     @State private var hasObservedInitialActive = false
     @State private var isDropTargeted = false
     @State private var dropAlert: DropAlert?
+    @State private var isSettingsPresented = false
+    @State private var isFileImporterPresented = false
     @FocusState private var focusedEditor: FeatureSection?
     @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
     @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
@@ -58,12 +60,15 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
+            HostAmbientBackground()
+
             if horizontalSizeClass == .compact {
                 compactNavigation
             } else {
                 regularNavigation
             }
         }
+        .tint(HostVisuals.brandAccent)
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
 
@@ -109,6 +114,15 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
+        .fileImporter(
+            isPresented: $isFileImporterPresented,
+            allowedContentTypes: [.text],
+            allowsMultipleSelection: false,
+            onCompletion: handleFileImporterResult
+        )
+        .sheet(isPresented: $isSettingsPresented) {
+            HostSettingsView()
+        }
         .alert(item: $dropAlert) { alert in
             switch alert.kind {
             case .error(let message):
@@ -144,7 +158,9 @@ struct ContentView: View {
                         section: section,
                         draft: draft,
                         textSelection: $textSelection,
-                        focusedEditor: $focusedEditor
+                        focusedEditor: $focusedEditor,
+                        openSettings: { isSettingsPresented = true },
+                        importTextFile: { isFileImporterPresented = true }
                     )
                 }
                 .tabItem {
@@ -168,7 +184,9 @@ struct ContentView: View {
                     section: activeSection,
                     draft: draft,
                     textSelection: $textSelection,
-                    focusedEditor: $focusedEditor
+                    focusedEditor: $focusedEditor,
+                    openSettings: { isSettingsPresented = true },
+                    importTextFile: { isFileImporterPresented = true }
                 )
             }
         }
@@ -193,6 +211,22 @@ struct ContentView: View {
         draft.replaceText(with: text, actionName: actionName)
     }
 
+    private func handleFileImporterResult(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            prepareDroppedFile(at: url)
+        case .failure(let error):
+            guard (error as NSError).code != NSUserCancelledError else { return }
+            showDropError(
+                HostLocalization.format(
+                    "The file could not be selected: %@",
+                    error.localizedDescription
+                )
+            )
+        }
+    }
+
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
 
@@ -200,7 +234,7 @@ struct ContentView: View {
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
                 guard error == nil, let url = Self.fileURL(from: item) else {
                     Task { @MainActor in
-                        showDropError("The dropped file URL could not be read.")
+                        showDropError("The file URL could not be read.")
                     }
                     return
                 }
@@ -277,11 +311,11 @@ struct ContentView: View {
             let contentTypeIsText = values.contentType?.conforms(to: .text) == true
             let extensionIsText = UTType(filenameExtension: url.pathExtension)?.conforms(to: .text) == true
             guard contentTypeIsText || extensionIsText else {
-                showDropError("The dropped file is not a supported text file.")
+                showDropError("The file is not a supported text file.")
                 return
             }
             guard let byteSize = values.fileSize else {
-                showDropError("The dropped file size is unavailable.")
+                showDropError("The file size is unavailable.")
                 return
             }
 
@@ -289,7 +323,7 @@ struct ContentView: View {
             guard Int64(byteSize) <= byteLimit else {
                 showDropError(
                     HostLocalization.format(
-                        "The dropped file is %@, which exceeds the %lld MiB limit.",
+                        "The file is %@, which exceeds the %lld MiB limit.",
                         ByteCountFormatter.string(
                             fromByteCount: Int64(byteSize),
                             countStyle: .file
@@ -312,7 +346,7 @@ struct ContentView: View {
         } catch {
             showDropError(
                 HostLocalization.format(
-                    "The dropped file metadata could not be read: %@",
+                    "The file metadata could not be read: %@",
                     error.localizedDescription
                 )
             )
@@ -429,6 +463,8 @@ private struct FeatureSectionView: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
+    let openSettings: () -> Void
+    let importTextFile: () -> Void
     @State private var scrollToBottomRequest = 0
 
     var body: some View {
@@ -440,7 +476,8 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest
+                    scrollToBottomRequest: scrollToBottomRequest,
+                    importTextFile: importTextFile
                 )
             case .transformations:
                 TransformationsPanel(
@@ -448,7 +485,8 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest
+                    scrollToBottomRequest: scrollToBottomRequest,
+                    importTextFile: importTextFile
                 )
             case .unicodeEscapes:
                 UnicodeEscapesPanel(
@@ -456,7 +494,8 @@ private struct FeatureSectionView: View {
                     draft: draft,
                     textSelection: $textSelection,
                     focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest
+                    scrollToBottomRequest: scrollToBottomRequest,
+                    importTextFile: importTextFile
                 )
             }
         }
@@ -489,6 +528,11 @@ private struct FeatureSectionView: View {
                 }
                 .disabled(!draft.undoManager.canRedo)
                 .accessibilityIdentifier("redo")
+
+                Button(action: openSettings) {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("settings")
             }
         }
     }
@@ -499,15 +543,10 @@ private struct InputEditor: View {
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
-    @State private var isImportSettingsPresented = false
-    @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
-    @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
-    @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
-    @AppStorage("keyboard.doubleSpacePeriod", store: SharedHostSettings.store)
-    private var keyboardDoubleSpacePeriod = false
+    let importTextFile: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             TextEditor(
                 text: Binding {
                     draft.text
@@ -517,9 +556,14 @@ private struct InputEditor: View {
                 selection: $textSelection
             )
             .font(.body.monospaced())
+            .scrollContentBackground(.hidden)
             .frame(minHeight: 180)
-            .padding(8)
-            .background(.background, in: RoundedRectangle(cornerRadius: 8))
+            .padding(10)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
+            }
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(
@@ -542,76 +586,9 @@ private struct InputEditor: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
         }
-        .sheet(isPresented: $isImportSettingsPresented) {
-            NavigationStack {
-                Form {
-                    Section("Clipboard") {
-                        Toggle("Read Clipboard on Launch", isOn: $readsClipboardOnLaunch)
-                        Text("Reads clipboard text once when the process first becomes active.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-
-                        Toggle("Read Clipboard When Returning", isOn: $readsClipboardOnReturn)
-                        Text("Reads clipboard text whenever the app later returns to active use.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Section("Dropped Text Files") {
-                        Stepper(
-                            HostLocalization.format(
-                                "Maximum file size: %lld MiB",
-                                Int64(importFileLimitMiB)
-                            ),
-                            value: $importFileLimitMiB,
-                            in: 1...100
-                        )
-                        Text("Dropped files above this limit are rejected from their metadata before the app reads their contents.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    #if os(iOS)
-                    Section("Keyboard Setup") {
-                        Text("1. Open Settings › General › Keyboard › Keyboards › Add New Keyboard.\n2. Choose Unicode IME Keyboard.\n3. Open it in the keyboard list and enable Allow Full Access.")
-                            .font(.callout)
-                        Text("Full Access is used only to share your Unicode IME settings and for Cut, Copy, or Paste when you explicitly tap those keyboard toolbar buttons. Unicode IME has no networking.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                        Link(
-                            "Open Unicode IME Settings",
-                            destination: URL(string: UIApplication.openSettingsURLString)!
-                        )
-                    }
-
-                    Section("Keyboard Typing") {
-                        Toggle("Double-Space Period", isOn: $keyboardDoubleSpacePeriod)
-                        Text("Off by default. The keyboard suppresses this shortcut in URL, email, search, phone, and numeric fields.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Section("Keyboard Limitations") {
-                        Text("iOS may expose only part of a field and may disallow custom keyboards in secure, phone, or app-restricted fields. Sentence targeting uses the text the host app exposes; Field replacement always asks for confirmation.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    #endif
-                }
-                .formStyle(.grouped)
-                .navigationTitle("Settings")
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
-                            isImportSettingsPresented = false
-                        }
-                    }
-                }
-            }
-            .frame(minWidth: 340, minHeight: 300)
-        }
+        .padding(16)
+        .hostGlassCard(cornerRadius: 22)
     }
 
     @ViewBuilder
@@ -621,14 +598,97 @@ private struct InputEditor: View {
             textSelection = nil
             draft.replaceText(with: clipboardText, actionName: HostLocalization.string("Read Clipboard"))
         }
-        .frame(maxWidth: expanded ? .infinity : nil)
+        .frame(maxWidth: expanded ? .infinity : nil, minHeight: 44)
+        .buttonStyle(.glass)
         .accessibilityIdentifier("read-clipboard")
 
-        Button("Settings", systemImage: "gearshape") {
-            isImportSettingsPresented = true
+        Button("Import Text File", systemImage: "doc.badge.plus", action: importTextFile)
+            .frame(maxWidth: expanded ? .infinity : nil, minHeight: 44)
+            .buttonStyle(.glass)
+            .accessibilityIdentifier("import-text-file")
+    }
+}
+
+private struct HostSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
+    @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
+    @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
+    @AppStorage("keyboard.doubleSpacePeriod", store: SharedHostSettings.store)
+    private var keyboardDoubleSpacePeriod = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Clipboard") {
+                    Toggle("Read Clipboard on Launch", isOn: $readsClipboardOnLaunch)
+                    Text("Reads clipboard text once when the process first becomes active.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+
+                    Toggle("Read Clipboard When Returning", isOn: $readsClipboardOnReturn)
+                    Text("Reads clipboard text whenever the app later returns to active use.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Text Files") {
+                    Stepper(
+                        HostLocalization.format(
+                            "Maximum file size: %lld MiB",
+                            Int64(importFileLimitMiB)
+                        ),
+                        value: $importFileLimitMiB,
+                        in: 1...100
+                    )
+                    Text("Files above this limit are rejected from their metadata before the app reads their contents.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                #if os(iOS)
+                Section("Keyboard Setup") {
+                    Text("1. Open Settings › General › Keyboard › Keyboards › Add New Keyboard.\n2. Choose Unicode IME Keyboard.\n3. Open it in the keyboard list and enable Allow Full Access.")
+                        .font(.callout)
+                    Text("Full Access is used only to share your Unicode IME settings and for Cut, Copy, or Paste when you explicitly tap those keyboard toolbar buttons. Unicode IME has no networking.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Link(
+                        "Open Unicode IME Settings",
+                        destination: URL(string: UIApplication.openSettingsURLString)!
+                    )
+                }
+
+                Section("Keyboard Typing") {
+                    Toggle("Double-Space Period", isOn: $keyboardDoubleSpacePeriod)
+                    Text("Off by default. The keyboard suppresses this shortcut in URL, email, search, phone, and numeric fields.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Keyboard Limitations") {
+                    Text("iOS may expose only part of a field and may disallow custom keyboards in secure, phone, or app-restricted fields. Sentence targeting uses the text the host app exposes; Field replacement always asks for confirmation.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                #endif
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background {
+                HostAmbientBackground()
+            }
+            .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
         }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .accessibilityIdentifier("settings")
+        .tint(HostVisuals.brandAccent)
+        .frame(minWidth: 340, minHeight: 300)
     }
 }
 
@@ -812,10 +872,12 @@ private struct TransformationsPanel: View {
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
+    let importTextFile: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: TransformationOperation = .dakuten
     @State private var isResultPopoverPresented = false
+    @State private var isFullResultPresented = false
     @AppStorage("keyboard.interleave.character", store: SharedHostSettings.store)
     private var interleaveCharacter: InterleaveCharacter = .space
     @AppStorage("keyboard.interleave.position", store: SharedHostSettings.store)
@@ -1039,7 +1101,8 @@ private struct TransformationsPanel: View {
                     section: section,
                     draft: draft,
                     textSelection: $textSelection,
-                    focusedEditor: focusedEditor
+                    focusedEditor: focusedEditor,
+                    importTextFile: importTextFile
                 )
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -1282,7 +1345,7 @@ private struct TransformationsPanel: View {
             FloatingResultPane(title: resultTitle) {
                 transformationResultDetails
             } actions: {
-                adaptiveActionLayout
+                resultActionRow(canShowFullResult: true)
             }
             .accessibilityIdentifier("transformation-result-pane")
         }
@@ -1295,6 +1358,9 @@ private struct TransformationsPanel: View {
                 )
             ]
         )
+        .sheet(isPresented: $isFullResultPresented) {
+            resultPresentation(canShowFullResult: false)
+        }
     }
 
     @ViewBuilder
@@ -1317,7 +1383,7 @@ private struct TransformationsPanel: View {
         }
     }
 
-    private var resultPopover: some View {
+    private func resultPresentation(canShowFullResult: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
                 .font(.title2.bold())
@@ -1337,7 +1403,7 @@ private struct TransformationsPanel: View {
 
             Divider()
 
-            adaptiveActionLayout
+            resultActionRow(canShowFullResult: canShowFullResult)
         }
         .padding()
         .frame(
@@ -1353,19 +1419,23 @@ private struct TransformationsPanel: View {
         .accessibilityIdentifier("transformation-result-popover")
     }
 
-    @ViewBuilder
-    private var adaptiveActionLayout: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                actionButtons(expanded: false)
-            }
-
-            VStack(spacing: 12) {
-                actionButtons(expanded: true)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
+    private func resultActionRow(canShowFullResult: Bool) -> some View {
+        HostResultActionRow(
+            canCopy: !result.isEmpty && resultErrorDescription == nil,
+            canReplace: !result.isEmpty && targetText != nil && resultErrorDescription == nil,
+            canClear: !draft.text.isEmpty,
+            canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
+            identifiers: HostResultActionIdentifiers(
+                copy: "copy-transformation-result",
+                replace: "replace-transformation-input",
+                clear: "clear-transformation-input",
+                showFullResult: "show-transformation-result"
+            ),
+            copy: copyResult,
+            replace: replaceInput,
+            clear: clearInput,
+            showFullResult: { isFullResultPresented = true }
+        )
     }
 
     private func operationRow(_ operation: TransformationOperation) -> some View {
@@ -1406,10 +1476,14 @@ private struct TransformationsPanel: View {
             }
             .contentShape(Rectangle())
             .padding(.vertical, 4)
+            .background(
+                isSelected ? HostVisuals.brandAccent.opacity(0.10) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            )
         }
         .buttonStyle(.plain)
         .popover(isPresented: popoverBinding) {
-            resultPopover
+            resultPresentation(canShowFullResult: false)
                 .presentationCompactAdaptation(.popover)
         }
         .accessibilityLabel(operation.title)
@@ -1424,30 +1498,6 @@ private struct TransformationsPanel: View {
                 : HostLocalization.string("Double tap to select")
         )
         .accessibilityIdentifier("transformation-\(operation.rawValue)")
-    }
-
-    @ViewBuilder
-    private func actionButtons(expanded: Bool) -> some View {
-        Button("Copy", systemImage: "doc.on.doc") {
-            copyResult()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(result.isEmpty || resultErrorDescription != nil)
-        .accessibilityIdentifier("copy-transformation-result")
-
-        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
-            replaceInput()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(result.isEmpty || targetText == nil || resultErrorDescription != nil)
-        .accessibilityIdentifier("replace-transformation-input")
-
-        Button("Clear", systemImage: "trash", role: .destructive) {
-            clearInput()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(draft.text.isEmpty)
-        .accessibilityIdentifier("clear-transformation-input")
     }
 
     private func replaceInput() {
@@ -1466,12 +1516,14 @@ private struct TransformationsPanel: View {
         textSelection = nil
         draft.replaceText(with: updatedText, actionName: selectedOperation.actionName)
         isResultPopoverPresented = false
+        isFullResultPresented = false
     }
 
     private func clearInput() {
         textSelection = nil
         draft.replaceText(with: "", actionName: HostLocalization.string("Clear Input"))
         isResultPopoverPresented = false
+        isFullResultPresented = false
     }
 
     private func copyResult() {
@@ -1514,6 +1566,7 @@ private struct UnicodeEscapesPanel: View {
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
+    let importTextFile: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: UnicodeEscapeOperation = .encode
@@ -1598,7 +1651,8 @@ private struct UnicodeEscapesPanel: View {
                     section: section,
                     draft: draft,
                     textSelection: $textSelection,
-                    focusedEditor: focusedEditor
+                    focusedEditor: focusedEditor,
+                    importTextFile: importTextFile
                 )
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
@@ -1653,7 +1707,7 @@ private struct UnicodeEscapesPanel: View {
             FloatingResultPane(title: resultTitle) {
                 unicodeEscapeResultDetails
             } actions: {
-                unicodeEscapeResultActions
+                resultActionRow(canShowFullResult: true)
             }
             .accessibilityIdentifier("unicode-escape-result-pane")
         }
@@ -1666,6 +1720,9 @@ private struct UnicodeEscapesPanel: View {
                 )
             ]
         )
+        .sheet(isPresented: $isResultPopoverPresented) {
+            resultPresentation
+        }
     }
 
     @ViewBuilder
@@ -1685,22 +1742,6 @@ private struct UnicodeEscapesPanel: View {
         }
     }
 
-    private var unicodeEscapeResultActions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button("Show Full Result", systemImage: "arrow.up.left.and.arrow.down.right") {
-                isResultPopoverPresented = true
-            }
-            .disabled(result.isEmpty || targetText == nil)
-            .popover(isPresented: $isResultPopoverPresented) {
-                resultPopover
-                    .presentationCompactAdaptation(.popover)
-            }
-            .accessibilityIdentifier("show-unicode-escape-result")
-
-            adaptiveActionLayout
-        }
-    }
-
     @ViewBuilder
     private var issueLabels: some View {
         ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
@@ -1709,7 +1750,7 @@ private struct UnicodeEscapesPanel: View {
         }
     }
 
-    private var resultPopover: some View {
+    private var resultPresentation: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
                 .font(.title2.bold())
@@ -1726,7 +1767,7 @@ private struct UnicodeEscapesPanel: View {
 
             Divider()
 
-            adaptiveActionLayout
+            resultActionRow(canShowFullResult: false)
         }
         .padding()
         .frame(
@@ -1742,43 +1783,23 @@ private struct UnicodeEscapesPanel: View {
         .accessibilityIdentifier("unicode-escape-result-popover")
     }
 
-    @ViewBuilder
-    private var adaptiveActionLayout: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                actionButtons(expanded: false)
-            }
-
-            VStack(spacing: 12) {
-                actionButtons(expanded: true)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-    }
-
-    @ViewBuilder
-    private func actionButtons(expanded: Bool) -> some View {
-        Button("Copy", systemImage: "doc.on.doc") {
-            copyResult()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(result.isEmpty)
-        .accessibilityIdentifier("copy-unicode-escape-result")
-
-        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
-            replaceInput()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(result.isEmpty || targetText == nil)
-        .accessibilityIdentifier("replace-unicode-escape-input")
-
-        Button("Clear", systemImage: "trash", role: .destructive) {
-            clearInput()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(draft.text.isEmpty)
-        .accessibilityIdentifier("clear-unicode-escape-input")
+    private func resultActionRow(canShowFullResult: Bool) -> some View {
+        HostResultActionRow(
+            canCopy: !result.isEmpty,
+            canReplace: !result.isEmpty && targetText != nil,
+            canClear: !draft.text.isEmpty,
+            canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
+            identifiers: HostResultActionIdentifiers(
+                copy: "copy-unicode-escape-result",
+                replace: "replace-unicode-escape-input",
+                clear: "clear-unicode-escape-input",
+                showFullResult: "show-unicode-escape-result"
+            ),
+            copy: copyResult,
+            replace: replaceInput,
+            clear: clearInput,
+            showFullResult: { isResultPopoverPresented = true }
+        )
     }
 
     private func replaceInput() {
@@ -1817,8 +1838,10 @@ private struct TextStylesPanel: View {
     @Binding var textSelection: TextSelection?
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
+    let importTextFile: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isFullResultPresented = false
     @AppStorage("host.selectedTextStyle", store: SharedHostSettings.store)
     private var selectedStyleRawValue = TextStyle.sans.rawValue
     @AppStorage("host.favoriteTextStyles", store: SharedHostSettings.store)
@@ -1906,7 +1929,8 @@ private struct TextStylesPanel: View {
                     section: section,
                     draft: draft,
                     textSelection: $textSelection,
-                    focusedEditor: focusedEditor
+                    focusedEditor: focusedEditor,
+                    importTextFile: importTextFile
                 )
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -1948,7 +1972,7 @@ private struct TextStylesPanel: View {
             FloatingResultPane(title: resultTitle) {
                 resultDetails(for: selectedStyle)
             } actions: {
-                textStyleActionLayout(for: selectedStyle)
+                resultActionRow(for: selectedStyle, canShowFullResult: true)
             }
             .accessibilityIdentifier("text-style-result-pane")
         }
@@ -1961,6 +1985,9 @@ private struct TextStylesPanel: View {
                 )
             ]
         )
+        .sheet(isPresented: $isFullResultPresented) {
+            resultPopover(for: selectedStyle)
+        }
     }
 
     private func styleRow(for style: TextStyle) -> some View {
@@ -2064,17 +2091,7 @@ private struct TextStylesPanel: View {
 
                 Divider()
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        actionButtons(for: style, expanded: false)
-                    }
-
-                    VStack(spacing: 12) {
-                        actionButtons(for: style, expanded: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
+                resultActionRow(for: style, canShowFullResult: false)
             }
         }
         .padding()
@@ -2091,44 +2108,28 @@ private struct TextStylesPanel: View {
         .accessibilityIdentifier("style-result-popover")
     }
 
-    private func textStyleActionLayout(for style: TextStyle) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                actionButtons(for: style, expanded: false)
-            }
-
-            VStack(spacing: 12) {
-                actionButtons(for: style, expanded: true)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-    }
-
-    @ViewBuilder
-    private func actionButtons(for style: TextStyle, expanded: Bool) -> some View {
+    private func resultActionRow(
+        for style: TextStyle,
+        canShowFullResult: Bool
+    ) -> some View {
         let output = result(for: style)
 
-        Button("Copy", systemImage: "doc.on.doc") {
-            copyResult(for: style)
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(output.isEmpty)
-        .accessibilityIdentifier("copy-result")
-
-        Button("Replace Input", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
-            replaceInput(using: style)
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(output.isEmpty || targetText == nil)
-        .accessibilityIdentifier("replace-input")
-
-        Button("Clear", systemImage: "trash", role: .destructive) {
-            clearInput()
-        }
-        .frame(maxWidth: expanded ? .infinity : nil)
-        .disabled(draft.text.isEmpty)
-        .accessibilityIdentifier("clear-input")
+        return HostResultActionRow(
+            canCopy: !output.isEmpty,
+            canReplace: !output.isEmpty && targetText != nil,
+            canClear: !draft.text.isEmpty,
+            canShowFullResult: canShowFullResult && !output.isEmpty && targetText != nil,
+            identifiers: HostResultActionIdentifiers(
+                copy: "copy-result",
+                replace: "replace-input",
+                clear: "clear-input",
+                showFullResult: "show-text-style-result"
+            ),
+            copy: { copyResult(for: style) },
+            replace: { replaceInput(using: style) },
+            clear: clearInput,
+            showFullResult: { isFullResultPresented = true }
+        )
     }
 
     private func previewDescription(_ preview: String, style: TextStyle) -> String {
@@ -2171,11 +2172,13 @@ private struct TextStylesPanel: View {
 
         textSelection = nil
         draft.replaceText(with: updatedText, actionName: HostLocalization.string("Replace Input"))
+        isFullResultPresented = false
     }
 
     private func clearInput() {
         textSelection = nil
         draft.replaceText(with: "", actionName: HostLocalization.string("Clear Input"))
+        isFullResultPresented = false
     }
 
     private func copyResult(for style: TextStyle) {
@@ -2254,6 +2257,10 @@ private struct StylePreviewRow<PopoverContent: View>: View {
                 .contentShape(Rectangle())
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    isSelected ? HostVisuals.brandAccent.opacity(0.10) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
             }
             .popover(isPresented: $isPopoverPresented) {
                 popoverContent
@@ -2322,13 +2329,13 @@ private extension View {
 #if canImport(UIKit)
         self
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.visible)
-            .background(Color(uiColor: .systemGroupedBackground))
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
 #elseif canImport(AppKit)
         self
             .listStyle(.inset)
-            .scrollContentBackground(.visible)
-            .background(Color(nsColor: .windowBackgroundColor))
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
 #else
         self
 #endif

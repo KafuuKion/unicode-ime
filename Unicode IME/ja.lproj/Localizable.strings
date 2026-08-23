@@ -13,9 +13,9 @@
 "Reads clipboard text once when the process first becomes active." = "プロセスが初めてアクティブになったときに、クリップボードのテキストを1回読み込みます。";
 "Read Clipboard When Returning" = "復帰時にクリップボードを読み込む";
 "Reads clipboard text whenever the app later returns to active use." = "その後アプリがアクティブに戻るたびに、クリップボードのテキストを読み込みます。";
-"Dropped Text Files" = "ドロップされたテキストファイル";
+"Text Files" = "テキストファイル";
 "Maximum file size: %lld MiB" = "最大ファイルサイズ：%lld MiB";
-"Dropped files above this limit are rejected from their metadata before the app reads their contents." = "この上限を超えるファイルは、内容を読み込む前にメタデータに基づいて拒否されます。";
+"Files above this limit are rejected from their metadata before the app reads their contents." = "この上限を超えるファイルは、内容を読み込む前にメタデータに基づいて拒否されます。";
 "Keyboard Setup" = "キーボードの設定";
 "1. Open Settings › General › Keyboard › Keyboards › Add New Keyboard.\n2. Choose Unicode IME Keyboard.\n3. Open it in the keyboard list and enable Allow Full Access." = "1. 「設定」›「一般」›「キーボード」›「キーボード」›「新しいキーボードを追加」を開きます。\n2. Unicode IME Keyboardを選択します。\n3. キーボード一覧で開き、「フルアクセスを許可」を有効にします。";
 "Full Access is used only to share your Unicode IME settings and for Cut, Copy, or Paste when you explicitly tap those keyboard toolbar buttons. Unicode IME has no networking." = "フルアクセスは、Unicode IMEの設定を共有する場合と、キーボードのツールバーボタンを明示的にタップしてカット、コピー、ペーストする場合にのみ使用されます。Unicode IMEはネットワーク通信を行いません。";
@@ -29,14 +29,15 @@
 "Done" = "完了";
 "Read Clipboard" = "クリップボードを読み込む";
 
-"The dropped file URL could not be read." = "ドロップされたファイルのURLを読み取れませんでした。";
+"The file URL could not be read." = "ファイルのURLを読み取れませんでした。";
 "The dropped text could not be read." = "ドロップされたテキストを読み取れませんでした。";
 "Only regular text files can be imported." = "通常のテキストファイルのみ読み込めます。";
-"The dropped file is not a supported text file." = "ドロップされたファイルは対応するテキストファイルではありません。";
-"The dropped file size is unavailable." = "ドロップされたファイルのサイズを取得できません。";
-"The dropped file is %@, which exceeds the %lld MiB limit." = "ドロップされたファイルのサイズは%1$@で、上限の%2$lld MiBを超えています。";
+"The file is not a supported text file." = "ファイルは対応するテキストファイルではありません。";
+"The file size is unavailable." = "ファイルのサイズを取得できません。";
+"The file is %@, which exceeds the %lld MiB limit." = "ファイルのサイズは%1$@で、上限の%2$lld MiBを超えています。";
 "Import Text File" = "テキストファイルを読み込む";
-"The dropped file metadata could not be read: %@" = "ドロップされたファイルのメタデータを読み取れませんでした：%@";
+"The file metadata could not be read: %@" = "ファイルのメタデータを読み取れませんでした：%@";
+"The file could not be selected: %@" = "ファイルを選択できませんでした：%@";
 "The text file could not be imported: %@" = "テキストファイルを読み込めませんでした：%@";
 "Unable to Import" = "読み込めません";
 "Import %@ (%@)?" = "%1$@（%2$@）を読み込みますか？";
@@ -130,6 +131,10 @@
 "Replace" = "置換";
 "Clear" = "消去";
 "Show Full Result" = "結果をすべて表示";
+"Copy the result to the clipboard." = "結果をクリップボードにコピーします。";
+"Replace the targeted input with the result." = "対象の入力を結果で置き換えます。";
+"Clear the input." = "入力を消去します。";
+"Show the full result." = "結果全体を表示します。";
 "Selected" = "選択済み";
 "Not selected" = "未選択";
 "Double tap again to open the full result" = "もう一度ダブルタップすると結果全体を開きます";

@@ -33,8 +33,8 @@ struct FloatingResultPane<Details: View, Actions: View>: View {
         }
         .padding(16)
         .frame(maxWidth: 760, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+        .hostGlassCard(cornerRadius: 26)
+        .shadow(color: .black.opacity(0.14), radius: 18, y: 7)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
