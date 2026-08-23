@@ -18,23 +18,30 @@ Unicode IME is a personal, offline SwiftUI app and iOS/iPadOS custom keyboard fo
 
 The app has three adaptive sections:
 
-1. **Text Styles** — editor, all style previews, selected/whole-text conversion, a live result in the shared bottom Results surface, Copy, Replace Input, and Clear.
+1. **Text Styles** — editor, all style previews, selected/whole-text conversion, a live result in the shared bottom Results surface, Copy, Replace Input, Clear, and explicit full-result presentation.
 2. **Transformations** — Braille, fractions, IDN/Punycode, interleave, Zalgo/fixed overlays, URL percent encoding, combining dakuten/handakuten, and half-width Katakana.
 3. **Unicode Escapes** — common and broad Unicode escape encoding/decoding.
 
-Use tabs/navigation on iPhone and a sidebar on iPad/macOS. In the host editor, transform the current selection when one exists; otherwise transform the complete editor. Every working section publishes its active result and actions to a bottom floating Results surface installed with `safeAreaInset(edge: .bottom)`, so scrollable content retains space above it. Scroll to Bottom moves the active section to its final content rather than to an inline Result row. Catalog selection menus show the actual character or combining-mark sample beside its name; invisible and control characters use an explicit code-point label.
+Use tabs/navigation on iPhone and a sidebar on iPad/macOS. Keep these native adaptive navigation structures rather than copying the Web shelf. In the host editor, transform the current selection when one exists; otherwise transform the complete editor.
+
+Present the shared host shell with native SwiftUI Liquid Glass: a semantic ambient background, Glass cards and controls, system light/dark appearance, and an opaque semantic fallback when Reduce Transparency is enabled. Do not port Web CSS gradients, breakpoints, or theme persistence into the Apple host.
+
+Every working section publishes its active result to a bottom floating Results surface installed with `safeAreaInset(edge: .bottom)`, so scrollable content retains space above it. The surface keeps Copy, Replace Input, Clear, and Show Full Result as one fixed four-icon action row. Show Full Result opens the section's scrollable full-result sheet or popover; an already-expanded result shows only Copy, Replace Input, and Clear rather than a disabled duplicate Show Full Result action. Clear uses the approved pink tint while error presentation remains red. Scroll to Bottom moves the active section to its final content rather than to an inline Result row. Catalog selection menus show the actual character or combining-mark sample beside its name; invisible and control characters use an explicit code-point label.
+
+Expose one shell-level Settings action in the host toolbar and one shared Settings sheet instead of repeating Settings inside every editor. Preserve the existing system `TabView`/`NavigationSplitView` state and all App Group-backed preferences.
 
 The host interface supports English, Japanese, and Simplified Chinese and follows the system language. It does not persist an independent language preference. Localization changes host interface text only; transformation output and custom-keyboard behavior remain unchanged.
 
 ## Host clipboard and direct import
 
-- The input editor keeps its rounded system background without a separate outline.
-- Reading clipboard text once per process launch is enabled by default and can be disabled in Import Settings. Reading it again whenever the app later returns to the active scene phase is a separate default-on option. Initial activation performs only the launch read, not both reads.
-- Every input area provides one-click Read Clipboard and Import Settings controls. Every successful clipboard read replaces the complete input and participates in Undo/Redo.
+- The input editor is presented as a native Glass card with a semantic opaque fallback; it retains native multiline editing and selection behavior without a separate outline.
+- Reading clipboard text once per process launch is enabled by default and can be disabled in Settings. Reading it again whenever the app later returns to the active scene phase is a separate default-on option. Initial activation performs only the launch read, not both reads.
+- Every input area provides one-click Read Clipboard. The shell toolbar provides the single Settings entry. Every successful clipboard read replaces the complete input and participates in Undo/Redo.
 - `⌘V` replaces the complete input with clipboard text. While the input editor is focused, `⌘C` keeps native editor behavior and copies selected source text. Once the editor is not focused, `⌘C` copies the active section's transformed Result for a retained nonempty input selection, or the complete current Result when no nonempty selection exists. The host commands use the active window and support mobile devices with an external keyboard.
 - Tapping or clicking genuinely outside the input editor removes editor focus without clearing a nonempty selection; subsequent unfocused `⌘C` therefore remains selection-scoped. Taps inside the editor never trigger dismissal, preserving native double-tap selection, and scrolling does not dismiss the editor independently.
-- Dropped plain text replaces the complete input immediately. A dropped text file is checked from metadata before content is read, must be a regular supported text file within the configured limit, and requires confirmation displaying its name and size before reading with Foundation's automatic string-encoding detection.
-- The text-file limit defaults to 1 MiB and is configurable from 1 through 100 MiB. Oversized, unsupported, unreadable, and undecodable files leave the current input unchanged and show a concise error.
+- Dropped plain text replaces the complete input immediately. Both dropped text files and the explicit native file importer route into the same metadata, confirmation, security-scope, size-limit, Foundation automatic-encoding, and shared-history pipeline rather than maintaining separate decoding behavior.
+- A candidate text file must be a regular supported text file within the configured limit and requires confirmation displaying its name and size before content is read. Oversized, unsupported, unreadable, and undecodable files leave the current input unchanged and show a concise error.
+- The text-file limit defaults to 1 MiB and is configurable from 1 through 100 MiB.
 - Clipboard, command-paste, dropped-text, and confirmed-file replacements all use the shared whole-input Undo/Redo history.
 
 ## Text styles

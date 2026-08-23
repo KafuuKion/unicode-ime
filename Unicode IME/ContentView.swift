@@ -1424,6 +1424,7 @@ private struct TransformationsPanel: View {
             canCopy: !result.isEmpty && resultErrorDescription == nil,
             canReplace: !result.isEmpty && targetText != nil && resultErrorDescription == nil,
             canClear: !draft.text.isEmpty,
+            showsFullResultAction: canShowFullResult,
             canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-transformation-result",
@@ -1788,6 +1789,7 @@ private struct UnicodeEscapesPanel: View {
             canCopy: !result.isEmpty,
             canReplace: !result.isEmpty && targetText != nil,
             canClear: !draft.text.isEmpty,
+            showsFullResultAction: canShowFullResult,
             canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-unicode-escape-result",
@@ -2118,6 +2120,7 @@ private struct TextStylesPanel: View {
             canCopy: !output.isEmpty,
             canReplace: !output.isEmpty && targetText != nil,
             canClear: !draft.text.isEmpty,
+            showsFullResultAction: canShowFullResult,
             canShowFullResult: canShowFullResult && !output.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-result",

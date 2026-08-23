@@ -81,3 +81,17 @@ Treat repository access by Cloudflare and other source, build, or deployment ser
 Keep personal contact details, local account names, home-directory paths, machine identifiers, IDE user data, and credentials out of tracked files and commit metadata. Preserve the author display name and required Apple team, bundle, and app-group identifiers. Use a non-routable commit email and `Developer` in generated source headers.
 
 Enforce this boundary with the tracked repository privacy checker and pre-commit hook. Run the full tracked-file scan again before connecting the repository to an external service.
+
+## Shipped Glass application shell
+
+Use one app-wide progressive Liquid Glass language with `#35c7c3` as the shared accent, magenta for Clear, and danger red only for errors. Apply it to navigation, cards/editor controls, Results, Settings, dialogs/notices, and action buttons; retain opaque reduced-transparency, unsupported-filter, and forced-colors fallbacks. Persist a System/Light/Dark theme choice locally.
+
+At compact width, use one four-item bottom shelf: the three feature sections in a grouped selector plus a separate Settings action. At wide width, keep the persistent sidebar and expose the same shell-level Settings panel. Rejected: repeating Settings inside each editor or reducing mobile navigation to three items with no direct Settings access.
+
+## Shipped file-import surface
+
+Keep paste and drag/drop import, including size confirmation and local decoding, but do not present a formal file-picker control in the Web UI. Rejected: retaining the earlier mobile picker requirement after the approved production design removed it.
+
+## PWA update activation
+
+Persist a default-on automatic-update preference and also provide a manual check. Checks may run after service-worker registration and when the app returns online or visible, but a replacement worker remains waiting until an explicit Update Now action posts `SKIP_WAITING`; reload follows `controllerchange`. Rejected: immediate activation/reload after a background check because it can discard the current in-memory draft without a user decision.

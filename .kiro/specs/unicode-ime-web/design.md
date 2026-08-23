@@ -113,17 +113,17 @@ The app intercepts keyboard history commands and `beforeinput` history events. I
 
 ## UI rendering
 
-The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, the fixed bottom Results dock, the page-top history/navigation toolbar, dialogs, and the status region.
+The app uses small render functions and event delegation rather than a virtual-DOM runtime. Main render boundaries are navigation, editor/actions, active panel, the fixed bottom Results dock, the page-top history/navigation toolbar, the shell Settings panel, dialogs/notices, and the status region.
 
-The active section publishes one derived operation result to both the Results dock and full-result dialogs. The dock keeps Copy, Replace Input, Clear, and Show Full Result in one compact icon row, including at phone width. Undo, Redo, and Scroll to Bottom are icon controls in normal page-header flow rather than part of the dock. All icon-only controls use the existing localized labels for both their accessible names and tooltips, while their decorative SVGs remain hidden from assistive technology. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
+The active section publishes one derived operation result to both the Results dock and full-result dialogs. The dock keeps Copy, Replace Input, Clear, and Show Full Result in one compact icon row, including at phone width. Copy and Replace share the same empty-result/hard-error disabled state in both surfaces, while Clear follows whether the draft is empty. Undo, Redo, and Scroll to Bottom are icon controls in normal page-header flow rather than part of the dock. All icon-only controls use localized labels for both their accessible names and tooltips, while decorative SVGs remain hidden from assistive technology. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
 
 The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range.
 
-At compact width, CSS displays tabs and hides the sidebar. At wide width, it displays a sidebar and hides tabs. Both controls update the same state and panel instances.
+At compact width, the bottom shelf contains a grouped Styles/Transformations/Escapes selector and a separate Settings action as four equal grid items. At wide width, the shelf is hidden and the persistent sidebar provides the same section state and Settings entry. Settings controls theme, language, automatic/manual PWA update checks, and the import limit without owning draft state.
 
 ## Visual presentation
 
-Light and dark palettes share the `#39c5bb` accent. Clear uses the Hatsune Miku magenta accent while error text retains the danger red. Liquid Glass styling is feature-detected and progressively enhanced: the Results dock and actionable pills use translucent gradients and backdrop blur when supported, while unsupported browsers and reduced-transparency or forced-colors preferences receive readable opaque fallbacks. Transformation Options fieldsets have visible separation from their selected transformation rows. Reduced-motion preferences suppress nonessential dock and navigation motion without changing state transitions.
+System, Light, and Dark palettes share the `#35c7c3` accent. Clear uses the Hatsune Miku magenta accent while error text retains danger red. Liquid Glass is an app-wide progressive presentation layer: shell/navigation panels, cards, the editor, controls, Results, Settings, dialogs/notices, and actionable buttons use translucent gradients and backdrop filtering when supported. Unsupported browsers and reduced-transparency or forced-colors preferences receive readable opaque fallbacks. Transformation Options fieldsets remain visibly separate from selected transformation rows. Reduced-motion preferences suppress nonessential panel, dock, theme, and navigation motion without changing state transitions.
 
 ## Clipboard and import services
 
@@ -132,15 +132,17 @@ Clipboard and files are the only content-bearing browser side effects:
 - `navigator.clipboard.readText()` and `.writeText()` run only from user actions.
 - Paste events replace the complete draft.
 - Focused-editor copy remains native; unfocused copy supplies the active result.
-- File metadata is checked before `arrayBuffer()`.
-- A confirmation dialog precedes decoding.
+- The shipped UI intentionally has no formal file-picker control; file import is reached by drag/drop.
+- Dropped-file metadata is checked before `arrayBuffer()` and a confirmation dialog precedes decoding.
 - Decode supports UTF-8 and BOM-directed UTF-16LE/BE.
 
 No content leaves the browser.
 
 ## PWA and static deployment
 
-The manifest defines standalone display, the `#39c5bb` theme color, and the SVG icon. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
+The manifest defines standalone display, the `#35c7c3` theme color, and the SVG icon. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
+
+Automatic checks are enabled by default and run after registration and when the app returns online or visible. Settings also offers a manual check. An installed replacement remains the waiting worker until the app presents Update Now/Later; only Update Now posts `SKIP_WAITING`, and `controllerchange` performs the reload. Therefore discovery/download never replaces an in-memory draft without the user's explicit update action.
 
 The build output contains only static files. Cloudflare Pages configuration:
 

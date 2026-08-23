@@ -108,6 +108,7 @@ struct HostResultActionRow: View {
     let canCopy: Bool
     let canReplace: Bool
     let canClear: Bool
+    let showsFullResultAction: Bool
     let canShowFullResult: Bool
     let identifiers: HostResultActionIdentifiers
     let copy: () -> Void
@@ -144,19 +145,20 @@ struct HostResultActionRow: View {
                 tint: HostVisuals.pink,
                 isEnabled: canClear,
                 accessibilityIdentifier: identifiers.clear,
-                role: .destructive,
                 action: clear
             )
 
-            actionButton(
-                title: "Show Full Result",
-                help: "Show the full result.",
-                systemImage: "arrow.up.left.and.arrow.down.right",
-                tint: HostVisuals.brandAccent,
-                isEnabled: canShowFullResult,
-                accessibilityIdentifier: identifiers.showFullResult,
-                action: showFullResult
-            )
+            if showsFullResultAction {
+                actionButton(
+                    title: "Show Full Result",
+                    help: "Show the full result.",
+                    systemImage: "arrow.up.left.and.arrow.down.right",
+                    tint: HostVisuals.brandAccent,
+                    isEnabled: canShowFullResult,
+                    accessibilityIdentifier: identifiers.showFullResult,
+                    action: showFullResult
+                )
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
@@ -169,10 +171,9 @@ struct HostResultActionRow: View {
         tint: Color,
         isEnabled: Bool,
         accessibilityIdentifier: String,
-        role: ButtonRole? = nil,
         action: @escaping () -> Void
     ) -> some View {
-        Button(role: role, action: action) {
+        Button(action: action) {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
                 .frame(maxWidth: .infinity, minHeight: 44)

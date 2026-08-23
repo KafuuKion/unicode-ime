@@ -1,6 +1,6 @@
 # Unicode IME v1 Implementation Tasks
 
-Status: Implementation complete through Task 18; the existing automated-validation baseline and provisioning/device-only runtime checks remain as recorded below.
+Status: Implementation complete through Task 19; the existing automated-validation baseline and provisioning/device-only runtime checks remain as recorded below.
 
 Each task leaves a working, demoable increment. Targeted tests and builds are recorded below, followed by the exact device checks that cannot be completed in the repository environment.
 
@@ -24,6 +24,7 @@ Each task leaves a working, demoable increment. Targeted tests and builds are re
 - [x] **16. Mobile macOS Option layers** — Add Option/Option-Shift mappings and dead-key composition. Baseline tables and pure tests are complete; exhaustive comparison with macOS Keyboard Viewer remains a manual release check.
 - [x] **17. Setup, accessibility, and final validation** — Add installation/limitation guidance, Dynamic Type, VoiceOver actions, pure integration logic tests, end-to-end build validation, prominent result actions, and reachable navigation-toolbar Undo/Redo controls. Device interaction checks remain listed below rather than being claimed as automated.
 - [x] **18. Localized floating Results host presentation** — Move active host results and actions into a bottom `safeAreaInset` surface with reserved content space, replace Scroll to Result with Scroll to Bottom, add English/Japanese/Simplified Chinese system-language localization, and make scrolling honor Reduce Motion. Transformation output and keyboard behavior are unchanged; no dependency or test suite was added.
+- [x] **19. Native Liquid Glass host experience** — Add the ambient native Glass shell, Glass cards and actions with Reduce Transparency fallbacks, one shell-level Settings sheet, explicit `.fileImporter` routed through the existing drop/import pipeline, and one fixed four-icon Results row with explicit full-result presentation in every section. Expanded results retain only Copy/Replace/Clear, Clear remains pink rather than destructive red, and `UnicodeCore`, keyboard behavior, selection, clipboard, App Group, signing, and identifiers remain unchanged. No dependency or test suite was added.
 
 ## Tasks 11–17 validation evidence
 
@@ -41,6 +42,14 @@ Each task leaves a working, demoable increment. Targeted tests and builds are re
 - Swift diagnostics and `.strings` plist validation passed. No transformation output, keyboard behavior, runtime dependency, or test suite changed.
 - Existing provisioning and physical-device checks remain manual as listed below.
 
+## Task 19 implementation record
+
+- Native host source uses SwiftUI 26 `.glassEffect()` and `.buttonStyle(.glass)` with semantic opaque Reduce Transparency fallbacks; the system remains responsible for light/dark appearance.
+- The shell owns Settings and file-import presentation. File selection and file drop share existing metadata, confirmation, security-scope, size-limit, automatic-decoding, replacement-history, and error behavior.
+- Bottom Results surfaces keep four icon actions. Full-result sheets and row popovers show only Copy, Replace Input, and pink Clear; hard transformation errors disable Copy/Replace without changing the red error presentation.
+- Swift frontend parsing, both localization plist checks, generic no-sign iOS Simulator and macOS Debug builds, existing `UnicodeCore` tests, whitespace validation, and the staged repository privacy check all passed for this milestone.
+- Existing provisioning and physical-device checks remain manual as listed below.
+
 ## Manual deployment and runtime checks
 
 These environment-dependent checks remain explicit and are not claimed complete:
@@ -49,8 +58,9 @@ These environment-dependent checks remain explicit and are not claimed complete:
 2. In Settings → General → Keyboard → Keyboards, add Unicode IME Keyboard and enable Full Access.
 3. Exercise normal, URL, email, secure, phone, and app-restricted fields; rotate on iPhone and iPad; verify geometry and Globe behavior.
 4. Verify the exact toolbar, selection Cut/Copy, explicit Paste, hold-Space cursor movement, field confirmation, utility pager, favorites, and shared-setting refresh in host apps.
-5. Verify contextual Return labels, Send hold for U+2028, and VoiceOver actions for Delete, Space, and Return.
-6. Compare every Option and Option-Shift key, including dead-key composition and fallback, with macOS Keyboard Viewer.
+5. Verify host Liquid Glass readability with system light/dark appearance, Reduce Transparency, Dynamic Type, VoiceOver, the shell Settings sheet, picker/drop import, four-action Results docks, and three-action expanded results on iPhone, iPad, and macOS.
+6. Verify contextual Return labels, Send hold for U+2028, and VoiceOver actions for Delete, Space, and Return.
+7. Compare every Option and Option-Shift key, including dead-key composition and fallback, with macOS Keyboard Viewer.
 
 ## Task 1 acceptance criteria
 

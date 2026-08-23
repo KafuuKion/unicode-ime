@@ -33,8 +33,8 @@ Target current Safari on iPhone, iPad, and macOS, current Chromium-based browser
 - `TextEncoder` and `TextDecoder`
 - `localStorage`
 - Clipboard APIs on HTTPS/localhost
-- File picker and drag/drop APIs
-- Service workers for app-shell caching and offline reload after a successful load
+- Drag/drop and File APIs
+- Service workers for app-shell caching, offline reload after a successful load, and explicit PWA update activation
 
 The UI must show a clear unsupported-browser message if `Intl.Segmenter` is unavailable.
 
@@ -53,7 +53,7 @@ Keep one in-memory draft and one undo/redo history across three sections in this
 2. Transformations
 3. Unicode Escapes
 
-Compact layouts use a three-item tab bar. Wide layouts use a persistent sidebar and detail area. Switching sections must not discard draft text, settings, history, or retained selection.
+Compact layouts use a four-item bottom shelf containing the three sections and Settings. The three section items occupy one grouped selector while Settings remains a separate fourth action. Wide layouts use a persistent sidebar, detail area, and shell-level Settings control. Switching sections must not discard draft text, settings, history, or retained selection.
 
 ## Editor and target behavior
 
@@ -165,13 +165,13 @@ Every section publishes its active result and four actions to one fixed bottom R
 - Copy
 - Replace Input
 - Clear
-- A full-result dialog or selected-row repeat activation
+- Show Full Result
 
 The four Results actions form one compact icon row at phone and wider layouts. Undo, Redo, and Scroll to Bottom remain outside the dock in a page-top icon toolbar so history navigation does not increase the dock height. Every icon-only control retains a localized accessible name and matching tooltip.
 
 The dock remains visible while section content scrolls, and the page reserves enough bottom space so the dock does not obscure the final controls or content. Scroll to Bottom moves the active section to its final content rather than locating an inline Result row.
 
-Copy and Replace are disabled for empty results. Hard transformation errors additionally disable Copy and Replace. Actions must remain visible and keyboard accessible; swipe gestures may be enhancements but never the only action.
+Copy and Replace are disabled for empty results. Hard transformation errors additionally disable Copy and Replace in both the dock and full-result dialog. Clear is disabled when the draft is empty. Actions must remain visible and keyboard accessible; swipe gestures may be enhancements but never the only action.
 
 ## Favorites and preferences
 
@@ -185,8 +185,10 @@ Persist only these browser-local preferences:
 - Dakuten category toggles
 - File-size limit
 - Explicit display language
+- Theme choice: System, Light, or Dark
+- Whether automatic PWA update checks are enabled; the default is enabled
 
-Conversion defaults match the native host. When no explicit display-language preference exists, language follows the browser preference. Storage is per browser profile and origin; no native App Group or cross-device synchronization is claimed.
+Conversion defaults match the native host. When no explicit display-language preference exists, language follows the browser preference. When Theme is System, appearance follows `prefers-color-scheme`. Storage is per browser profile and origin; no native App Group or cross-device synchronization is claimed.
 
 ## Clipboard and files
 
@@ -195,8 +197,8 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Do not claim automatic clipboard reads on launch or return; browsers do not reliably permit them.
 - Command/Ctrl-C preserves native source-selection copy while the editor is focused. Otherwise it copies the active result when possible.
 - Command/Ctrl-V or a paste event replaces the complete draft and enters shared undo history.
-- Provide both drag/drop and a file picker.
-- Validate file size before reading and request confirmation showing file name and size.
+- Provide paste and drag/drop import. Do not present a formal file-picker control.
+- Validate a dropped file's size before reading and request confirmation showing file name and size.
 - Support UTF-8 and BOM-declared UTF-16LE/UTF-16BE text. Other encodings show a clear error and leave the draft unchanged.
 - The file limit defaults to 1 MiB and is configurable from 1 through 100 MiB.
 
@@ -208,11 +210,13 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Support Command/Ctrl-Z and Shift-Command/Ctrl-Z.
 - Programmatic changes must not depend on inconsistent native textarea undo behavior.
 
-## PWA and accessibility
+## PWA, visual presentation, and accessibility
 
-- Provide a web app manifest, installable display mode, application icon, `#39c5bb` theme color, and service-worker app-shell caching.
-- Use `#39c5bb` as the shared accent for coordinated light and dark themes.
-- Treat Liquid Glass effects as progressive enhancement: use translucent gradients and backdrop blur for the Results dock and actionable pills when supported, while preserving readable opaque fallbacks when unsupported, reduced transparency is requested, or forced colors are active.
+- Provide a web app manifest, installable display mode, application icon, `#35c7c3` accent/theme color, and service-worker app-shell caching.
+- Use `#35c7c3` as the shared accent for coordinated System, Light, and Dark themes. Clear uses magenta while error text remains danger red.
+- Apply the progressive Liquid Glass treatment across shell panels, navigation, Settings, Results, dialogs/notices, editor controls, and actionable buttons rather than limiting it to the Results dock. Preserve readable opaque fallbacks when backdrop filtering is unsupported, reduced transparency is requested, or forced colors are active.
+- Automatic update checks run at registration and when the app returns online or visible when enabled. Settings also exposes a manual check.
+- A newly installed service worker remains waiting and produces an explicit Update Now/Later notice. Only Update Now sends `SKIP_WAITING`; reload occurs on `controllerchange`, so a background check never replaces the current draft by itself.
 - The service worker caches same-origin static assets only and implements no transformation endpoint.
 - Use semantic navigation, headings, lists, fieldsets, textarea, buttons, dialogs, and live status regions.
 - Maintain visible focus indicators and at least 44×44 CSS-pixel utility targets.
@@ -233,7 +237,8 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Representative parity tests cover every transformation family and all 35 style tables.
 - Type checking and tests pass.
 - The production app works at phone and desktop widths and retains one draft/history across sections.
-- Browser storage contains preferences only.
+- Browser storage contains preferences only, including language, theme, and automatic-update choices.
 - The interface is complete in English, Japanese, and Simplified Chinese; explicit web language selection persists locally.
+- Compact layout exposes Styles, Transformations, Escapes, and Settings in one four-item shelf; all layouts expose the fixed four-action Results dock and explicit full-result presentation.
 - Current Safari, Chromium-based browsers, and Firefox support the bottom Results dock; Firefox 153 completed the recorded real-browser and offline-service-worker smoke check.
 - The native Xcode project continues to build independently of the web target.
