@@ -1,10 +1,10 @@
 # Unicode IME Web Implementation Tasks
 
-Status: Implementation complete; target-iPhone visual acceptance pending
+Status: Task 17 implemented; target-iPhone visual acceptance pending
 
 ## Current work focus
 
-As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 16 repairs deployment update discovery after Task 15 reached GitHub but the installed PWA remained on its fixed `v4` worker cache. Automated verification confirms distinct deployment identifiers now generate byte-different workers; final production update activation and the Task 15 visual/motion acceptance remain pending on the target iPhone.
+As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 17 applies the second target-iPhone compact-layout follow-up: stable fixed layers during rubber-band overscroll, Settings dismissal through navigation, corrected foreground labels and optical centering, removal of catalog counts, and a small Options-panel alignment adjustment. Strict type checking, all 12 Web tests, the production build, and targeted interaction-contract checks pass; final production activation and target-iPhone visual acceptance remain pending.
 
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
@@ -26,6 +26,8 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] **15. iPhone fixed layers and interaction refinement** — Keep Results above the measured shelf and safe area; normalize the compact Glass shelf and selection bubble; restore Settings and slightly lengthen Full Result motion; stop replaying Results motion on derived updates; place the Options label inside its control panel; use theme-contrast selection marks; refresh fixed layers after foreground/viewport changes; disable compact touch zoom; and keep navigation interactive above Full Result and Settings while Settings preserves and covers an open Full Result. Strict type checking, all 12 Web tests, the production build, and mobile interaction contract checks pass. An independent source review found and resolved two reachable overlay regressions: Settings no longer inerts the page-top toolbar, and the Full Result scrim remains hit-testable through its exit animation. Final visual and motion acceptance remains to be performed on the target iPhone because this machine has no configured browser-capture backend.
 
 - [x] **16. Deployment-derived PWA update discovery** — Replace the fixed `unicode-ime-shell-v4` cache with a deployment-version placeholder, inject the Cloudflare commit SHA or a safe build fallback into the production worker, and register with `updateViaCache: 'none'`. This makes HTML/CSS/module-only deployments produce a byte-different waiting worker while preserving explicit Update Now activation.
+
+- [x] **17. Compact iPhone follow-up alignment** — Clamp rubber-band viewport offsets so fixed bottom layers stay anchored; make Settings toggle and close through normal section navigation; keep theme labels above their bubble; optically raise the compact section bubble; remove catalog count badges; and lower Transformation Options by four pixels without changing its total footprint. Strict type checking, all 12 Web tests, the production build, targeted interaction-contract checks, and patch validation pass. Final visual acceptance remains on the target iPhone.
 
 ## Acceptance checklist
 

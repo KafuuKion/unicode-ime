@@ -109,3 +109,9 @@ Rejected: a fixed cache version, because HTML/CSS/module-only deployments leave 
 ## PWA update activation
 
 Persist a default-on automatic-update preference and also provide a manual check. Checks may run after service-worker registration and when the app returns online or visible, but a replacement worker remains waiting until an explicit Update Now action posts `SKIP_WAITING`; reload follows `controllerchange`. Rejected: immediate activation/reload after a background check because it can discard the current in-memory draft without a user decision.
+
+## Compact shelf and Settings follow-up
+
+Clamp negative visual-viewport top offsets before deriving bottom occlusion so iOS rubber-band overscroll cannot lift the fixed shelf or Results dock. Keep visual-viewport resize handling for real viewport contraction such as the software keyboard.
+
+Treat section and Settings controls as one navigation system: section taps close Settings before performing their existing switch or repeat-tap Scroll to Top action, while the Settings control toggles its panel. Keep theme labels explicitly above the moving theme bubble, move the compact section bubble upward by two CSS pixels, remove catalog count badges, and redistribute the Options panel's outer margin by four pixels downward without changing its total vertical footprint.

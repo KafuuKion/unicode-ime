@@ -182,3 +182,7 @@ Transformation controls keep the semantic `fieldset`/`legend`, but the legend an
 - Inspection that `dist/` contains no server code and source has no transformation network calls
 - Browser smoke checks at phone and desktop widths, with a recorded Firefox 153 real-browser check covering the fixed Results dock, three localized interfaces, 200% text, service-worker registration, and offline reload
 - Native `UnicodeCore` tests remain the reference suite; the web tests carry representative golden vectors from each Swift suite
+
+### Compact navigation follow-up
+
+The visual-viewport bottom-occlusion calculation clamps negative `offsetTop` values to zero, preventing iOS rubber-band overscroll from lifting the shelf and Results together while retaining resize-based keyboard handling. Section navigation closes Settings before switching or repeat-scrolling; the Settings control itself toggles. Catalog headings omit count pills, the compact selection bubble receives a two-pixel optical upward adjustment, theme labels have an explicit foreground stacking level, and Options margins shift four pixels downward without changing total occupied height.

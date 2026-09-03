@@ -255,3 +255,10 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Compact layout exposes Styles, Transformations, Escapes, and Settings in one four-item shelf; all layouts expose the fixed four-action Results dock and explicit full-result presentation.
 - Current Safari, Chromium-based browsers, and Firefox support the bottom Results dock; Firefox 153 completed the recorded real-browser and offline-service-worker smoke check.
 - The native Xcode project continues to build independently of the web target.
+
+- Compact iPhone rubber-band overscroll must not change the bottom inset of the navigation shelf or Results dock; negative visual-viewport top offsets are not bottom occlusion.
+- While Settings is open, tapping any section control closes Settings and performs its normal action, including repeat-tap Scroll to Top. Tapping Settings again also closes it.
+- Theme-switcher labels remain in the foreground above the animated selection bubble.
+- The compact selected-section bubble is optically centered with a slight upward adjustment.
+- Catalog section headings do not display entry-count badges.
+- Transformation Options retain their current panel design but sit slightly lower within the selected entry for optical vertical centering.
