@@ -4,7 +4,7 @@ Status: Implementation complete; target-iPhone visual acceptance pending
 
 ## Current work focus
 
-As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 15 implements the approved iPhone fixed-layer and interaction refinements; automated and source-level review are complete, while final visual and motion acceptance remains pending on the target iPhone.
+As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 16 repairs deployment update discovery after Task 15 reached GitHub but the installed PWA remained on its fixed `v4` worker cache. Automated verification confirms distinct deployment identifiers now generate byte-different workers; final production update activation and the Task 15 visual/motion acceptance remain pending on the target iPhone.
 
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
@@ -24,6 +24,8 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] **14. App-wide Glass shell, Settings, and PWA updates** — Apply the current Liquid Glass treatment across shell panels, cards/editor controls, Results, Settings, dialogs/notices, and action buttons; persist System/Light/Dark theme and default-on automatic-update choices; expose manual checks and explicit waiting-worker Update Now/Later activation; replace compact navigation with the four-item sections-plus-Settings shelf; remove the formal file picker while retaining paste/drop import; use `#35c7c3` for CSS and manifest accent; and keep full-result Copy/Replace/Clear disabled states aligned with the Results dock.
 
 - [x] **15. iPhone fixed layers and interaction refinement** — Keep Results above the measured shelf and safe area; normalize the compact Glass shelf and selection bubble; restore Settings and slightly lengthen Full Result motion; stop replaying Results motion on derived updates; place the Options label inside its control panel; use theme-contrast selection marks; refresh fixed layers after foreground/viewport changes; disable compact touch zoom; and keep navigation interactive above Full Result and Settings while Settings preserves and covers an open Full Result. Strict type checking, all 12 Web tests, the production build, and mobile interaction contract checks pass. An independent source review found and resolved two reachable overlay regressions: Settings no longer inerts the page-top toolbar, and the Full Result scrim remains hit-testable through its exit animation. Final visual and motion acceptance remains to be performed on the target iPhone because this machine has no configured browser-capture backend.
+
+- [x] **16. Deployment-derived PWA update discovery** — Replace the fixed `unicode-ime-shell-v4` cache with a deployment-version placeholder, inject the Cloudflare commit SHA or a safe build fallback into the production worker, and register with `updateViaCache: 'none'`. This makes HTML/CSS/module-only deployments produce a byte-different waiting worker while preserving explicit Update Now activation.
 
 ## Acceptance checklist
 

@@ -142,6 +142,8 @@ No content leaves the browser.
 
 The manifest defines standalone display, the `#35c7c3` theme color, and the SVG icon. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
 
+The build writes `dist/service-worker.js` from the tracked template and injects a deployment version into both the script bytes and cache namespace. Cloudflare Pages uses `CF_PAGES_COMMIT_SHA`; other build environments use `GITHUB_SHA` when available and a unique build identifier otherwise. This ensures a deployment that changes only HTML, CSS, or application modules still installs a new waiting worker. Registration uses `updateViaCache: 'none'` so an explicit check reaches the deployed worker script rather than a cached HTTP response.
+
 Automatic checks are enabled by default and run after registration and when the app returns online or visible. Settings also offers a manual check. An installed replacement remains the waiting worker until the app presents Update Now/Later; only Update Now posts `SKIP_WAITING`, and `controllerchange` performs the reload. Therefore discovery/download never replaces an in-memory draft without the user's explicit update action.
 
 The build output contains only static files. Cloudflare Pages configuration:

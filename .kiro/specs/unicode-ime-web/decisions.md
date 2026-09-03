@@ -100,6 +100,12 @@ At compact width, use one four-item bottom shelf: the three feature sections in 
 
 Keep paste and drag/drop import, including size confirmation and local decoding, but do not present a formal file-picker control in the Web UI. Rejected: retaining the earlier mobile picker requirement after the approved production design removed it.
 
+## Deployment-derived service-worker versioning
+
+Inject the deployment identifier into the built service-worker script and cache namespace, and register it with `updateViaCache: 'none'`. Cloudflare Pages supplies its commit SHA; other builds use an available GitHub SHA or a unique build identifier. This makes every deployed shell revision discoverable without a manual cache-version edit while preserving explicit Update Now activation.
+
+Rejected: a fixed cache version, because HTML/CSS/module-only deployments leave the worker byte-identical and make the PWA incorrectly report that it is current while serving its old cache. Also rejected: immediate worker activation, because it can discard the in-memory draft.
+
 ## PWA update activation
 
 Persist a default-on automatic-update preference and also provide a manual check. Checks may run after service-worker registration and when the app returns online or visible, but a replacement worker remains waiting until an explicit Update Now action posts `SKIP_WAITING`; reload follows `controllerchange`. Rejected: immediate activation/reload after a background check because it can discard the current in-memory draft without a user decision.

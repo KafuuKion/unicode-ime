@@ -216,6 +216,8 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Use `#35c7c3` as the shared accent for coordinated System, Light, and Dark themes. Clear uses magenta while error text remains danger red.
 - Apply the progressive Liquid Glass treatment across shell panels, navigation, Settings, Results, dialogs/notices, editor controls, and actionable buttons rather than limiting it to the Results dock. Preserve readable opaque fallbacks when backdrop filtering is unsupported, reduced transparency is requested, or forced colors are active.
 - Automatic update checks run at registration and when the app returns online or visible when enabled. Settings also exposes a manual check.
+- Every production build injects a deployment-specific version into the service-worker script and cache namespace. A changed deployment must therefore produce a byte-different worker even when only HTML, CSS, or application modules changed.
+- Service-worker registration bypasses the HTTP cache for update checks. A detected worker still waits for explicit Update Now activation; version discovery must not reload or replace the current draft by itself.
 - A newly installed service worker remains waiting and produces an explicit Update Now/Later notice. Only Update Now sends `SKIP_WAITING`; reload occurs on `controllerchange`, so a background check never replaces the current draft by itself.
 - The service worker caches same-origin static assets only and implements no transformation endpoint.
 - Use semantic navigation, headings, lists, fieldsets, textarea, buttons, dialogs, and live status regions.

@@ -1,4 +1,4 @@
-const CACHE='unicode-ime-shell-v4';
+const CACHE='unicode-ime-shell-__BUILD_VERSION__';
 const SHELL=[
   './','./index.html','./styles.css','./manifest.webmanifest','./icon.svg',
   './assets/main.js','./assets/localization.js','./assets/ui/app.js','./assets/state/model.js','./assets/state/preferences.js',

@@ -10,6 +10,6 @@ if(typeof Intl.Segmenter!=='function'){
 }else{
   const app=new UnicodeImeApp(root);
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>void navigator.serviceWorker.register('./service-worker.js').then(registration=>app.attachServiceWorker(registration)).catch(()=>{/* The app remains fully usable without offline update checks. */}));
+    window.addEventListener('load',()=>void navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>app.attachServiceWorker(registration)).catch(()=>{/* The app remains fully usable without offline update checks. */}));
   }
 }
