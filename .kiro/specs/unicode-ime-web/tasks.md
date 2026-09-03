@@ -1,10 +1,10 @@
 # Unicode IME Web Implementation Tasks
 
-Status: Complete and validated
+Status: Implementation complete; target-iPhone visual acceptance pending
 
 ## Current work focus
 
-As of 2026-09-03, ongoing project work is centered on the Web/PWA. The shipped baseline remains complete through Task 14; no new Web implementation objective has been approved yet.
+As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 15 implements the approved iPhone fixed-layer and interaction refinements; automated and source-level review are complete, while final visual and motion acceptance remains pending on the target iPhone.
 
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
@@ -22,6 +22,8 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] **12. Localized bottom Results and Firefox smoke** — Move every active result into a fixed bottom dock with reserved content space, rename navigation to Scroll to Bottom, add English/Japanese/Simplified Chinese UI with browser-default and explicitly persisted language selection, apply the `#35c7c3` coordinated theme with progressive Liquid Glass and reduced-motion/transparency fallbacks, and complete Firefox 153 real-browser plus offline-service-worker smoke checks. Transformation output is unchanged; no runtime dependency or test suite was added.
 - [x] **13. Compact Glass Results controls** — Keep Undo, Redo, and Scroll to Bottom in a page-top icon toolbar; replace their labels and the four Results action labels with localized accessible SVG controls; keep all Results actions on one compact phone-width row; separate Transformation Options from selected rows; and style Clear with the Miku magenta accent while preserving red for errors. This earlier Results-only visual milestone is superseded by Task 14's app-wide Glass shell; conversion behavior, keyboard history, runtime dependencies, and tests remain unchanged.
 - [x] **14. App-wide Glass shell, Settings, and PWA updates** — Apply the current Liquid Glass treatment across shell panels, cards/editor controls, Results, Settings, dialogs/notices, and action buttons; persist System/Light/Dark theme and default-on automatic-update choices; expose manual checks and explicit waiting-worker Update Now/Later activation; replace compact navigation with the four-item sections-plus-Settings shelf; remove the formal file picker while retaining paste/drop import; use `#35c7c3` for CSS and manifest accent; and keep full-result Copy/Replace/Clear disabled states aligned with the Results dock.
+
+- [x] **15. iPhone fixed layers and interaction refinement** — Keep Results above the measured shelf and safe area; normalize the compact Glass shelf and selection bubble; restore Settings and slightly lengthen Full Result motion; stop replaying Results motion on derived updates; place the Options label inside its control panel; use theme-contrast selection marks; refresh fixed layers after foreground/viewport changes; disable compact touch zoom; and keep navigation interactive above Full Result and Settings while Settings preserves and covers an open Full Result. Strict type checking, all 12 Web tests, the production build, and mobile interaction contract checks pass. An independent source review found and resolved two reachable overlay regressions: Settings no longer inerts the page-top toolbar, and the Full Result scrim remains hit-testable through its exit animation. Final visual and motion acceptance remains to be performed on the target iPhone because this machine has no configured browser-capture backend.
 
 ## Acceptance checklist
 

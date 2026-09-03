@@ -82,6 +82,14 @@ Keep personal contact details, local account names, home-directory paths, machin
 
 Enforce this boundary with the tracked repository privacy checker and pre-commit hook. Run the full tracked-file scan again before connecting the repository to an external service.
 
+## Compact mobile interaction and overlay policy
+
+Treat the compact navigation shelf and page-top history toolbar as persistent application chrome. They remain above Full Result and Settings and retain their original actions while either surface is open. Full Result therefore uses a non-modal dialog with an owned scrim rather than `showModal()`, whose browser top layer would make lower navigation non-interactive. Settings is layered above Full Result but preserves it underneath.
+
+Anchor bottom floating surfaces to observed shelf geometry, iPhone safe areas, and the visual viewport. Re-synchronize fixed layout on foreground return and viewport lifecycle changes. Do not replay the Results entrance when derived output changes.
+
+For installed compact touch layouts, disable pinch and double-tap page zoom to prevent accidental shell scaling. Preserve large-text behavior, system accessibility settings, and desktop browser zoom.
+
 ## Shipped Glass application shell
 
 Use one app-wide progressive Liquid Glass language with `#35c7c3` as the shared accent, magenta for Clear, and danger red only for errors. Apply it to navigation, cards/editor controls, Results, Settings, dialogs/notices, and action buttons; retain opaque reduced-transparency, unsupported-filter, and forced-colors fallbacks. Persist a System/Light/Dark theme choice locally.

@@ -160,6 +160,18 @@ The production Pages site is intentionally public. The repository and static app
 - Clipboard permission failures and unsupported file encodings leave the draft unchanged.
 - Unsupported `Intl.Segmenter` prevents startup and displays a compatibility message.
 
+## Compact mobile fixed layers and overlays
+
+The compact shelf has a fixed 72-pixel outer height. Its grouped section control uses six-pixel internal insets, and the selected bubble is measured from the selected button's current bounding rectangle rather than stale offset coordinates. The Results dock computes its bottom inset from the observed shelf height, the safe-area inset, and the visual viewport's bottom occlusion.
+
+`pageshow`, foreground visibility, window resize, visual-viewport resize/scroll, and shelf resize all schedule one animation-frame layout synchronization. The pass refreshes the visible viewport height and bottom occlusion, forces fixed-layer layout, and repositions navigation/theme bubbles without animation. The top Undo/Redo/Scroll toolbar remains anchored to a constant screen inset so stale visual-viewport top offsets cannot move it down the page.
+
+Full Result uses a non-modal semantic `dialog` plus an application-owned scrim. This keeps the navigation layer above and interactive instead of placing the dialog in the browser top layer. Layer order is Results, Full Result scrim/dialog, Settings scrim/panel, then navigation and the mobile page toolbar. Opening Settings makes content and the underlying result surface inert but leaves navigation interactive; it does not close Full Result.
+
+Derived result rendering separates content updates from presentation state. The dock receives one initial entrance class and later rerenders do not restart it. Settings forces one layout frame between removing `hidden` and adding its visible class so its transition always runs. Full Result uses a 360 ms entrance and 260 ms exit unless reduced motion is requested.
+
+Transformation controls keep the semantic `fieldset`/`legend`, but the legend and a dedicated controls body are both inside the same panel. Theme-specific selection-mark variables provide dark-on-light and bright-on-dark checkbox ticks. The compact viewport metadata and `touch-action` disable touch gesture zoom without affecting desktop keyboard zoom.
+
 ## Validation
 
 - TypeScript strict type check

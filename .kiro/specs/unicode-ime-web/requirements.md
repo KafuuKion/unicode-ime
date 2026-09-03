@@ -220,7 +220,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 - The service worker caches same-origin static assets only and implements no transformation endpoint.
 - Use semantic navigation, headings, lists, fieldsets, textarea, buttons, dialogs, and live status regions.
 - Maintain visible focus indicators and at least 44×44 CSS-pixel utility targets.
-- Support browser zoom, large text, reduced motion, reduced transparency, and forced colors without hiding Results or actions.
+- Support large text, reduced motion, reduced transparency, and forced colors without hiding Results or actions. Desktop browser zoom remains supported; compact touch gesture zoom follows the explicit mobile-shell rule below.
 - Explicitly label invisible/control catalog values and combining marks.
 
 ## Explicit limitations and exclusions
@@ -229,6 +229,17 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Users transfer text to other apps through explicit copy/paste.
 - No translation, language-variant conversion, CJK composition engine, Unicode Grep, Show Character, user accounts, network sync, server processing, or collaboration is included.
 - Rendering differences caused by platform fonts are not conversion failures; textual labels and copy must remain available.
+
+## Compact mobile interaction refinements
+
+- On compact iPhone layouts, the Results dock must derive its bottom offset from the rendered navigation shelf, safe-area inset, and current visual viewport so the two floating surfaces never overlap.
+- The compact shelf keeps a standard floating Glass silhouette: one consistent shelf height, an inset selected-section bubble, and a separate circular Settings action.
+- Settings must visibly animate into view. Full Result uses a slightly longer entrance and exit than the previous baseline without feeling delayed.
+- The Results dock entrance animation runs only on initial presentation. Style selection, section changes, option changes, theme changes, and localization changes update its contents without replaying that entrance.
+- A selected transformation's localized Options label and all of its controls belong inside one option panel with stable internal spacing. Checked marks use a darker accent-derived color in Light mode and a brighter accent-derived color in Dark mode.
+- Returning an installed iPhone PWA to the foreground must re-synchronize fixed controls with the current visual viewport. The navigation shelf and page-top Undo/Redo/Scroll controls must not disappear or drift.
+- Compact touch layouts intentionally disable pinch and double-tap page zoom so the installed app shell remains stable. Large text, system accessibility settings, and desktop browser zoom remain supported.
+- Navigation is the top interactive layer. It remains visible and usable while Full Result and/or Settings are open, including repeat-tap Scroll to Top, section switching, and opening Settings. Settings visually covers Full Result while preserving it underneath; closing Settings reveals the same still-open Full Result.
 
 ## Acceptance criteria
 
