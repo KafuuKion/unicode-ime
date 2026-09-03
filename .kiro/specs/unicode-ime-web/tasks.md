@@ -2,6 +2,10 @@
 
 Status: Complete and validated
 
+## Current work focus
+
+As of 2026-09-03, ongoing project work is centered on the Web/PWA. The shipped baseline remains complete through Task 14; no new Web implementation objective has been approved yet.
+
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
 - [x] **1. Static TypeScript foundation** — Add the `Web/` project, strict compiler configuration, pinned TypeScript development dependency, static build script, base semantic HTML, adaptive CSS, and repository ignore rules for web build/test output.
