@@ -115,3 +115,9 @@ Persist a default-on automatic-update preference and also provide a manual check
 Clamp negative visual-viewport top offsets before deriving bottom occlusion so iOS rubber-band overscroll cannot lift the fixed shelf or Results dock. Keep visual-viewport resize handling for real viewport contraction such as the software keyboard.
 
 Treat section and Settings controls as one navigation system: section taps close Settings before performing their existing switch or repeat-tap Scroll to Top action, while the Settings control toggles its panel. Keep theme labels explicitly above the moving theme bubble, move the compact section bubble upward by two CSS pixels, remove catalog count badges, and redistribute the Options panel's outer margin by four pixels downward without changing its total vertical footprint.
+
+## Dark resume startup background
+
+Use two complementary startup backgrounds. The document head restores the saved theme synchronously and immediately follows it with minimal inline `html`/`body` background CSS, before the external stylesheet. The manifest uses the shipped dark canvas `#141b1b` as its single process-relaunch fallback because a bright flash is substantially more disruptive in a dark iPhone environment and manifest `background_color` cannot vary with the saved in-app theme.
+
+Keep the full palette in the external stylesheet and do not add device-specific Apple startup images unless target-iPhone testing proves the two-layer fix insufficient. Device-sized launch images multiply maintenance and are not justified before that reachable fallback is observed.

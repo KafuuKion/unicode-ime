@@ -262,3 +262,9 @@ Conversion defaults match the native host. When no explicit display-language pre
 - The compact selected-section bubble is optically centered with a slight upward adjustment.
 - Catalog section headings do not display entry-count badges.
 - Transformation Options retain their current panel design but sit slightly lower within the selected entry for optical vertical centering.
+
+## iPhone dark-mode resume frame
+
+- When iOS relaunches the installed PWA after a long suspension, the startup surface must use the dark app canvas rather than a light manifest fallback.
+- Before the external stylesheet loads, an inline critical background must match the saved Light/Dark choice, with the system color scheme as the fallback.
+- The critical background changes presentation only; it must not delay startup, alter preferences, or add a runtime/network dependency.

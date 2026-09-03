@@ -1,10 +1,10 @@
 # Unicode IME Web Implementation Tasks
 
-Status: Task 17 implemented; target-iPhone visual acceptance pending
+Status: Task 18 implemented; target-iPhone resume acceptance pending
 
 ## Current work focus
 
-As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 17 applies the second target-iPhone compact-layout follow-up: stable fixed layers during rubber-band overscroll, Settings dismissal through navigation, corrected foreground labels and optical centering, removal of catalog counts, and a small Options-panel alignment adjustment. Strict type checking, all 12 Web tests, the production build, and targeted interaction-contract checks pass; final production activation and target-iPhone visual acceptance remain pending.
+As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 18 prevents the bright startup frame observed when a dark-mode iPhone returns to the installed app after a long suspension. The document now paints a theme-correct critical background before external CSS, and the manifest process-relaunch fallback matches the dark canvas. Manifest parsing, the production build, generated-artifact ordering/content checks, and patch validation pass; final long-suspension acceptance remains pending on the target iPhone.
 
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
@@ -28,6 +28,8 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] **16. Deployment-derived PWA update discovery** — Replace the fixed `unicode-ime-shell-v4` cache with a deployment-version placeholder, inject the Cloudflare commit SHA or a safe build fallback into the production worker, and register with `updateViaCache: 'none'`. This makes HTML/CSS/module-only deployments produce a byte-different waiting worker while preserving explicit Update Now activation.
 
 - [x] **17. Compact iPhone follow-up alignment** — Clamp rubber-band viewport offsets so fixed bottom layers stay anchored; make Settings toggle and close through normal section navigation; keep theme labels above their bubble; optically raise the compact section bubble; remove catalog count badges; and lower Transformation Options by four pixels without changing its total footprint. Strict type checking, all 12 Web tests, the production build, targeted interaction-contract checks, and patch validation pass. Final visual acceptance remains on the target iPhone.
+
+- [x] **18. Dark-mode resume startup frame** — Paint a saved-theme-aware critical `html`/`body` background before the external stylesheet and use `#141b1b` as the manifest process-relaunch fallback. Manifest parsing, the production build, generated-artifact ordering/content checks, and patch validation pass. Final long-suspension resume acceptance remains on the target iPhone.
 
 ## Acceptance checklist
 

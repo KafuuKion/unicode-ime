@@ -186,3 +186,7 @@ Transformation controls keep the semantic `fieldset`/`legend`, but the legend an
 ### Compact navigation follow-up
 
 The visual-viewport bottom-occlusion calculation clamps negative `offsetTop` values to zero, preventing iOS rubber-band overscroll from lifting the shelf and Results together while retaining resize-based keyboard handling. Section navigation closes Settings before switching or repeat-scrolling; the Settings control itself toggles. Catalog headings omit count pills, the compact selection bubble receives a two-pixel optical upward adjustment, theme labels have an explicit foreground stacking level, and Options margins shift four pixels downward without changing total occupied height.
+
+### Theme-correct startup frame
+
+The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. The manifest's single initial background uses `#141b1b`, matching the shipped dark canvas, so an iOS process relaunch does not expose the previous light fallback before document rendering begins.
