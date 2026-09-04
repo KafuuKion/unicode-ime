@@ -190,3 +190,9 @@ The visual-viewport bottom-occlusion calculation clamps negative `offsetTop` val
 ### Theme-correct startup frame
 
 The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. The manifest's single initial background uses `#141b1b`, matching the shipped dark canvas, so an iOS process relaunch does not expose the previous light fallback before document rendering begins.
+
+### App-theme-aware status-bar seam
+
+The document carries one mutable `theme-color` meta element rather than separate system-media entries. The blocking theme bootstrap resolves the saved System/Light/Dark preference and writes both `data-theme` and the matching canvas color (`#edf3f2` or `#141b1b`) before external CSS. The runtime theme path performs those same two writes together, including delayed palette swaps used by the theme transition and System-mode media changes.
+
+The installed PWA retains the normal non-translucent iPhone status-bar mode so iOS can preserve readable icon contrast in both palettes. Because that region is iOS-owned and solid-colored, the page's upper ambient field begins at the identical canvas color and fades its first glow in below the viewport edge. This creates a continuous visual background without claiming that CSS is physically painted beneath the status bar.

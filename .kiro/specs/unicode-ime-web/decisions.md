@@ -121,3 +121,9 @@ Treat section and Settings controls as one navigation system: section taps close
 Use two complementary startup backgrounds. The document head restores the saved theme synchronously and immediately follows it with minimal inline `html`/`body` background CSS, before the external stylesheet. The manifest uses the shipped dark canvas `#141b1b` as its single process-relaunch fallback because a bright flash is substantially more disruptive in a dark iPhone environment and manifest `background_color` cannot vary with the saved in-app theme.
 
 Keep the full palette in the external stylesheet and do not add device-specific Apple startup images unless target-iPhone testing proves the two-layer fix insufficient. Device-sized launch images multiply maintenance and are not justified before that reachable fallback is observed.
+
+## Adaptive status bar over translucent full-screen drawing
+
+Use one runtime-updated `theme-color` tied to the resolved App theme, and make the page's top gradient begin at the same canvas color. Keep the normal non-translucent iPhone status-bar mode.
+
+Rejected: `apple-mobile-web-app-status-bar-style=black-translucent`. It can place CSS below the status bar, but iOS commonly keeps light status icons, forcing the Light theme's top region to remain dark and weakening reliable Light/Dark adaptation. The selected approach preserves icon contrast and removes the visible boundary, while explicitly treating the status-bar pixels as an iOS-owned solid continuation rather than claiming a true CSS-painted gradient there.

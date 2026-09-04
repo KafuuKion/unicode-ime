@@ -79,7 +79,7 @@ button:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-
 svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .ambient { position: fixed; z-index: 0; border-radius: 50%; filter: blur(28px); opacity: .46; pointer-events: none; }
-.ambient-a { inset: -180px auto auto 68vw; inline-size: 520px; block-size: 520px; background: radial-gradient(circle at 40% 60%, rgb(105 189 185 / .34), rgb(92 133 145 / .12) 50%, transparent 72%); }
+.ambient-a { inset: 0 auto auto 68vw; inline-size: 520px; block-size: 520px; background: radial-gradient(circle at 40% 26%, rgb(105 189 185 / .34), rgb(92 133 145 / .12) 50%, transparent 72%); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 96px); mask-image: linear-gradient(to bottom, transparent, #000 96px); }
 .ambient-b { inset: 620px auto auto -150px; inline-size: 590px; block-size: 590px; background: radial-gradient(circle at 62% 36%, rgb(207 141 169 / .18), rgb(110 111 159 / .09) 50%, transparent 72%); }
 .ambient-c { inset: 320px auto auto 38vw; inline-size: 380px; block-size: 380px; background: radial-gradient(circle, rgb(118 181 178 / .11), transparent 68%); }
 
@@ -258,7 +258,7 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
 @media (max-width: 759px) {
   :root { --dock-space: 330px; }
   html { scroll-padding-block-end: calc(var(--dock-space) + 100px); }
-  .ambient-a { inset: -140px auto auto 230px; }
+  .ambient-a { inset: 0 auto auto 230px; background: radial-gradient(circle at 40% 33%, rgb(105 189 185 / .34), rgb(92 133 145 / .12) 50%, transparent 72%); }
   .ambient-b { inset: 560px auto auto -210px; }
   .ambient-c { inset: 250px auto auto 80px; }
   .app-shell { display: block; padding: 0; }

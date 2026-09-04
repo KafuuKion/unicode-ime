@@ -268,3 +268,10 @@ Conversion defaults match the native host. When no explicit display-language pre
 - When iOS relaunches the installed PWA after a long suspension, the startup surface must use the dark app canvas rather than a light manifest fallback.
 - Before the external stylesheet loads, an inline critical background must match the saved Light/Dark choice, with the system color scheme as the fallback.
 - The critical background changes presentation only; it must not delay startup, alter preferences, or add a runtime/network dependency.
+
+## App-theme-aware iPhone status bar
+
+- The iPhone status-bar background must follow the resolved in-app theme, including an explicit Light or Dark choice that differs from the device theme and System mode changes while the app is open.
+- Startup theme restoration must set the status-bar color before external CSS loads; runtime theme changes must update it in the same state transition as the document palette.
+- Under the non-translucent status-bar mode, the top of the page background must begin with the same canvas color and blend smoothly into the ambient gradient so no black, white, or mismatched-color seam appears at the status-bar boundary.
+- Preserve automatic light/dark status-bar icon contrast. Do not use `black-translucent` or place content under the status bar for this milestone.

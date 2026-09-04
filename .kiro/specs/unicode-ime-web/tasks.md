@@ -1,10 +1,10 @@
 # Unicode IME Web Implementation Tasks
 
-Status: Task 18 implemented; target-iPhone resume acceptance pending
+Status: Task 19 implemented; target-iPhone status-bar acceptance pending
 
 ## Current work focus
 
-As of 2026-09-03, ongoing project work is centered on the Web/PWA. Task 18 prevents the bright startup frame observed when a dark-mode iPhone returns to the installed app after a long suspension. The document now paints a theme-correct critical background before external CSS, and the manifest process-relaunch fallback matches the dark canvas. Manifest parsing, the production build, generated-artifact ordering/content checks, and patch validation pass; final long-suspension acceptance remains pending on the target iPhone.
+As of 2026-09-04, ongoing project work is centered on the Web/PWA. Task 19 makes the iPhone status-bar background follow the resolved App theme rather than only the device theme, and blends the page's upper ambient field in from the same canvas color to remove the visible boundary. Startup/runtime contract checks, strict type checking, all 12 Web tests, the production build, and patch validation pass. This machine has no configured browser-capture backend; final status-bar and seam acceptance remains on the target iPhone.
 
 Each task must leave the static app in a buildable state. All text processing remains client-side.
 
@@ -30,6 +30,8 @@ Each task must leave the static app in a buildable state. All text processing re
 - [x] **17. Compact iPhone follow-up alignment** — Clamp rubber-band viewport offsets so fixed bottom layers stay anchored; make Settings toggle and close through normal section navigation; keep theme labels above their bubble; optically raise the compact section bubble; remove catalog count badges; and lower Transformation Options by four pixels without changing its total footprint. Strict type checking, all 12 Web tests, the production build, targeted interaction-contract checks, and patch validation pass. Final visual acceptance remains on the target iPhone.
 
 - [x] **18. Dark-mode resume startup frame** — Paint a saved-theme-aware critical `html`/`body` background before the external stylesheet and use `#141b1b` as the manifest process-relaunch fallback. Manifest parsing, the production build, generated-artifact ordering/content checks, and patch validation pass. Final long-suspension resume acceptance remains on the target iPhone.
+
+- [x] **19. App-theme-aware iPhone status bar** — Replace system-only theme-color media entries with one startup- and runtime-synchronized status-bar color based on the resolved App theme, and fade the upper ambient background in from the same Light/Dark canvas color so the iOS-owned status-bar region meets the page without a visible seam. Preserve normal adaptive status-bar icon contrast rather than enabling translucent full-screen drawing. Startup/runtime contract checks, strict type checking, all 12 Web tests, the production build, and patch validation pass. Target-iPhone visual acceptance remains pending.
 
 ## Acceptance checklist
 
