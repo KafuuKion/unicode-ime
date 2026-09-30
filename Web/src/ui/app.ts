@@ -68,6 +68,9 @@ export class UnicodeImeApp{
   private readonly editorLabel=element('span','editor-label');
   private readonly readClipboardButton=iconButton('','clipboard',()=>void this.readClipboard());
   private readonly languageLabel=element('strong');
+  private readonly blurLabel=element('strong');
+  private readonly blurSlider=element('input','blur-slider') as HTMLInputElement;
+  private readonly blurInput=element('input') as HTMLInputElement;
   private readonly limitLabel=element('strong');
   private readonly preferencesHelp=element('p','settings-footnote');
   private readonly languageSelect=element('select');
@@ -100,7 +103,7 @@ export class UnicodeImeApp{
   private resultDockPresented=false;
   private fixedLayoutFrame=0;
 
-  constructor(private readonly root:HTMLElement){this.build();this.applyTheme(this.model.preferences.theme,false);this.refreshLocale();}
+  constructor(private readonly root:HTMLElement){this.build();this.applyTheme(this.model.preferences.theme,false);this.applyBlur(this.model.preferences.blurRadiusPx);this.refreshLocale();}
   private get locale():LocaleId{return this.model.preferences.locale;}
   private get text(){return messages(this.locale);}
 
@@ -178,9 +181,32 @@ export class UnicodeImeApp{
     const manualCopy=element('span');manualCopy.append(this.manualUpdateTitle,this.manualUpdateDetail);this.manualUpdateButton.append(manualCopy,icon('refresh'));
     for(const id of LOCALE_IDS)this.languageSelect.append(option(id,localeName(id)));this.languageSelect.value=this.locale;this.languageSelect.addEventListener('change',()=>{this.model.preferences.locale=this.languageSelect.value as LocaleId;this.save();this.refreshLocale();});
     const languageCopy=element('span');languageCopy.append(this.languageLabel,element('small','setting-description'));const languageRow=field(languageCopy,this.languageSelect);languageRow.className='setting-row';
+    this.blurSlider.type='range';this.blurSlider.min='0';this.blurSlider.max='42';this.blurSlider.step='1';this.blurSlider.value=String(this.model.preferences.blurRadiusPx);
+    this.blurInput.type='number';this.blurInput.min='0';this.blurInput.max='42';this.blurInput.step='1';this.blurInput.value=String(this.model.preferences.blurRadiusPx);
+    const syncBlur=(value:number,updateInput=true,updateSlider=true):void=>{
+      const clamped=Math.min(42,Math.max(0,Math.round(value)));
+      this.model.preferences.blurRadiusPx=clamped;
+      if(updateSlider)this.blurSlider.value=String(clamped);
+      if(updateInput)this.blurInput.value=String(clamped);
+      this.applyBlur(clamped);
+      this.save();
+    };
+    this.blurSlider.addEventListener('input',()=>syncBlur(Number(this.blurSlider.value),true,false));
+    this.blurInput.addEventListener('input',()=>{
+      const val=Number(this.blurInput.value);
+      if(Number.isFinite(val)&&val>=0&&val<=42)syncBlur(val,false,true);
+    });
+    this.blurInput.addEventListener('change',()=>{
+      const val=Number(this.blurInput.value);
+      syncBlur(Number.isFinite(val)?val:14,true,true);
+    });
+    const blurCopy=element('span');blurCopy.append(this.blurLabel,element('small','setting-description'));
+    const blurNumberControl=element('span','number-control');blurNumberControl.append(this.blurInput,element('span','','px'));
+    const blurControls=element('div','blur-control-group');blurControls.append(this.blurSlider,blurNumberControl);
+    const blurRow=element('div','setting-row');blurRow.append(blurCopy,blurControls);
     this.limitInput.type='number';this.limitInput.min='1';this.limitInput.max='100';this.limitInput.value=String(this.model.preferences.fileLimitMiB);this.limitInput.addEventListener('change',()=>{this.model.preferences.fileLimitMiB=Math.min(100,Math.max(1,Number(this.limitInput.value)||1));this.limitInput.value=String(this.model.preferences.fileLimitMiB);this.save();});
     const limitCopy=element('span');limitCopy.append(this.limitLabel,element('small','setting-description'));const numberControl=element('span','number-control');numberControl.append(this.limitInput,element('span','','MiB'));const limitRow=field(limitCopy,numberControl);limitRow.className='setting-row';
-    scroll.append(themeGroup,autoRow,this.manualUpdateButton,languageRow,limitRow,this.preferencesHelp);this.settingsPanel.append(heading,scroll);
+    scroll.append(themeGroup,autoRow,this.manualUpdateButton,languageRow,blurRow,limitRow,this.preferencesHelp);this.settingsPanel.append(heading,scroll);
   }
 
   private buildUpdateNotice():void{
@@ -196,7 +222,7 @@ export class UnicodeImeApp{
     this.settingsEyebrow.textContent=ui.preferences;this.settingsTitle.textContent=ui.settings;this.themeLabel.textContent=ui.theme;
     const themeLabels:Record<ThemePreference,string>={system:ui.themeSystem,light:ui.themeLight,dark:ui.themeDark};for(const [value,entry] of this.themeButtons)entry.label.textContent=themeLabels[value];
     this.autoUpdateTitle.textContent=ui.autoUpdate;this.autoUpdateDetail.textContent=ui.autoUpdateDetail;this.manualUpdateTitle.textContent=ui.manualUpdate;this.manualUpdateDetail.textContent=ui.manualUpdateDetail;
-    this.languageLabel.textContent=ui.language;this.limitLabel.textContent=ui.maximumFileSize;this.preferencesHelp.textContent=ui.preferencesHelp;this.languageSelect.value=this.locale;
+    this.languageLabel.textContent=ui.language;this.blurLabel.textContent=ui.blurAmount;this.blurSlider.setAttribute('aria-label',ui.blurAmount);this.blurInput.setAttribute('aria-label',ui.blurAmount);this.limitLabel.textContent=ui.maximumFileSize;this.preferencesHelp.textContent=ui.preferencesHelp;this.languageSelect.value=this.locale;
     this.updateHeading.textContent=ui.updateReady;this.updateDetail.textContent=ui.updateReadyDetail;this.updateNowButton.textContent=ui.updateNow;this.updateLaterButton.textContent=ui.later;
     this.render();
   }
@@ -252,6 +278,7 @@ export class UnicodeImeApp{
     setTimeout(()=>{if(!this.settingsPanel.classList.contains('visible'))this.settingsPanel.hidden=true;},reducedMotion()?0:280);
   }
   private applyTheme(theme:ThemePreference,animate:boolean):void{const resolved:ResolvedTheme=theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):theme;if(animate&&!reducedMotion()){document.documentElement.classList.add('theme-transitioning');setTimeout(()=>setResolvedTheme(resolved),160);setTimeout(()=>document.documentElement.classList.remove('theme-transitioning'),320);}else setResolvedTheme(resolved);for(const [value,entry] of this.themeButtons){const selected=value===theme;entry.button.classList.toggle('selected',selected);entry.button.setAttribute('aria-pressed',String(selected));}requestAnimationFrame(()=>this.positionThemeBubble(animate));}
+  private applyBlur(radius:number):void{document.documentElement.style.setProperty('--blur-radius',`${radius}px`);}
   private positionThemeBubble(animate=true):void{const selected=this.themeButtons.get(this.model.preferences.theme)?.button;const bubble=this.settingsPanel.querySelector<HTMLElement>('.theme-selection-bubble');if(!selected||!bubble)return;if(!animate)bubble.classList.add('no-motion');bubble.style.inlineSize=`${selected.offsetWidth}px`;bubble.style.blockSize=`${selected.offsetHeight}px`;bubble.style.transform=`translate3d(${selected.offsetLeft}px,${selected.offsetTop}px,0)`;if(!animate){void bubble.offsetWidth;bubble.classList.remove('no-motion');}}
   private positionNavigation(animate=true):void{for(const container of [this.sideNav,this.mobileGroup]){const selected=container.querySelector<HTMLElement>('.selected');const bubble=container.querySelector<HTMLElement>('.nav-selection-bubble');if(!selected||!bubble)continue;const containerRect=container.getBoundingClientRect();const selectedRect=selected.getBoundingClientRect();const verticalOffset=container===this.mobileGroup?-2:0;if(!animate)bubble.classList.add('no-motion');bubble.style.inlineSize=`${selectedRect.width}px`;bubble.style.blockSize=`${selectedRect.height}px`;bubble.style.transform=`translate3d(${selectedRect.left-containerRect.left}px,${selectedRect.top-containerRect.top+verticalOffset}px,0)`;if(!animate){void bubble.offsetWidth;bubble.classList.remove('no-motion');}}}
   private updateKeyboardState(viewportBottom:number):boolean{

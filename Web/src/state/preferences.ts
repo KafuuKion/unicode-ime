@@ -24,6 +24,7 @@ export interface Preferences {
   selectedOverlay: string;
   dakutenCategories: DakutenCategory[];
   fileLimitMiB: number;
+  blurRadiusPx: number;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -31,6 +32,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   interleaveCharacter:'space', interleaveCustom:'', interleavePosition:'betweenAll',
   zalgoCount:3, zalgoPlacement:'both', zalgoSkipWhitespace:false, selectedOverlay:'overline',
   dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'], fileLimitMiB:1,
+  blurRadiusPx:14,
 };
 
 const STORAGE_KEY='unicode-ime.preferences.v1';
@@ -45,6 +47,7 @@ export function loadPreferences():Preferences{
       locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
       theme:isThemePreference(stored.theme)?stored.theme:DEFAULT_PREFERENCES.theme,
       autoUpdate:typeof stored.autoUpdate==='boolean'?stored.autoUpdate:DEFAULT_PREFERENCES.autoUpdate,
+      blurRadiusPx:typeof stored.blurRadiusPx==='number'&&Number.isFinite(stored.blurRadiusPx)?Math.min(42,Math.max(0,Math.round(stored.blurRadiusPx))):DEFAULT_PREFERENCES.blurRadiusPx,
     };
   }catch{return{...DEFAULT_PREFERENCES,locale:browserLocale};}
 }
