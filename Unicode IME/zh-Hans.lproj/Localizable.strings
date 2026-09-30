@@ -28,6 +28,13 @@
 "Settings" = "设置";
 "Done" = "完成";
 "Read Clipboard" = "读取剪贴板";
+"Theme" = "外观主题";
+"System" = "系统";
+"Light" = "浅色";
+"Dark" = "深色";
+"Language" = "语言";
+"System Default" = "系统默认";
+
 
 "The file URL could not be read." = "无法读取文件的 URL。";
 "The dropped text could not be read." = "无法读取拖放的文本。";
@@ -153,6 +160,8 @@
 "No input" = "无输入";
 "%lld invisible tag scalar; unsupported text remains visible" = "%lld 个不可见标签标量；不支持的文本仍会显示";
 "%lld invisible tag scalars; unsupported text remains visible" = "%lld 个不可见标签标量；不支持的文本仍会显示";
+"%lld invisible tag scalar" = "%lld 个不可见标签标量";
+"%lld invisible tag scalars" = "%lld 个不可见标签标量";
 "%@ style" = "%@样式";
 "Selected. %@" = "已选择。%@";
 "Favorite" = "已收藏";
@@ -236,6 +245,8 @@
 
 "Postfix" = "后置";
 "Prefix" = "前置";
+"Below" = "下方";
+"Above" = "上方";
 "Both" = "两侧";
 "Overline" = "上划线";
 "Double Overline" = "双上划线";

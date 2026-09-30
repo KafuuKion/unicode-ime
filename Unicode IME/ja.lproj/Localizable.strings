@@ -28,6 +28,13 @@
 "Settings" = "設定";
 "Done" = "完了";
 "Read Clipboard" = "クリップボードを読み込む";
+"Theme" = "テーマ";
+"System" = "システム";
+"Light" = "ライト";
+"Dark" = "ダーク";
+"Language" = "言語";
+"System Default" = "システムデフォルト";
+
 
 "The file URL could not be read." = "ファイルのURLを読み取れませんでした。";
 "The dropped text could not be read." = "ドロップされたテキストを読み取れませんでした。";
@@ -153,6 +160,8 @@
 "No input" = "入力なし";
 "%lld invisible tag scalar; unsupported text remains visible" = "%lld個の非表示タグスカラー。未対応のテキストは表示されたままです";
 "%lld invisible tag scalars; unsupported text remains visible" = "%lld個の非表示タグスカラー。未対応のテキストは表示されたままです";
+"%lld invisible tag scalar" = "不可視タグスカラー %lld 個";
+"%lld invisible tag scalars" = "不可視タグスカラー %lld 個";
 "%@ style" = "%@スタイル";
 "Selected. %@" = "選択済み。%@";
 "Favorite" = "お気に入り";
@@ -236,6 +245,8 @@
 
 "Postfix" = "後置";
 "Prefix" = "前置";
+"Below" = "下";
+"Above" = "上";
 "Both" = "両方";
 "Overline" = "上線";
 "Double Overline" = "二重上線";

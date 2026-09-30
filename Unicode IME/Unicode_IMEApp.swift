@@ -16,5 +16,10 @@ struct Unicode_IMEApp: App {
         .commands {
             HostCommands()
         }
+        #if os(macOS)
+        Settings {
+            HostSettingsView()
+        }
+        #endif
     }
 }

@@ -8,8 +8,8 @@ public enum ZalgoPlacement: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .postfix: "Postfix"
-        case .prefix: "Prefix"
+        case .postfix: "Below"
+        case .prefix: "Above"
         case .both: "Both"
         }
     }

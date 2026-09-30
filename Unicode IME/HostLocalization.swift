@@ -1,13 +1,40 @@
 import Foundation
 import UnicodeCore
 
+enum SharedHostSettings {
+    static let store = UserDefaults(
+        suiteName: "group.com.kafuukion.Unicode-IME"
+    ) ?? .standard
+}
+
 enum HostLocalization {
+    static var currentLanguage: String {
+        SharedHostSettings.store.string(forKey: "host.appLanguage") ?? "system"
+    }
+
+    private static var languageBundle: Bundle {
+        let lang = currentLanguage
+        if lang != "system",
+           let path = Bundle.main.path(forResource: lang, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        return .main
+    }
+
     static func string(_ key: String) -> String {
-        NSLocalizedString(key, bundle: .main, value: key, comment: "")
+        NSLocalizedString(key, bundle: languageBundle, value: key, comment: "")
     }
 
     static func format(_ key: String, _ arguments: CVarArg...) -> String {
-        String(format: string(key), locale: .current, arguments: arguments)
+        let currentLocale: Locale
+        let lang = currentLanguage
+        if lang != "system" {
+            currentLocale = Locale(identifier: lang)
+        } else {
+            currentLocale = .current
+        }
+        return String(format: string(key), locale: currentLocale, arguments: arguments)
     }
 
     static func errorDescription(_ error: Error) -> String {
@@ -21,6 +48,13 @@ enum HostLocalization {
         let key = scalarCount == 1
             ? "%lld invisible tag scalar; unsupported text remains visible"
             : "%lld invisible tag scalars; unsupported text remains visible"
+        return format(key, scalarCount)
+    }
+
+    static func invisibleTagPreviewDescription(scalarCount: Int) -> String {
+        let key = scalarCount == 1
+            ? "%lld invisible tag scalar"
+            : "%lld invisible tag scalars"
         return format(key, scalarCount)
     }
 }

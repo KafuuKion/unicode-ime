@@ -8,12 +8,6 @@ import UIKit
 import AppKit
 #endif
 
-private enum SharedHostSettings {
-    static let store = UserDefaults(
-        suiteName: "group.com.kafuukion.Unicode-IME"
-    ) ?? .standard
-}
-
 struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -34,6 +28,20 @@ struct ContentView: View {
     @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
     @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
     @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
+    @AppStorage("host.appTheme", store: SharedHostSettings.store) private var appTheme = "system"
+    @AppStorage("host.appLanguage", store: SharedHostSettings.store) private var appLanguage = "system"
+
+    private var preferredColorScheme: ColorScheme? {
+        switch appTheme {
+        case "light": .light
+        case "dark": .dark
+        default: nil
+        }
+    }
+
+    private var activeLocale: Locale? {
+        appLanguage == "system" ? nil : Locale(identifier: appLanguage)
+    }
 
     private var sidebarSelection: Binding<FeatureSection?> {
         Binding(
@@ -68,6 +76,8 @@ struct ContentView: View {
                 regularNavigation
             }
         }
+        .preferredColorScheme(preferredColorScheme)
+        .environment(\.locale, activeLocale ?? .current)
         .tint(HostVisuals.brandAccent)
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -609,17 +619,51 @@ private struct InputEditor: View {
     }
 }
 
-private struct HostSettingsView: View {
+struct HostSettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("host.appTheme", store: SharedHostSettings.store)
+    private var appTheme = "system"
+    @AppStorage("host.appLanguage", store: SharedHostSettings.store)
+    private var appLanguage = "system"
     @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
     @AppStorage("host.readClipboardOnReturn") private var readsClipboardOnReturn = true
     @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
     @AppStorage("keyboard.doubleSpacePeriod", store: SharedHostSettings.store)
     private var keyboardDoubleSpacePeriod = false
 
+    private var preferredColorScheme: ColorScheme? {
+        switch appTheme {
+        case "light": .light
+        case "dark": .dark
+        default: nil
+        }
+    }
+
+    private var activeLocale: Locale? {
+        appLanguage == "system" ? nil : Locale(identifier: appLanguage)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                Section("Theme") {
+                    Picker("Theme", selection: $appTheme) {
+                        Text(HostLocalization.string("System")).tag("system")
+                        Text(HostLocalization.string("Light")).tag("light")
+                        Text(HostLocalization.string("Dark")).tag("dark")
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section("Language") {
+                    Picker("Language", selection: $appLanguage) {
+                        Text(HostLocalization.string("System Default")).tag("system")
+                        Text("English").tag("en")
+                        Text("日本語").tag("ja")
+                        Text("简体中文").tag("zh-Hans")
+                    }
+                }
+
                 Section("Clipboard") {
                     Toggle("Read Clipboard on Launch", isOn: $readsClipboardOnLaunch)
                     Text("Reads clipboard text once when the process first becomes active.")
@@ -687,6 +731,8 @@ private struct HostSettingsView: View {
                 }
             }
         }
+        .preferredColorScheme(preferredColorScheme)
+        .environment(\.locale, activeLocale ?? .current)
         .tint(HostVisuals.brandAccent)
         .frame(minWidth: 340, minHeight: 300)
     }
@@ -1918,9 +1964,11 @@ private struct TextStylesPanel: View {
         case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
         }
 
-        return selectedStyle.isInvisibleOutput
-            ? HostLocalization.format("Result — %@ — Invisible Tag", target)
-            : HostLocalization.format("Result — %@", target)
+        return HostLocalization.format(
+            "Result — %@ — %@",
+            target,
+            selectedStyle.hostLocalizedTitle
+        )
     }
 
     var body: some View {
@@ -2142,7 +2190,14 @@ private struct TextStylesPanel: View {
         if preview.isEmpty {
             return HostLocalization.string("No input")
         }
-        return style.isInvisibleOutput ? tagDescription(for: preview) : preview
+        return style.isInvisibleOutput ? previewTagDescription(for: preview) : preview
+    }
+
+    private func previewTagDescription(for output: String) -> String {
+        let count = output.unicodeScalars.count {
+            (0xE0020...0xE007E).contains($0.value)
+        }
+        return HostLocalization.invisibleTagPreviewDescription(scalarCount: count)
     }
 
     private func resultDescription(_ output: String, style: TextStyle) -> String {
