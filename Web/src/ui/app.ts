@@ -203,7 +203,8 @@ export class UnicodeImeApp{
     });
     const blurCopy=element('span');blurCopy.append(this.blurLabel,element('small','setting-description'));
     const blurNumberControl=element('span','number-control');blurNumberControl.append(this.blurInput,element('span','','px'));
-    const blurControls=element('div','blur-control-group');blurControls.append(this.blurSlider,blurNumberControl);
+    const blurTrack=element('div','blur-track');blurTrack.append(this.blurSlider);
+    const blurControls=element('div','blur-control-group');blurControls.append(blurTrack,blurNumberControl);
     const blurRow=element('div','setting-row');blurRow.append(blurCopy,blurControls);
     this.limitInput.type='number';this.limitInput.min='1';this.limitInput.max='100';this.limitInput.value=String(this.model.preferences.fileLimitMiB);this.limitInput.addEventListener('change',()=>{this.model.preferences.fileLimitMiB=Math.min(100,Math.max(1,Number(this.limitInput.value)||1));this.limitInput.value=String(this.model.preferences.fileLimitMiB);this.save();});
     const limitCopy=element('span');limitCopy.append(this.limitLabel,element('small','setting-description'));const numberControl=element('span','number-control');numberControl.append(this.limitInput,element('span','','MiB'));const limitRow=field(limitCopy,numberControl);limitRow.className='setting-row';
