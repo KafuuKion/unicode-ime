@@ -65,7 +65,7 @@ export class UnicodeImeApp{
   private readonly undoButton=iconButton('','undo',()=>this.history('undo'));
   private readonly redoButton=iconButton('','redo',()=>this.history('redo'));
   private readonly scrollBottomButton=iconButton('','bottom',()=>this.scrollToBottom());
-  private readonly editorLabel=element('label','editor-label');
+  private readonly editorLabel=element('span','editor-label');
   private readonly readClipboardButton=iconButton('','clipboard',()=>void this.readClipboard());
   private readonly languageLabel=element('strong');
   private readonly limitLabel=element('strong');
@@ -122,12 +122,13 @@ export class UnicodeImeApp{
 
     const main=element('main','main');
     const heading=element('header','page-header');const headerCopy=element('div');headerCopy.append(element('p','eyebrow','Unicode IME'),this.title);const headerActions=element('div','header-actions');headerActions.append(this.undoButton,this.redoButton,this.scrollBottomButton);heading.append(headerCopy,headerActions);
-    this.editorLabel.htmlFor='unicode-input';this.textarea.id='unicode-input';this.textarea.rows=8;this.textarea.spellcheck=false;this.textarea.value=this.model.draft;
+    this.editorLabel.id='editor-label';this.textarea.id='unicode-input';this.textarea.setAttribute('aria-labelledby','editor-label');this.textarea.rows=8;this.textarea.spellcheck=false;this.textarea.value=this.model.draft;
     this.textarea.addEventListener('select',()=>{this.model.setSelection(this.textarea.selectionStart,this.textarea.selectionEnd);this.render();});
     this.textarea.addEventListener('input',()=>{this.model.replaceDraft(this.textarea.value,'Edit Text');this.render();});
     this.textarea.addEventListener('beforeinput',event=>{if(event.inputType==='historyUndo'||event.inputType==='historyRedo'){event.preventDefault();this.history(event.inputType==='historyUndo'?'undo':'redo');}});
     this.textarea.addEventListener('paste',()=>setTimeout(()=>this.message(this.text.ui.textPasted),0));
     const editorActions=element('div','editor-actions');editorActions.append(this.readClipboardButton,this.dropHint);this.editorCard.append(this.editorLabel,this.textarea,editorActions);
+    this.editorCard.addEventListener('pointerdown',event=>{if(event.target!==this.textarea&&!(event.target instanceof Element&&event.target.closest('button, a, input, select, [role="button"]'))){if(document.activeElement===this.textarea){event.preventDefault();this.textarea.blur();}}});
     this.editorCard.addEventListener('dragenter',event=>this.dragEnter(event));this.editorCard.addEventListener('dragover',event=>this.dragOver(event));this.editorCard.addEventListener('dragleave',event=>this.dragLeave(event));this.editorCard.addEventListener('drop',event=>this.drop(event));
     main.append(heading,this.editorCard,this.panel);
 
