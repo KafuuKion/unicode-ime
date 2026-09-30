@@ -133,6 +133,7 @@ export class UnicodeImeApp{
 
     this.resultDock.setAttribute('aria-labelledby','result-title');this.resultDock.append(this.resultBox);
     this.resultDock.addEventListener('pointerdown',event=>{if(isTextInputTarget(document.activeElement)&&event.target instanceof Element&&event.target.closest('button, [role="button"]')){event.preventDefault();}});
+    this.resultDock.addEventListener('animationend',event=>{if(event.animationName==='result-in')this.resultDock.classList.remove('presenting');});
     const mobileSettingsLabel=element('span');const mobileSettings=button('',()=>this.setSettings(!this.settingsPanel.classList.contains('visible')),'mobile-settings glass-panel');mobileSettings.append(icon('settings'),mobileSettingsLabel);
     this.mobileShelf.append(this.mobileGroup,mobileSettings);
     this.scrim.addEventListener('click',()=>this.setSettings(false));this.resultScrim.addEventListener('click',()=>this.closeDialog());this.buildSettings();this.buildUpdateNotice();
@@ -238,6 +239,7 @@ export class UnicodeImeApp{
     if(!isMobile){this.root.classList.remove('keyboard-open');return false;}
     const isFocused=isTextInputTarget(document.activeElement);
     const active=isFocused||viewportBottom>40;
+    if(active&&this.resultDock.classList.contains('presenting')){this.resultDock.classList.remove('presenting');}
     this.root.classList.toggle('keyboard-open',active);
     return active;
   }

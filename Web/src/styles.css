@@ -273,10 +273,30 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .catalog { --catalog-inline-padding: 15px; padding: 15px 0; }
   .editor { min-block-size: 170px; }
   .controls select, .controls input[type="text"], .controls input[type="range"] { min-inline-size: 0; max-inline-size: 58%; }
-  .result-dock { --dock-limit: min(var(--dock-space), calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 42px)); inset: auto 10px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom) + 12px); padding: 12px; border-radius: 28px; }
+  .result-dock {
+    --dock-limit: min(var(--dock-space), calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 42px));
+    inset: auto 10px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom) + 12px);
+    padding: 12px;
+    border-radius: 28px;
+    transition: transform 320ms cubic-bezier(.2,.82,.2,1), max-block-size 320ms cubic-bezier(.2,.82,.2,1), padding 320ms cubic-bezier(.2,.82,.2,1);
+    will-change: transform;
+  }
   .result-heading .eyebrow { display: none; }
   .result-actions { gap: 7px; }
-  .mobile-shelf { position: fixed; z-index: 50; inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom)); display: grid; block-size: 72px; min-block-size: 72px; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 8px; padding: 0; }
+  .mobile-shelf {
+    position: fixed;
+    z-index: 50;
+    inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
+    display: grid;
+    block-size: 72px;
+    min-block-size: 72px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    transition: transform 320ms cubic-bezier(.2,.82,.2,1), opacity 240ms cubic-bezier(.2,.82,.2,1);
+    will-change: transform, opacity;
+  }
   .mobile-section-group { position: relative; display: grid; min-inline-size: 0; block-size: 72px; grid-column: 1 / span 3; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; border-radius: 999px; isolation: isolate; }
   .mobile-section-group .nav-selection-bubble { border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-edge)); border-radius: 999px; background: radial-gradient(circle at 50% 16%, color-mix(in srgb, var(--accent) 42%, transparent), color-mix(in srgb, var(--accent-deep) 13%, transparent) 76%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42), inset 0 -1px 0 rgb(0 0 0 / .12), 0 8px 20px rgb(20 143 139 / .18); }
   .mobile-item { position: relative; z-index: 1; display: grid; min-inline-size: 0; min-block-size: 60px; grid-template-rows: 22px auto; align-content: center; place-items: center; gap: 3px; padding: 7px 2px; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; cursor: pointer; color: var(--muted); font-size: .67rem; transition: color 180ms ease; }
@@ -286,10 +306,16 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .mobile-settings svg { inline-size: 21px; }
   .settings-panel { inset: auto 10px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom) + 12px); inline-size: auto; max-block-size: calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 42px); border-radius: 30px; transform-origin: bottom center; }
   .settings-scroll { max-block-size: calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 134px); }
-  .app-shell.keyboard-open .mobile-shelf { display: none !important; }
+  .app-shell.keyboard-open .mobile-shelf {
+    z-index: 6;
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px) scale(.97);
+  }
   .app-shell.keyboard-open .result-dock {
     --dock-limit: min(220px, max(130px, calc(var(--visible-viewport-height) - 150px)));
-    inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
+    transform: translateY(calc(var(--mobile-shelf-height) + 12px));
     padding: 10px 12px;
   }
   .app-shell.keyboard-open .result-output {
@@ -301,7 +327,7 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .app-shell.keyboard-open .result-actions { gap: 6px; }
   .app-shell.keyboard-open .result-actions .glass-button { min-block-size: 38px; }
   .app-shell.keyboard-open .settings-panel {
-    inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
+    transform: translateY(calc(var(--mobile-shelf-height) + 12px));
     max-block-size: calc(var(--visible-viewport-height) - 20px);
   }
   .app-shell.keyboard-open .editor { min-block-size: 110px; }
