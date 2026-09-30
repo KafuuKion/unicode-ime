@@ -138,9 +138,9 @@ h2 { font-size: 1.12rem; }
 
 .editor-card, .catalog { margin-block: 14px; padding: 18px; border-radius: 28px; }
 .catalog { --catalog-inline-padding: 18px; padding-inline: 0; overflow: visible; }
-.editor-label { display: inline-block; margin-block-end: 11px; font-weight: 780; }
-.editor { display: block; inline-size: 100%; min-block-size: 158px; resize: vertical; padding: 16px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--glass-edge-low)); border-radius: 20px; background: var(--field); box-shadow: inset 0 2px 10px rgb(0 0 0 / .11), inset 0 1px 0 rgb(255 255 255 / .19); color: var(--text); font: 1rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overscroll-behavior: contain; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.editor-actions { margin-block-start: 12px; }
+.editor-label { display: inline-block; margin-block-end: 10px; font-weight: 780; }
+.editor { display: block; inline-size: 100%; min-block-size: 104px; resize: vertical; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--glass-edge-low)); border-radius: 20px; background: var(--field); box-shadow: inset 0 2px 10px rgb(0 0 0 / .11), inset 0 1px 0 rgb(255 255 255 / .19); color: var(--text); font: 1rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overscroll-behavior: contain; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.editor-actions { margin-block-start: 10px; }
 .drop-hint { margin-inline-start: auto; align-self: center; color: var(--muted); font-size: .78rem; font-weight: 680; transition: color 160ms ease; }
 .editor-card { transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease; }
 .editor-card.drag-active { border-color: color-mix(in srgb, var(--accent) 64%, var(--glass-edge)); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--glass-top)), color-mix(in srgb, var(--accent-deep) 7%, var(--glass-low))); box-shadow: 0 20px 64px color-mix(in srgb, var(--accent) 18%, transparent), var(--glass-inset); }
@@ -192,7 +192,7 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
 .result-dock.presenting { animation: result-in 420ms cubic-bezier(.18,.86,.24,1) both; }
 @keyframes result-in { from { opacity: 0; transform: translateY(24px) scale(.955); } 62% { opacity: 1; transform: translateY(-2px) scale(1.006); } to { opacity: 1; transform: none; } }
 .result-card { min-block-size: 0; max-block-size: calc(var(--dock-limit) - 28px); overflow-y: auto; overscroll-behavior: contain; }
-.result-output, .dialog-output { display: block; min-block-size: 54px; max-block-size: 8rem; margin: 10px 0; padding: 12px 14px; overflow: auto; border: 1px solid color-mix(in srgb, var(--glass-edge) 62%, transparent); border-radius: 17px; background: color-mix(in srgb, var(--field) 52%, transparent); box-shadow: inset 0 1px 8px rgb(0 0 0 / .11), inset 0 1px 0 rgb(255 255 255 / .14); color: var(--text); font: .93rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+.result-output, .dialog-output { display: block; min-block-size: 54px; max-block-size: 8rem; margin: 10px 0; padding: 14px 16px; overflow: auto; border: 1px solid color-mix(in srgb, var(--glass-edge) 62%, transparent); border-radius: 17px; background: color-mix(in srgb, var(--field) 52%, transparent); box-shadow: inset 0 1px 8px rgb(0 0 0 / .11), inset 0 1px 0 rgb(255 255 255 / .14); color: var(--text); font: .93rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
 .result-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .result-actions .glass-button { inline-size: 100%; min-inline-size: 0; padding-inline: 6px; }
 .result-actions .glass-button span { display: none; }
@@ -271,7 +271,6 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .editor-card, .catalog { border-radius: 25px; }
   .editor-card { padding: 15px; }
   .catalog { --catalog-inline-padding: 15px; padding: 15px 0; }
-  .editor { min-block-size: 170px; }
   .controls select, .controls input[type="text"], .controls input[type="range"] { min-inline-size: 0; max-inline-size: 58%; }
   .result-dock {
     --dock-limit: min(var(--dock-space), calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 42px));
