@@ -48,5 +48,5 @@ test('dakuten categories and halfwidth Katakana preserve grapheme behavior',()=>
   const converted=toHalfwidthKatakana('ガ ガ ｶﾞ パ ヴ。「テスト」・ABC ヵ');
   assert.ok(!converted.includes('ﾞ')&&!converted.includes('ﾟ'));
   assert.equal(toHalfwidthKatakana(converted),converted);
-  assert.equal(toHalfwidthKatakana('ABC é 漢字 ひらがな ヵヶヮヰヱヿㇰ 😀'),'ABC é 漢字 ひらがな ヵヶヮヰヱヿㇰ 😀');
+  assert.equal(toHalfwidthKatakana('ABC é 漢字 ひらがな ヵヶヮヰヱヿㇰ 😀'),'ABC é 漢字 ﾋﾗｶ゙ﾅ ヵヶヮヰヱヿㇰ 😀');
 });

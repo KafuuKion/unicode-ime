@@ -58,9 +58,18 @@ struct HalfwidthKatakanaConverterTests {
     @Test("Unrelated text and unsupported Kana are preserved without normalization")
     func preservesUnsupportedText() {
         let input = "ABC e\u{301} 漢字 ひらがな ヵヶヮヰヱヿㇰ 😀"
+        let expected = "ABC e\u{301} 漢字 ﾋﾗｶ\u{3099}ﾅ ヵヶヮヰヱヿㇰ 😀"
 
-        #expect(HalfwidthKatakanaConverter.convert(input) == input)
+        #expect(HalfwidthKatakanaConverter.convert(input) == expected)
         #expect(HalfwidthKatakanaConverter.convert("").isEmpty)
+    }
+
+    @Test("Hiragana converts to halfwidth Katakana with combining voicing marks")
+    func hiraganaConversion() {
+        let input = "あいうえお がぎぐげご ぱぴぷぺぽ ゔ ぁぃぅぇぉっゃゅょ"
+        let expected = "ｱｲｳｴｵ ｶ\u{3099}ｷ\u{3099}ｸ\u{3099}ｹ\u{3099}ｺ\u{3099} ﾊ\u{309A}ﾋ\u{309A}ﾌ\u{309A}ﾍ\u{309A}ﾎ\u{309A} ｳ\u{3099} ｧｨｩｪｫｯｬｭｮ"
+
+        #expect(HalfwidthKatakanaConverter.convert(input) == expected)
     }
 
     @Test("Conversion is idempotent")

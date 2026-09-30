@@ -24,7 +24,8 @@ internal enum HalfwidthKatakanaConverter {
         return result
     }
 
-    private static let mappings: [Unicode.Scalar: String] = [
+    private static let mappings: [Unicode.Scalar: String] = {
+        var map: [Unicode.Scalar: String] = [
         // Fullwidth punctuation and marks.
         "\u{3002}": "\u{FF61}",
         "\u{300C}": "\u{FF62}",
@@ -159,4 +160,14 @@ internal enum HalfwidthKatakanaConverter {
         "\u{FF9E}": "\u{3099}",
         "\u{FF9F}": "\u{309A}",
     ]
+
+    for codepoint in 0x3041...0x3096 {
+        guard let hiragana = Unicode.Scalar(codepoint),
+              let katakana = Unicode.Scalar(codepoint + 0x60) else { continue }
+        map[hiragana] = map[katakana] ?? String(katakana)
+    }
+
+    return map
+}()
 }
+
