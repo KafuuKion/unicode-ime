@@ -293,7 +293,7 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
     align-items: stretch;
     gap: 8px;
     padding: 0;
-    transition: transform 320ms cubic-bezier(.2,.82,.2,1), opacity 240ms cubic-bezier(.2,.82,.2,1);
+    transition: transform 320ms cubic-bezier(.2,.82,.2,1);
   }
   .mobile-section-group { position: relative; display: grid; min-inline-size: 0; block-size: 72px; grid-column: 1 / span 3; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; border-radius: 999px; isolation: isolate; }
   .mobile-section-group .nav-selection-bubble { border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-edge)); border-radius: 999px; background: radial-gradient(circle at 50% 16%, color-mix(in srgb, var(--accent) 42%, transparent), color-mix(in srgb, var(--accent-deep) 13%, transparent) 76%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .42), inset 0 -1px 0 rgb(0 0 0 / .12), 0 8px 20px rgb(20 143 139 / .18); }
@@ -307,9 +307,8 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .app-shell.keyboard-open .mobile-shelf {
     z-index: 6;
     inset: auto 10px max(10px, env(safe-area-inset-bottom));
-    opacity: 0;
     pointer-events: none;
-    transform: translateY(14px) scale(.97);
+    transform: translateY(calc(var(--mobile-shelf-height) + 20px));
   }
   .app-shell.keyboard-open .result-dock {
     --dock-limit: min(220px, max(130px, calc(var(--visible-viewport-height) - 150px)));

@@ -123,6 +123,25 @@ export class UnicodeImeApp{
     const main=element('main','main');
     const heading=element('header','page-header');const headerCopy=element('div');headerCopy.append(element('p','eyebrow','Unicode IME'),this.title);const headerActions=element('div','header-actions');headerActions.append(this.undoButton,this.redoButton,this.scrollBottomButton);heading.append(headerCopy,headerActions);
     this.editorLabel.id='editor-label';this.textarea.id='unicode-input';this.textarea.setAttribute('aria-labelledby','editor-label');this.textarea.rows=8;this.textarea.spellcheck=false;this.textarea.value=this.model.draft;
+    this.textarea.addEventListener('mousedown',event=>{
+      if(event.button!==0)return;
+      const style=getComputedStyle(this.textarea);
+      const mirror=document.createElement('div');
+      mirror.style.cssText=`position:absolute;visibility:hidden;white-space:pre-wrap;word-break:break-word;font:${style.font};line-height:${style.lineHeight};padding:0;border:0;width:${this.textarea.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)}px;`;
+      const val=this.textarea.value;
+      mirror.textContent=(val.endsWith('\n')?val+' ':val)||' ';
+      document.body.appendChild(mirror);
+      const textHeight=mirror.offsetHeight;
+      mirror.remove();
+      const rect=this.textarea.getBoundingClientRect();
+      const textBottom=rect.top+parseFloat(style.paddingTop)+textHeight-this.textarea.scrollTop;
+      if(event.clientY>textBottom){
+        event.preventDefault();
+        this.textarea.focus({preventScroll:true});
+        const len=this.textarea.value.length;
+        this.textarea.setSelectionRange(len,len);
+      }
+    });
     this.textarea.addEventListener('select',()=>{this.model.setSelection(this.textarea.selectionStart,this.textarea.selectionEnd);this.render();});
     this.textarea.addEventListener('input',()=>{this.model.replaceDraft(this.textarea.value,'Edit Text');this.render();});
     this.textarea.addEventListener('beforeinput',event=>{if(event.inputType==='historyUndo'||event.inputType==='historyRedo'){event.preventDefault();this.history(event.inputType==='historyUndo'?'undo':'redo');}});
