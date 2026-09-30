@@ -286,6 +286,25 @@ select, input[type="number"], input:not([type]) { max-inline-size: 100%; padding
   .mobile-settings svg { inline-size: 21px; }
   .settings-panel { inset: auto 10px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom) + 12px); inline-size: auto; max-block-size: calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 42px); border-radius: 30px; transform-origin: bottom center; }
   .settings-scroll { max-block-size: calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - 134px); }
+  .app-shell.keyboard-open .mobile-shelf { display: none !important; }
+  .app-shell.keyboard-open .result-dock {
+    --dock-limit: min(220px, max(130px, calc(var(--visible-viewport-height) - 150px)));
+    inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
+    padding: 10px 12px;
+  }
+  .app-shell.keyboard-open .result-output {
+    min-block-size: 42px;
+    max-block-size: 5.5rem;
+    margin: 6px 0;
+    padding: 8px 12px;
+  }
+  .app-shell.keyboard-open .result-actions { gap: 6px; }
+  .app-shell.keyboard-open .result-actions .glass-button { min-block-size: 38px; }
+  .app-shell.keyboard-open .settings-panel {
+    inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
+    max-block-size: calc(var(--visible-viewport-height) - 20px);
+  }
+  .app-shell.keyboard-open .editor { min-block-size: 110px; }
   .refreshing-fixed-layout :is(.header-actions, .result-dock, .mobile-shelf) { translate: 0 .01px; }
   .result-dialog { padding: 18px; border-radius: 30px; }
   .dialog-actions { gap: 7px; }
