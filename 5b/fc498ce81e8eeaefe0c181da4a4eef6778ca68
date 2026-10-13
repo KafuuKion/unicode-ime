@@ -1,0 +1,21 @@
+data/implementation-2026-10-13/progress.json
+  s_8ae23adf4319c3::t_ad2a12b5631c26 7
+PROJECT_STATUS.md
+  s_8ae23adf4319c3::t_b75dddfb3ae9d0 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "5bfc498ce81e8eeaefe0c181da4a4eef6778ca68",
+  "prompts": {},
+  "sessions": {
+    "s_8ae23adf4319c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1332f-3197-7f51-bd78-ffc2bc9fcf47",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
