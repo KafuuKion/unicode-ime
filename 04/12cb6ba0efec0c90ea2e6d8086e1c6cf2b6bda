@@ -1,0 +1,51 @@
+scripts/implementation-2026-10-13/check-core-diff.sh
+  s_8ae23adf4319c3::t_75b70e69faf1d9 1-13
+Packages/UnicodeCore/Tests/UnicodeCoreTests/UnicodeEscapeConverterTests.swift
+  s_8ae23adf4319c3::t_ebbfa326305747 132-169
+data/implementation-2026-10-13/unicode-17.0.0/DerivedBidiClass.txt
+  s_8ae23adf4319c3::t_87600e394a1f5d 1-2614
+scripts/implementation-2026-10-13/generate-idn-bidi.py
+  s_8ae23adf4319c3::t_7d30762f35baf6 1-104
+Web/src/core/escapes.ts
+  s_8ae23adf4319c3::t_c1cfbc1f0f778f 29-42,44-46,48-57,80,83,91,93
+Packages/UnicodeCore/Sources/UnicodeCore/IDNConverter.swift
+  s_8ae23adf4319c3::t_c1cfbc1f0f778f 6,82-84,101-108
+  s_8ae23adf4319c3::t_cecdcea2240f7d 124-126,147-160
+docs/implementation-2026-10-13-core.md
+  s_8ae23adf4319c3::t_197df0c6c475e0 3,27,31,41,45,47-49
+  s_8ae23adf4319c3::t_ab288309d748b0 28-30,32-34
+  s_8ae23adf4319c3::t_cecdcea2240f7d 42-44,46
+  s_8ae23adf4319c3::t_75b70e69faf1d9 1-2,4-26
+  s_8ae23adf4319c3::t_5c38e1db85045e 35-40
+Web/tests/conversions.test.ts
+  s_8ae23adf4319c3::t_ebbfa326305747 28-57,67-97
+  s_8ae23adf4319c3::t_5c38e1db85045e 98-116
+Web/src/core/idn.ts
+  s_8ae23adf4319c3::t_3886f56994753e 73-828
+  s_8ae23adf4319c3::t_c1cfbc1f0f778f 6,28-29,35-38
+  s_8ae23adf4319c3::t_7d30762f35baf6 55,61,63,67-72,829-865
+Packages/UnicodeCore/Tests/UnicodeCoreTests/IDNConverterTests.swift
+  s_8ae23adf4319c3::t_5c38e1db85045e 58-80
+  s_8ae23adf4319c3::t_ebbfa326305747 26-57
+Packages/UnicodeCore/Sources/UnicodeCore/UnicodeEscapeConverter.swift
+  s_8ae23adf4319c3::t_ebbfa326305747 203
+  s_8ae23adf4319c3::t_c1cfbc1f0f778f 106,112,142-143,146-152,155-159,189-191,193-196,198-202,204,206-213,215,238-239,244-251,253-262
+data/implementation-2026-10-13/unicode-17.0.0/provenance.json
+  s_8ae23adf4319c3::t_3886f56994753e 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "0412cb6ba0efec0c90ea2e6d8086e1c6cf2b6bda",
+  "prompts": {},
+  "sessions": {
+    "s_8ae23adf4319c3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1332f-3197-7f51-bd78-ffc2bc9fcf47",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
