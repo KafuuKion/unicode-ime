@@ -3,6 +3,7 @@ import Foundation
 /// Converts complete domain names using Foundation's nontransitional UTS #46 host processing.
 internal enum IDNConverter {
     private static let acePrefix = "xn--"
+    private static let platformSuffix = ".invalid"
     private static let maximumLabelLength = 63
     private static let maximumDomainLength = 253
 
@@ -78,7 +79,9 @@ internal enum IDNConverter {
     }
 
     private static func platformASCIIHost(for domain: String) throws -> String {
-        guard let url = URL(string: "https://\(domain)/"),
+        // A fixed nonnumeric final label keeps URL parsing in its domain branch.
+        // Convert the entire name together to preserve cross-label Bidi checks.
+        guard let url = URL(string: "https://\(domain)\(platformSuffix)/"),
               url.scheme == "https",
               url.user == nil,
               url.password == nil,
@@ -95,7 +98,14 @@ internal enum IDNConverter {
         guard lowercaseHost.unicodeScalars.allSatisfy(\.isASCII) else {
             throw invalid("UTS #46 did not produce an ASCII domain name.")
         }
-        return lowercaseHost
+        guard lowercaseHost.hasSuffix(platformSuffix) else {
+            throw invalid("UTS #46 changed the domain processing suffix.")
+        }
+        let asciiDomain = String(lowercaseHost.dropLast(platformSuffix.count))
+        guard !asciiDomain.isEmpty else {
+            throw invalid("UTS #46 produced an empty domain name.")
+        }
+        return asciiDomain
     }
 
     private static func validatedASCIILabels(
@@ -111,6 +121,9 @@ internal enum IDNConverter {
             throw invalid("UTS #46 produced an invalid label structure.")
         }
 
+        var unicodeLabels: [String] = []
+        unicodeLabels.reserveCapacity(labels.count)
+        var hasALabel = false
         for label in labels {
             guard label.utf8.count <= maximumLabelLength else {
                 throw invalid("An ASCII label exceeds 63 bytes.")
@@ -131,7 +144,20 @@ internal enum IDNConverter {
             }
 
             if label.hasPrefix(acePrefix) {
-                _ = try decodedALabel(label)
+                unicodeLabels.append(try decodedALabel(label))
+                hasALabel = true
+            } else {
+                unicodeLabels.append(label)
+            }
+        }
+
+        // Foundation may accept an all-ASCII A-label name without applying Bidi
+        // rules to neighboring labels. Recheck its normalized Unicode form as
+        // one complete domain. platformASCIIHost does not call label validation.
+        if hasALabel {
+            let reproduced = try platformASCIIHost(for: unicodeLabels.joined(separator: "."))
+            guard reproduced == domain else {
+                throw invalid("The Unicode domain does not reproduce its validated A-labels.")
             }
         }
 

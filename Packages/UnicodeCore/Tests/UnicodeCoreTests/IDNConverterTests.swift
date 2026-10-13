@@ -23,6 +23,61 @@ struct IDNConverterTests {
         #expect(try IDNConverter.encode("EXAMPLE.COM") == "example.com")
     }
 
+    @Test("Numeric labels retain domain spelling instead of URL IPv4 normalization")
+    func preservesNumericDomainLabels() throws {
+        // Keep these vectors identical to Web/tests/conversions.test.ts.
+        let cases: [(input: String, ascii: String, unicode: String)] = [
+            ("1234", "1234", "1234"),
+            ("example.123", "example.123", "example.123"),
+            ("1.2.3", "1.2.3", "1.2.3"),
+            ("001.002.003.004", "001.002.003.004", "001.002.003.004"),
+            ("1.2.3.0x4", "1.2.3.0x4", "1.2.3.0x4"),
+            ("EXAMPLE.0X4.", "example.0x4.", "example.0x4."),
+            ("bücher.123", "xn--bcher-kva.123", "bücher.123"),
+            ("１２３。ＥＸＡＭＰＬＥ．", "123.example.", "123.example."),
+        ]
+
+        for entry in cases {
+            #expect(try IDNConverter.encode(entry.input) == entry.ascii)
+            #expect(try IDNConverter.decode(entry.ascii) == entry.unicode)
+        }
+    }
+
+    @Test("UTS 46 validation includes empty mapped labels and cross-label Bidi rules", arguments: [
+        "a.\u{00AD}.com",
+        "\u{00AD}",
+        "1.مثال",
+        "a\u{200D}b.com",
+        "aא.com",
+    ])
+    func preservesWholeDomainValidation(input: String) {
+        #expect(isInvalidIDN { try IDNConverter.encode(input) })
+        #expect(isInvalidIDN { try IDNConverter.decode(input) })
+    }
+
+    @Test("Bidi rules accept RTL digits and NSM tails and reject mixed directions")
+    func validatesBidiRuleVectors() throws {
+        // Keep these vectors identical to Web/tests/conversions.test.ts.
+        let accepted = ["مثال.example", "مثال1.example", "مثال١.example", "אב\u{05B0}.example", "abc123.مثال", "123.example"]
+        for input in accepted {
+            let ascii = try IDNConverter.encode(input)
+            #expect(try IDNConverter.encode(ascii) == ascii)
+            #expect(try IDNConverter.decode(ascii) == input)
+        }
+
+        let rejected = ["abcא.example", "אa.example", "1א.example", "123.مثال", "مثال1١.example"]
+        for input in rejected {
+            #expect(isInvalidIDN { try IDNConverter.encode(input) })
+            #expect(isInvalidIDN { try IDNConverter.decode(input) })
+            let ascii = try input.split(separator: ".").map { label in
+                label.unicodeScalars.contains(where: { !$0.isASCII })
+                    ? "xn--" + (try Punycode.encode(String(label))) : String(label)
+            }.joined(separator: ".")
+            #expect(isInvalidIDN { try IDNConverter.encode(ascii) })
+            #expect(isInvalidIDN { try IDNConverter.decode(ascii) })
+        }
+    }
+
     @Test("IDN conversion rejects non-domain URL components", arguments: [
         "https://example.com",
         "example.com/path",

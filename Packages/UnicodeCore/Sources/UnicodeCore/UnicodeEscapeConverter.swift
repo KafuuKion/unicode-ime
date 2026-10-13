@@ -103,13 +103,13 @@ public enum UnicodeEscapeConverter {
             let parsed: ParsedEscape?
 
             if hasPrefix([0x5C, 0x75], in: scalars, at: index) {
-                parsed = parseBackslashEscape(in: scalars, at: index)
+                parsed = parseBackslashEscape(in: scalars, at: index, mode: mode)
             } else if mode == .broad,
                       hasPrefix([0x55, 0x2B], in: scalars, at: index) {
                 parsed = parseUPlusEscape(in: scalars, at: index)
             } else if mode == .broad,
                       hasPrefix([0x26, 0x23], in: scalars, at: index) {
-                parsed = parseHTMLEscape(in: scalars, at: index)
+                parsed = parseHTMLEscape(in: scalars, at: index, mode: mode)
             } else {
                 parsed = nil
             }
@@ -139,13 +139,24 @@ public enum UnicodeEscapeConverter {
 
     private static func parseBackslashEscape(
         in scalars: [Unicode.Scalar],
-        at start: Int
+        at start: Int,
+        mode: UnicodeEscapeMode
     ) -> ParsedEscape {
         if start + 2 < scalars.count, scalars[start + 2].value == 0x7B {
-            return parseSwiftEscape(in: scalars, at: start)
+            return parseDelimitedEscape(
+                in: scalars,
+                contentStart: start + 3,
+                terminator: 0x7D,
+                radix: 16,
+                mode: mode
+            )
         }
 
-        let end = min(start + 6, scalars.count)
+        let expectedEnd = min(start + 6, scalars.count)
+        var end = start + 2
+        while end < expectedEnd, !isEscapeStart(in: scalars, at: end, mode: mode) {
+            end += 1
+        }
         guard end == start + 6,
               let firstUnit = integer(in: scalars[(start + 2)..<end], radix: 16) else {
             return ParsedEscape(endIndex: end, scalar: nil)
@@ -175,30 +186,33 @@ public enum UnicodeEscapeConverter {
         return ParsedEscape(endIndex: end, scalar: Unicode.Scalar(firstUnit))
     }
 
-    private static func parseSwiftEscape(
+    /// Scans each candidate once, without searching past the next supported escape.
+    /// Unterminated candidates keep the existing prefix-plus-digits issue fragment.
+    private static func parseDelimitedEscape(
         in scalars: [Unicode.Scalar],
-        at start: Int
+        contentStart: Int,
+        terminator: UInt32,
+        radix: UInt32,
+        mode: UnicodeEscapeMode
     ) -> ParsedEscape {
-        let contentStart = start + 3
-        var closingIndex = contentStart
-        while closingIndex < scalars.count, scalars[closingIndex].value != 0x7D {
-            closingIndex += 1
-        }
-
-        guard closingIndex < scalars.count else {
-            var end = contentStart
-            while end < scalars.count, hexValue(of: scalars[end]) != nil {
-                end += 1
+        var index = contentStart
+        var digitEnd = contentStart
+        while index < scalars.count {
+            if scalars[index].value == terminator {
+                let scalar = integer(in: scalars[contentStart..<index], radix: radix)
+                    .flatMap { Unicode.Scalar($0) }
+                return ParsedEscape(endIndex: index + 1, scalar: scalar)
             }
-            return ParsedEscape(endIndex: end, scalar: nil)
+            if isEscapeStart(in: scalars, at: index, mode: mode) {
+                break
+            }
+            if digitEnd == index,
+               radix == 16 ? hexValue(of: scalars[index]) != nil : decimalValue(of: scalars[index]) != nil {
+                digitEnd += 1
+            }
+            index += 1
         }
-
-        let end = closingIndex + 1
-        guard let value = integer(in: scalars[contentStart..<closingIndex], radix: 16),
-              let scalar = Unicode.Scalar(value) else {
-            return ParsedEscape(endIndex: end, scalar: nil)
-        }
-        return ParsedEscape(endIndex: end, scalar: scalar)
+        return ParsedEscape(endIndex: digitEnd, scalar: nil)
     }
 
     private static func parseUPlusEscape(
@@ -221,34 +235,31 @@ public enum UnicodeEscapeConverter {
 
     private static func parseHTMLEscape(
         in scalars: [Unicode.Scalar],
-        at start: Int
+        at start: Int,
+        mode: UnicodeEscapeMode
     ) -> ParsedEscape {
         let isHex = start + 2 < scalars.count
             && (scalars[start + 2].value == 0x78 || scalars[start + 2].value == 0x58)
         let contentStart = start + (isHex ? 3 : 2)
-        var semicolonIndex = contentStart
-        while semicolonIndex < scalars.count, scalars[semicolonIndex].value != 0x3B {
-            semicolonIndex += 1
-        }
+        return parseDelimitedEscape(
+            in: scalars,
+            contentStart: contentStart,
+            terminator: 0x3B,
+            radix: isHex ? 16 : 10,
+            mode: mode
+        )
+    }
 
-        guard semicolonIndex < scalars.count else {
-            var end = contentStart
-            while end < scalars.count,
-                  isHex ? hexValue(of: scalars[end]) != nil : decimalValue(of: scalars[end]) != nil {
-                end += 1
-            }
-            return ParsedEscape(endIndex: end, scalar: nil)
-        }
-
-        let end = semicolonIndex + 1
-        guard let value = integer(
-            in: scalars[contentStart..<semicolonIndex],
-            radix: isHex ? 16 : 10
-        ),
-              let scalar = Unicode.Scalar(value) else {
-            return ParsedEscape(endIndex: end, scalar: nil)
-        }
-        return ParsedEscape(endIndex: end, scalar: scalar)
+    private static func isEscapeStart(
+        in scalars: [Unicode.Scalar],
+        at index: Int,
+        mode: UnicodeEscapeMode
+    ) -> Bool {
+        guard index + 1 < scalars.count else { return false }
+        let first = scalars[index].value
+        let second = scalars[index + 1].value
+        return first == 0x5C && second == 0x75
+            || mode == .broad && (first == 0x55 && second == 0x2B || first == 0x26 && second == 0x23)
     }
 
     private static func hasPrefix(

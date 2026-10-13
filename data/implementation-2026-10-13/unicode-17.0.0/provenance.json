@@ -1,0 +1,27 @@
+{
+  "unicode_version": "17.0.0",
+  "source_url": "https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedBidiClass.txt",
+  "source_sha256": "4867b4b7f0731ed1bfcd34cc6251211ff1542541fce0734b6fbda139ee80b3a4",
+  "source_bytes": 173433,
+  "missing_ranges_applied_before_explicit": 24,
+  "explicit_ranges": 2323,
+  "non_l_compacted_ranges": 748,
+  "class_order": {
+    "L": 0,
+    "R": 1,
+    "AL": 2,
+    "AN": 3,
+    "EN": 4,
+    "NSM": 5,
+    "BN": 6,
+    "ES": 7,
+    "ET": 8,
+    "CS": 9,
+    "ON": 10,
+    "OTHER": 11
+  },
+  "generated_table_bytes": 21241,
+  "generated_table_sha256": "314bb341eae86be0c67f1c1cd8f02719b3af49dc411e9804157d1916ea227db6",
+  "target": "Web/src/core/idn.ts",
+  "generation_command": "python3 scripts/implementation-2026-10-13/generate-idn-bidi.py"
+}

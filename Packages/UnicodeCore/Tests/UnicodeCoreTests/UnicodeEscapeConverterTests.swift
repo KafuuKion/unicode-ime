@@ -129,4 +129,42 @@ struct UnicodeEscapeConverterTests {
             .invalidUnicodeEscape("\\uDE00")
         ])
     }
+
+    @Test("Invalid candidates do not consume later supported escape candidates")
+    func recoversAtNextCandidate() {
+        // Keep these vectors identical to Web/tests/conversions.test.ts.
+        let cases: [(input: String, output: String, issue: String)] = [
+            ("\\u{Z \\u{41}", "\\u{Z A", "\\u{"),
+            ("&#Z &#65;", "&#Z A", "&#"),
+            ("\\uZZ\\u0041", "\\uZZA", "\\uZZ"),
+            ("\\u12\\u0041", "\\u12A", "\\u12"),
+            ("\\u{41 U+0042", "\\u{41 B", "\\u{41"),
+            ("&#12\\u0041", "&#12A", "&#12"),
+            ("\\u{ZZ}", "\\u{ZZ}", "\\u{ZZ}"),
+            ("&#xZZ;", "&#xZZ;", "&#xZZ;"),
+        ]
+
+        for entry in cases {
+            let result = UnicodeEscapeConverter.decode(entry.input, mode: .broad)
+            #expect(result.output == entry.output)
+            #expect(result.issues == [.invalidUnicodeEscape(entry.issue)])
+        }
+    }
+
+    @Test("Common-mode recovery only recognizes common-mode escape candidates")
+    func recoveryRespectsMode() {
+        let result = UnicodeEscapeConverter.decode("\\u{ZZ U+0041}", mode: .common)
+        #expect(result.output == "\\u{ZZ U+0041}")
+        #expect(result.issues == [.invalidUnicodeEscape("\\u{ZZ U+0041}")])
+    }
+
+    @Test("Many unterminated candidates keep their fragments and recover a valid suffix")
+    func repeatedUnterminatedCandidates() {
+        for prefix in ["\\u{Z", "&#Z"] {
+            let input = String(repeating: prefix, count: 4096) + "\\u0041"
+            let result = UnicodeEscapeConverter.decode(input, mode: .broad)
+            #expect(result.output == String(repeating: prefix, count: 4096) + "A")
+            #expect(result.issues.count == 4096)
+        }
+    }
 }

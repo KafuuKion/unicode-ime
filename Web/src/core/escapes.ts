@@ -26,19 +26,35 @@ export function encodeEscapes(input: string, format: EscapeFormat): string {
 interface Parsed { readonly end: number; readonly scalar: string | null; }
 const hex = (value: string): boolean => /^[0-9a-fA-F]+$/.test(value);
 
-function parseBackslash(input: string, start: number): Parsed {
-  if (input[start + 2] === '{') {
-    const closing = input.indexOf('}', start + 3);
-    if (closing < 0) {
-      let end = start + 3;
-      while (end < input.length && /[0-9a-fA-F]/.test(input[end] ?? '')) end += 1;
-      return { end, scalar: null };
+function isEscapeStart(input: string, start: number, mode: EscapeMode): boolean {
+  return input.startsWith('\\u', start) || mode === 'broad' && (input.startsWith('U+', start) || input.startsWith('&#', start));
+}
+
+// Scan only the current candidate; unterminated issue fragments remain prefix + digits.
+function parseDelimited(input: string, contentStart: number, terminator: string, radix: 10 | 16, mode: EscapeMode): Parsed {
+  let index = contentStart;
+  let digitEnd = contentStart;
+  const digit = radix === 16 ? /[0-9a-fA-F]/ : /[0-9]/;
+  while (index < input.length) {
+    if (input[index] === terminator) {
+      const content = input.slice(contentStart, index);
+      const valid = content.length > 0 && (radix === 16 ? hex(content) : /^\d+$/.test(content));
+      return { end: index + 1, scalar: valid ? scalarFrom(Number.parseInt(content, radix)) : null };
     }
-    const content = input.slice(start + 3, closing);
-    const value = content && hex(content) ? Number.parseInt(content, 16) : -1;
-    return { end: closing + 1, scalar: scalarFrom(value) };
+    if (isEscapeStart(input, index, mode)) break;
+    if (digitEnd === index && digit.test(input[index] ?? '')) digitEnd += 1;
+    index += 1;
   }
-  const end = Math.min(start + 6, input.length);
+  return { end: digitEnd, scalar: null };
+}
+
+function parseBackslash(input: string, start: number, mode: EscapeMode): Parsed {
+  if (input[start + 2] === '{') {
+    return parseDelimited(input, start + 3, '}', 16, mode);
+  }
+  const expectedEnd = Math.min(start + 6, input.length);
+  let end = start + 2;
+  while (end < expectedEnd && !isEscapeStart(input, end, mode)) end += 1;
   const content = input.slice(start + 2, end);
   if (end !== start + 6 || !hex(content)) return { end, scalar: null };
   const first = Number.parseInt(content, 16);
@@ -61,19 +77,10 @@ function parseUPlus(input: string, start: number): Parsed {
   return { end, scalar: content.length >= 4 && content.length <= 6 ? scalarFrom(Number.parseInt(content, 16)) : null };
 }
 
-function parseHtml(input: string, start: number): Parsed {
+function parseHtml(input: string, start: number, mode: EscapeMode): Parsed {
   const isHex = /[xX]/.test(input[start + 2] ?? '');
   const contentStart = start + (isHex ? 3 : 2);
-  const closing = input.indexOf(';', contentStart);
-  if (closing < 0) {
-    let end = contentStart;
-    const pattern = isHex ? /[0-9a-fA-F]/ : /[0-9]/;
-    while (end < input.length && pattern.test(input[end] ?? '')) end += 1;
-    return { end, scalar: null };
-  }
-  const content = input.slice(contentStart, closing);
-  const valid = content.length > 0 && (isHex ? hex(content) : /^\d+$/.test(content));
-  return { end: closing + 1, scalar: valid ? scalarFrom(Number.parseInt(content, isHex ? 16 : 10)) : null };
+  return parseDelimited(input, contentStart, ';', isHex ? 16 : 10, mode);
 }
 
 export function decodeEscapes(input: string, mode: EscapeMode): EscapeResult {
@@ -81,9 +88,9 @@ export function decodeEscapes(input: string, mode: EscapeMode): EscapeResult {
   const issues: EscapeIssue[] = [];
   for (let index = 0; index < input.length;) {
     let parsed: Parsed | null = null;
-    if (input.startsWith('\\u', index)) parsed = parseBackslash(input, index);
+    if (input.startsWith('\\u', index)) parsed = parseBackslash(input, index, mode);
     else if (mode === 'broad' && input.startsWith('U+', index)) parsed = parseUPlus(input, index);
-    else if (mode === 'broad' && input.startsWith('&#', index)) parsed = parseHtml(input, index);
+    else if (mode === 'broad' && input.startsWith('&#', index)) parsed = parseHtml(input, index, mode);
     if (!parsed) {
       const point = input.codePointAt(index) ?? 0;
       output += String.fromCodePoint(point);
