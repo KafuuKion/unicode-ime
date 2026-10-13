@@ -1,0 +1,85 @@
+{
+  "timestamp": "2026-10-13T04:17:45.616Z",
+  "scope": "Lightweight source-transpilation VM regression checks; no browser or native UI acceptance",
+  "nodeVersion": "v24.19.0",
+  "checks": [
+    {
+      "name": "malformed preference containers and fields fall back independently",
+      "passed": true
+    },
+    {
+      "name": "valid preferences survive recovery while enum arrays are filtered and deduplicated",
+      "passed": true
+    },
+    {
+      "name": "numeric preferences stay within UI limits",
+      "passed": true
+    },
+    {
+      "name": "default and stored arrays are isolated between preference loads",
+      "passed": true
+    },
+    {
+      "name": "Cmd/Ctrl+C preserves nonempty text selections in result and dialog, including button focus",
+      "passed": true
+    },
+    {
+      "name": "Cmd/Ctrl+C copies the complete current result when no text is selected",
+      "passed": true
+    },
+    {
+      "name": "copy buttons still copy the complete result while a substring is selected",
+      "passed": true
+    },
+    {
+      "name": "modified C shortcuts remain native while Shift+Z still requests redo",
+      "passed": true
+    },
+    {
+      "name": "editor and settings text fields retain native copy behavior",
+      "passed": true
+    },
+    {
+      "name": "result dialog opens modally and restores the invoking control after animated Escape close",
+      "passed": true
+    },
+    {
+      "name": "reopening during the exit animation cancels the old close and keeps the original return focus",
+      "passed": true
+    },
+    {
+      "name": "dialog focus falls back to the editor after the invoking control disappears or becomes disabled",
+      "passed": true
+    },
+    {
+      "name": "dialog Tab cycles visible enabled controls in both directions and recovers outside focus",
+      "passed": true
+    },
+    {
+      "name": "worker already installing at attachment is observed once and offered when installed",
+      "passed": true
+    },
+    {
+      "name": "already-installed workers are handled immediately and automatic checks respect preferences",
+      "passed": true
+    },
+    {
+      "name": "cache cleanup deletes only obsolete caches owned by the current application scope",
+      "passed": true
+    },
+    {
+      "name": "fetch uses only the current cache and does not intercept requests outside its scope",
+      "passed": true
+    },
+    {
+      "name": "network responses remain usable when cache storage or quota fails",
+      "passed": true
+    },
+    {
+      "name": "skip waiting remains attached to the message event lifetime",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "checkCount": 19
+}

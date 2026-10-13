@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-10-13T04:37:33.288Z",
+  "compilerCommand": "node node_modules/typescript/lib/tsc.js --project tsconfig.json",
+  "compilerExitCode": 0,
+  "packagingCommand": "node scripts/build.mjs",
+  "packagingExitCode": 0,
+  "uiSha256": "0d9c9643a42ee347c4e311b2dbf4140553f6fca7e230081e45e4450336edd373",
+  "idnSha256": "67a499e10a28a7298cfcc167602b3c6e760c0e96e0a542b5c564cff8d36fd597",
+  "matchesBrowserValidatedFixture": true,
+  "serviceWorkerVersionMarkerReplaced": true,
+  "noNpmOrSwiftOrBrowserReruns": true,
+  "reason": "Root stream interrupted before final build; completed serial existing compiler and packaging without deleting old dist"
+}

@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-10-13T04:27:50.415Z",
+  "fixture": "Temporary fixture archived under __deprecated/implementation-2026-10-13/",
+  "sourcePath": "Web/src/ui/app.ts",
+  "sourceSha256": "e9544ea55a6010ec87c3bb0c7b714dc490a54e2c94e7bec0fd8f2e808b29dead",
+  "uiModuleSha256": "0d9c9643a42ee347c4e311b2dbf4140553f6fca7e230081e45e4450336edd373",
+  "coreModuleSha256": "67a499e10a28a7298cfcc167602b3c6e760c0e96e0a542b5c564cff8d36fd597",
+  "scope": "The targeted browser fixture used the existing static shell/core plus a single-module TypeScript transpilation of app.ts with project compiler options. It was not a full final build or semantic typecheck.",
+  "followUp": "The final source was subsequently compiled with the complete TypeScript project and packaged; final ui/app.js and core/idn.js hashes match the browser-validated modules.",
+  "compilerVersion": "5.7.3",
+  "finalBuildEvidence": "data/implementation-2026-10-13/web-final-build.json"
+}

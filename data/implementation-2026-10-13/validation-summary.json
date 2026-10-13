@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-13",
+  "status": "completed",
+  "baseline": {
+    "sourceHead": "f57a37729d1cc759d995df68b2439d6e86c6ab71",
+    "preChangeCheckpoint": "4e8792822dcdfdfc6cadc1c78dfe0091c1c6944d",
+    "keyboardCommit": "be71dce",
+    "coreCommit": "0412cb6"
+  },
+  "changes": [
+    "PWA Cmd/Ctrl+C now preserves selected result text; with no selection the shortcut copies the full result, while copy buttons always copy the full result.",
+    "Keyboard replacement confirmation revalidates document identity, context, and target plan; Shift double-tap and transient gesture cancellation were corrected.",
+    "Web preferences recover field by field from malformed data; modal focus handling, service-worker observation, and scope-specific cache behavior were hardened.",
+    "Swift and Web escape decoders recover at later valid candidates; IDN numeric-host and bidirectional-label validation are aligned across platforms."
+  ],
+  "verification": {
+    "swiftCore": {
+      "status": "passed",
+      "tests": 85,
+      "suites": 13,
+      "evidence": "data/implementation-2026-10-13/swift-test-final.log"
+    },
+    "keyboard": {
+      "status": "passed",
+      "stateChecks": 41,
+      "sourceWiringChecks": 4,
+      "swiftFilesParsed": 6,
+      "evidence": [
+        "data/implementation-2026-10-13/keyboard-state-regression-output.txt",
+        "data/implementation-2026-10-13/keyboard-native-parse-output.txt"
+      ]
+    },
+    "webUnitTests": {
+      "status": "passed",
+      "tests": 21,
+      "note": "Completed before the final explicit Tab-cycle adjustment; that final adjustment has separate VM and browser evidence.",
+      "evidence": "data/implementation-2026-10-13/web-test.log"
+    },
+    "webFinalSource": {
+      "status": "passed",
+      "vmChecks": 19,
+      "typescriptProjectCompileExitCode": 0,
+      "staticPackageExitCode": 0,
+      "builtUiAndIdnMatchBrowserValidatedFixture": true,
+      "evidence": [
+        "data/implementation-2026-10-13/web-checks-tab-final.json",
+        "data/implementation-2026-10-13/web-final-build.json"
+      ]
+    },
+    "browserParity": {
+      "status": "passed_for_recorded_versions_and_cases",
+      "chrome": "155.0.8059.40",
+      "firefox": "157.0.1",
+      "initialAcceptance": {
+        "chrome": "12/12",
+        "firefox": "11/12; exposed native modal Tab escape, which was fixed and rechecked"
+      },
+      "finalAppendChecksPerBrowser": "8/8",
+      "trustedCopyPasteCasesPerBrowser": 6,
+      "expectedPasteCharacterLengthsPerBrowser": [
+        3,
+        7,
+        7,
+        3,
+        7,
+        7
+      ],
+      "forwardAndReverseTabPressesPerBrowser": 8,
+      "idnInputsCompared": 23,
+      "idnEncodeDecodeOperationsCompared": 46,
+      "idnOutputsAndErrorCodesMatch": true,
+      "finalResultsMatch": true,
+      "evidence": [
+        "data/implementation-2026-10-13/browser-parity-final.json",
+        "data/implementation-2026-10-13/browser-corpus-parity.json",
+        "docs/implementation-2026-10-13-browsers.md"
+      ]
+    },
+    "webBuildEvidence": "data/implementation-2026-10-13/web-final-build.json"
+  },
+  "knownLimits": [
+    "Chrome denies clipboard.readText by default while Firefox allows it; permissions were not changed. Real copy followed by trusted paste verified the app-visible copy behavior in both.",
+    "No post-change full Xcode build or physical iOS keyboard acceptance.",
+    "No mobile, real IME composition, full Unicode corpus, PWA install, or complete offline upgrade acceptance.",
+    "Large-text preview, repeated-conversion caching, and history-memory budgeting were deferred because large-text use is rare."
+  ],
+  "cleanup": {
+    "testBrowsersExited": true,
+    "temporaryServerStopped": true,
+    "temporaryServerPort": 51693,
+    "profilesAndOldBuildsMovedTo": "__deprecated/implementation-2026-10-13/"
+  },
+  "rawLocalLogs": "Raw logs and browser protocol files remain under data/implementation-2026-10-13/; files with machine-local paths are intentionally not included in Git."
+}

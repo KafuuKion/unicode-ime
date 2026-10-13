@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-10-13T03:05:29.906Z",
+  "scope": "Source-level VM probes; no real browser UI acceptance",
+  "nodeVersion": "v24.19.0",
+  "checks": [
+    {
+      "test": "malformed_preferences",
+      "stored": {
+        "favoriteStyles": null
+      },
+      "method": "renderStyles",
+      "result": "TypeError: favorites is not iterable"
+    },
+    {
+      "test": "malformed_preferences",
+      "stored": {
+        "selectedStyle": null
+      },
+      "method": "currentResult",
+      "result": "TypeError: Cannot read properties of null (reading 'endsWith')"
+    },
+    {
+      "test": "already_installing_worker_observation",
+      "registrationInstallingAtAttach": true,
+      "workerStateListenerCount": 0
+    },
+    {
+      "test": "cmd_c_in_result_text",
+      "focusedTarget": "result pre with a user text selection",
+      "preventDefaultCalled": true,
+      "copyResultCalled": true,
+      "note": "Method has no window.getSelection check, so any selected substring is overridden."
+    },
+    {
+      "test": "service_worker_cache_cleanup",
+      "unrelatedCacheDeleted": true,
+      "deleted": [
+        "unrelated-app-shell-v1",
+        "unicode-ime-shell-old"
+      ]
+    },
+    {
+      "test": "numeric_idn_cross_platform",
+      "input": "1234",
+      "encode": {
+        "error": "ConversionError: Invalid domain name: UTS #46 produced an invalid label structure."
+      },
+      "decode": {
+        "error": "ConversionError: Invalid domain name: UTS #46 produced an invalid label structure."
+      }
+    },
+    {
+      "test": "numeric_idn_cross_platform",
+      "input": "example.123",
+      "encode": {
+        "error": "ConversionError: Invalid domain name: The domain name is not valid under UTS #46."
+      },
+      "decode": {
+        "error": "ConversionError: Invalid domain name: The domain name is not valid under UTS #46."
+      }
+    },
+    {
+      "test": "numeric_idn_cross_platform",
+      "input": "1.2.3",
+      "encode": {
+        "error": "ConversionError: Invalid domain name: UTS #46 produced an invalid label structure."
+      },
+      "decode": {
+        "error": "ConversionError: Invalid domain name: UTS #46 produced an invalid label structure."
+      }
+    },
+    {
+      "test": "numeric_idn_cross_platform",
+      "input": "001.002.003.004",
+      "encode": {
+        "output": "1.2.3.4"
+      },
+      "decode": {
+        "output": "1.2.3.4"
+      }
+    },
+    {
+      "test": "numeric_idn_cross_platform",
+      "input": "1.2.3.0x4",
+      "encode": {
+        "output": "1.2.3.4"
+      },
+      "decode": {
+        "output": "1.2.3.4"
+      }
+    },
+    {
+      "test": "style_catalog_conversion_benchmark",
+      "inputCodeUnits": 10000,
+      "styleCount": 35,
+      "totalOutputCodeUnits": 510000,
+      "elapsedMs": 37.27,
+      "note": "CPU conversions only; excludes DOM construction/layout; not a browser latency measurement."
+    },
+    {
+      "test": "style_catalog_conversion_benchmark",
+      "inputCodeUnits": 100000,
+      "styleCount": 35,
+      "totalOutputCodeUnits": 5100000,
+      "elapsedMs": 144.98,
+      "note": "CPU conversions only; excludes DOM construction/layout; not a browser latency measurement."
+    },
+    {
+      "test": "undo_full_snapshots",
+      "initialDraftCodeUnits": 100000,
+      "edits": 100,
+      "snapshotCount": 101,
+      "snapshotCodeUnits": 10004981,
+      "note": "Logical retained characters; physical memory depends on engine string representation."
+    }
+  ]
+}

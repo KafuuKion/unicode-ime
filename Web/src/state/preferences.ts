@@ -1,8 +1,8 @@
 import type { DakutenCategory } from '../core/dakuten.js';
 import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
-import type { InterleavePosition } from '../core/interleave.js';
-import type { TextStyleId } from '../core/textStyles.js';
-import type { ZalgoPlacement } from '../core/combining.js';
+import { INTERLEAVE_CHARACTERS, type InterleavePosition } from '../core/interleave.js';
+import { TEXT_STYLES, type TextStyleId } from '../core/textStyles.js';
+import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
 import { isLocaleId, localeFromLanguages, type LocaleId } from '../localization.js';
 
 export type ThemePreference = 'system'|'light'|'dark';
@@ -36,20 +36,42 @@ export const DEFAULT_PREFERENCES: Preferences = {
 };
 
 const STORAGE_KEY='unicode-ime.preferences.v1';
-function isThemePreference(value:unknown):value is ThemePreference{return value==='system'||value==='light'||value==='dark';}
+const STYLE_IDS=TEXT_STYLES.map(style=>style.id);
+const INTERLEAVE_IDS=INTERLEAVE_CHARACTERS.map(character=>character.id);
+const OVERLAY_IDS=COMBINING_EFFECTS.map(effect=>effect.id);
+const DAKUTEN_CATEGORIES:readonly DakutenCategory[]=['lettersKanaHanNumbers','punctuationAndSymbols','emoji','whitespace'];
+function choice<T extends string>(value:unknown,allowed:readonly T[],fallback:T):T{return typeof value==='string'&&allowed.includes(value as T)?value as T:fallback;}
+function choices<T extends string>(value:unknown,allowed:readonly T[],fallback:readonly T[]):T[]{return Array.isArray(value)?[...new Set(value.filter((entry):entry is T=>typeof entry==='string'&&allowed.includes(entry as T)))]:[...fallback];}
+function boolean(value:unknown,fallback:boolean):boolean{return typeof value==='boolean'?value:fallback;}
+function boundedNumber(value:unknown,minimum:number,maximum:number,fallback:number):number{return typeof value==='number'&&Number.isFinite(value)?Math.min(maximum,Math.max(minimum,value)):fallback;}
+export function normalizePreferences(value:unknown,browserLocale:LocaleId):Preferences{
+  const stored=value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
+  const defaults=DEFAULT_PREFERENCES;
+  return {
+    locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
+    theme:choice(stored.theme,['system','light','dark'],defaults.theme),
+    autoUpdate:boolean(stored.autoUpdate,defaults.autoUpdate),
+    selectedStyle:choice(stored.selectedStyle,STYLE_IDS,defaults.selectedStyle),
+    favoriteStyles:choices(stored.favoriteStyles,STYLE_IDS,defaults.favoriteStyles),
+    escapeFormat:choice(stored.escapeFormat,['utf16','swift','uPlus','htmlHex','htmlDecimal'],defaults.escapeFormat),
+    escapeMode:choice(stored.escapeMode,['common','broad'],defaults.escapeMode),
+    interleaveCharacter:choice(stored.interleaveCharacter,INTERLEAVE_IDS,defaults.interleaveCharacter),
+    interleaveCustom:typeof stored.interleaveCustom==='string'?stored.interleaveCustom:defaults.interleaveCustom,
+    interleavePosition:choice(stored.interleavePosition,['betweenAll','replaceWhitespace','wordBoundaries','replaceHyphenMinus','removeExisting'],defaults.interleavePosition),
+    zalgoCount:Math.trunc(boundedNumber(stored.zalgoCount,0,15,defaults.zalgoCount)),
+    zalgoPlacement:choice(stored.zalgoPlacement,['postfix','prefix','both'],defaults.zalgoPlacement),
+    zalgoSkipWhitespace:boolean(stored.zalgoSkipWhitespace,defaults.zalgoSkipWhitespace),
+    selectedOverlay:choice(stored.selectedOverlay,OVERLAY_IDS,defaults.selectedOverlay),
+    dakutenCategories:choices(stored.dakutenCategories,DAKUTEN_CATEGORIES,defaults.dakutenCategories),
+    fileLimitMiB:boundedNumber(stored.fileLimitMiB,1,100,defaults.fileLimitMiB),
+    blurRadiusPx:Math.round(boundedNumber(stored.blurRadiusPx,0,42,defaults.blurRadiusPx)),
+  };
+}
 export function loadPreferences():Preferences{
   const browserLocale=localeFromLanguages(typeof navigator==='undefined'?[]:navigator.languages);
   try{
-    const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)??'{}') as Partial<Preferences>;
-    return {
-      ...DEFAULT_PREFERENCES,
-      ...stored,
-      locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
-      theme:isThemePreference(stored.theme)?stored.theme:DEFAULT_PREFERENCES.theme,
-      autoUpdate:typeof stored.autoUpdate==='boolean'?stored.autoUpdate:DEFAULT_PREFERENCES.autoUpdate,
-      blurRadiusPx:typeof stored.blurRadiusPx==='number'&&Number.isFinite(stored.blurRadiusPx)?Math.min(42,Math.max(0,Math.round(stored.blurRadiusPx))):DEFAULT_PREFERENCES.blurRadiusPx,
-    };
-  }catch{return{...DEFAULT_PREFERENCES,locale:browserLocale};}
+    return normalizePreferences(JSON.parse(localStorage.getItem(STORAGE_KEY)??'{}'),browserLocale);
+  }catch{return normalizePreferences(null,browserLocale);}
 }
 export function savePreferences(preferences:Preferences):void{
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(preferences));}

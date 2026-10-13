@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-13",
+  "timezone": "Asia/Singapore",
+  "product_commit": "f57a37729d1cc759d995df68b2439d6e86c6ab71",
+  "baseline_checkpoint_commit": "4e8792822dcdfdfc6cadc1c78dfe0091c1c6944d",
+  "product_source_modified": false,
+  "environment": {
+    "xcode": "26.6 (17F113)",
+    "swift": "6.3.3",
+    "node": "24.19.0",
+    "npm": "11.17.0"
+  },
+  "checks": [
+    {
+      "check": "swift_core_tests",
+      "status": "passed",
+      "tests": 79,
+      "suites": 13,
+      "log": "swift-test-verified.log"
+    },
+    {
+      "check": "web_tests",
+      "status": "passed",
+      "tests": 12,
+      "log": "web-test.log"
+    },
+    {
+      "check": "web_typecheck",
+      "status": "passed",
+      "log": "web-typecheck.log"
+    },
+    {
+      "check": "web_build",
+      "status": "passed",
+      "log": "web-build.log"
+    },
+    {
+      "check": "macos_generic_build",
+      "status": "passed",
+      "code_signing": false,
+      "runtime_acceptance": false,
+      "log": "macos-build.log"
+    },
+    {
+      "check": "ios_generic_simulator_build",
+      "status": "passed",
+      "code_signing": false,
+      "runtime_acceptance": false,
+      "log": "ios-build.log"
+    },
+    {
+      "check": "plist_lint",
+      "status": "passed",
+      "files": 3,
+      "log": "plist-lint.log"
+    },
+    {
+      "check": "existing_tracked_repository_privacy",
+      "status": "passed",
+      "log": "privacy-check.log"
+    },
+    {
+      "check": "keyboard_state_probe",
+      "status": "completed",
+      "scope": "current sources with synthetic ASCII document proxy, not physical device",
+      "log": "keyboard-probe-output.txt"
+    },
+    {
+      "check": "core_probe",
+      "status": "completed",
+      "scope": "optimized current Swift source",
+      "log": "core-probe/output.txt"
+    },
+    {
+      "check": "core_performance_sample",
+      "status": "completed",
+      "scope": "single machine algorithm timings, not UI latency or peak memory",
+      "priority": "deferred, large text is infrequent",
+      "log": "core-benchmark.txt"
+    },
+    {
+      "check": "web_source_vm_probe",
+      "status": "completed",
+      "scope": "transpiled current TypeScript sources and actual service worker callbacks, not browser update acceptance",
+      "log": "web-probes.json"
+    },
+    {
+      "check": "web_browser_interactions",
+      "status": "completed",
+      "scope": "local synthetic-text copy and dialog focus checks in Codex In-app Browser",
+      "log": "web-browser-evidence.json"
+    }
+  ],
+  "environment_failures_preserved": [
+    "swift-test.log",
+    "swift-test-local-cache.log",
+    "xcode-list.stderr",
+    "xcode-project.json"
+  ],
+  "temporary_web_server": {
+    "address": "127.0.0.1:8765",
+    "status": "stopped",
+    "verification": "server exited, connection check failed as expected"
+  },
+  "pending_acceptance": [
+    "physical iOS keyboard integration",
+    "Full Access disabled persistence",
+    "VoiceOver",
+    "combined characters in UITextField UITextView WKWebView",
+    "browser offline cross-version service worker lifecycle",
+    "older system and browser matrix"
+  ],
+  "next_work": "Prioritize ordinary editing correctness and compatibility; use this checkpoint before product changes. Do not repeat completed builds unless new product changes require them."
+}

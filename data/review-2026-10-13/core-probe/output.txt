@@ -1,0 +1,32 @@
+escape input="\\u{Z \\u{41}" output="\\u{Z \\u{41}" issues=1
+escape input="\\uZZ\\u0041" output="\\uZZ\\u0041" issues=1
+escape input="\\u{000000000041}" output="A" issues=0
+escape input="&#Z &#65;" output="&#Z &#65;" issues=1
+benchmark pattern="\\u{Z" bytes=8000 seconds=0.005870833323569968 issues=2000
+benchmark pattern="\\u{Z" bytes=16000 seconds=0.021727125014876947 issues=4000
+benchmark pattern="\\u{Z" bytes=32000 seconds=0.10316241669352166 issues=8000
+benchmark pattern="\\u{Z" bytes=64000 seconds=0.5156915833358653 issues=16000
+benchmark pattern="&#Z" bytes=6000 seconds=0.0035391249984968454 issues=2000
+benchmark pattern="&#Z" bytes=12000 seconds=0.014988666662247851 issues=4000
+benchmark pattern="&#Z" bytes=24000 seconds=0.06330150002031587 issues=8000
+benchmark pattern="&#Z" bytes=48000 seconds=0.2164129999873694 issues=16000
+IDN input="1234" output="1234"
+IDN input="example.123" output="example.123"
+IDN input="1.2.3.4" output="1.2.3.4"
+IDN input="1.2.3" output="1.2.3"
+IDN input="001.002.003.004" output="001.002.003.004"
+IDN input="1.2.3.0x4" output="1.2.3.0x4"
+IDN input="faß.de" output="xn--fa-hia.de"
+IDN input="\u{200D}.com" error=main.UnicodeConversionError.invalidIDN("The domain name is not valid under UTS #46.")
+IDN input="a‍b.com" error=main.UnicodeConversionError.invalidIDN("The domain name is not valid under UTS #46.")
+IDN input="क्‍ष.com" output="xn--11b2ezcw70k.com"
+IDN input="نامه‌ای.com" output="xn--mgba3gch31f060k.com"
+IDN input="aא.com" error=main.UnicodeConversionError.invalidIDN("The domain name is not valid under UTS #46.")
+IDN input="😀.com" output="xn--e28h.com"
+braille input="?" encoded="⠦" decoded="his"
+braille input="\"" encoded="⠶" decoded="were"
+braille input=";" encoded="⠆" decoded="be"
+braille input="a? b" encoded="⠁⠦ ⠰⠃" decoded="a? b"
+braille input="12aB" encoded="⠼⠁⠃⠰⠁⠠⠃" decoded="12aB"
+braille input="12a" encoded="⠼⠁⠃⠰⠁" decoded="12a"
+braille input="12AB" encoded="⠼⠁⠃⠰⠠⠠⠠⠁⠠⠃" decoded="12AB"

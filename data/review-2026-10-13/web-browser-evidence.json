@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-10-13T03:13:15.796Z",
+  "surface": "Codex In-app Browser",
+  "url": "http://127.0.0.1:8765/",
+  "syntheticInput": "甲乙丙 丁戊己",
+  "copy": {
+    "selectedResultSubstring": "甲乙丙",
+    "nativeSuperC": "甲乙丙",
+    "playwrightMetaC": "甲乙丙",
+    "buttonCopy": "甲乙丙 丁戊己",
+    "conclusion": "Partial copy overwrite was not reproduced through IAB keyboard automation. VM handler probe remains separate evidence. No old clipboard contents were read; synthetic sentinel was written before clipboard reads."
+  },
+  "dialog": {
+    "open": true,
+    "matchesModal": false,
+    "initialFocus": "PRE.dialog-output",
+    "tabPresses": 5,
+    "finalFocus": "BODY",
+    "focusInsideDialog": false,
+    "conclusion": "Browser-confirmed focus escapes the visually modal full-result dialog."
+  },
+  "screenshots": [
+    "web-copy-selected.jpg",
+    "web-dialog-open.jpg",
+    "web-dialog-tab-leak.jpg"
+  ],
+  "limitations": [
+    "No real Chinese IME composition acceptance test",
+    "No mobile Safari/Firefox test",
+    "No browser end-to-end service-worker update/cache test",
+    "No large-text browser latency measurement"
+  ]
+}

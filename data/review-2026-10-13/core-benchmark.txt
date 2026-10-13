@@ -1,0 +1,6 @@
+Swift UnicodeCore micro benchmark; optimized swiftc -O; inputBytes=1048576; styles=35
+OS=Version 26.5.1 (Build 25F80); processorCount=10
+all_styles_full_input seconds=3.221352916676551 outputBytes=102109032
+all_styles_80_grapheme_preview seconds=0.00037858335417695343 outputBytes=7944
+zalgo_once_count3_both_seed123 seconds=1.4543603333295323 outputBytes=13631488
+zalgo_same_parameters_three_computations seconds=4.377725916681811 outputBytes=40894464

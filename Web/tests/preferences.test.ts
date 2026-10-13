@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_PREFERENCES, normalizePreferences } from '../src/state/preferences.js';
+
+test('malformed preference containers and fields fall back independently',()=>{
+  for(const value of [null,undefined,42,'invalid',[]])assert.deepEqual(normalizePreferences(value,'en'),DEFAULT_PREFERENCES);
+  const preferences=normalizePreferences({locale:'ja',theme:'dark',autoUpdate:false,selectedStyle:null,favoriteStyles:null,escapeFormat:'unknown',escapeMode:4,interleaveCharacter:'missing',interleaveCustom:8,interleavePosition:'missing',zalgoCount:NaN,zalgoPlacement:null,zalgoSkipWhitespace:'false',selectedOverlay:[],dakutenCategories:{},fileLimitMiB:Infinity,blurRadiusPx:null,unknown:'ignored'},'en');
+  assert.deepEqual(preferences,{...DEFAULT_PREFERENCES,locale:'ja',theme:'dark',autoUpdate:false});
+});
+
+test('valid preferences survive recovery while enum arrays are filtered and deduplicated',()=>{
+  const preferences=normalizePreferences({locale:'zh-Hans',selectedStyle:'mathBold',favoriteStyles:['sans','missing','sans',null,'mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','unknown','emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:2.7},'en');
+  assert.deepEqual(preferences,{...DEFAULT_PREFERENCES,locale:'zh-Hans',selectedStyle:'mathBold',favoriteStyles:['sans','mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:3});
+  assert.deepEqual(normalizePreferences({favoriteStyles:[],dakutenCategories:[]},'en').dakutenCategories,[]);
+});
+
+test('numeric preferences stay within UI limits',()=>{
+  assert.equal(normalizePreferences({zalgoCount:99,fileLimitMiB:101,blurRadiusPx:99},'en').zalgoCount,15);
+  assert.equal(normalizePreferences({zalgoCount:-1,fileLimitMiB:-4,blurRadiusPx:-9},'en').fileLimitMiB,1);
+  assert.equal(normalizePreferences({zalgoCount:4.9,fileLimitMiB:101,blurRadiusPx:99},'en').zalgoCount,4);
+  assert.equal(normalizePreferences({fileLimitMiB:101},'en').fileLimitMiB,100);
+  assert.equal(normalizePreferences({blurRadiusPx:99},'en').blurRadiusPx,42);
+});
+
+test('default and stored arrays are isolated between preference loads',()=>{
+  const first=normalizePreferences(null,'en');const second=normalizePreferences(null,'en');
+  first.favoriteStyles.push('mathBold');first.dakutenCategories.length=0;
+  assert.deepEqual(second.favoriteStyles,[]);assert.deepEqual(second.dakutenCategories,DEFAULT_PREFERENCES.dakutenCategories);
+  assert.deepEqual(DEFAULT_PREFERENCES.favoriteStyles,[]);
+  const stored={favoriteStyles:['sans'],dakutenCategories:['emoji']};const restored=normalizePreferences(stored,'en');
+  restored.favoriteStyles.push('mathBold');restored.dakutenCategories.push('whitespace');
+  assert.deepEqual(stored,{favoriteStyles:['sans'],dakutenCategories:['emoji']});
+});

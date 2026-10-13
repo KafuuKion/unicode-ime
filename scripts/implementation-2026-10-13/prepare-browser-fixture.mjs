@@ -1,0 +1,23 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import ts from '../../Web/node_modules/typescript/lib/typescript.js';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const fixtureName='__browser_regression_tab_20261013';
+const fixture=path.join(root,'Web/dist',fixtureName);
+await fs.mkdir(fixture,{recursive:false});
+await fs.cp(path.join(root,'Web/dist/assets'),path.join(fixture,'assets'),{recursive:true});
+for(const name of ['index.html','styles.css','service-worker.js','manifest.webmanifest','icon.svg'])await fs.copyFile(path.join(root,'Web/dist',name),path.join(fixture,name));
+const config=JSON.parse(await fs.readFile(path.join(root,'Web/tsconfig.json'),'utf8'));
+const sourcePath=path.join(root,'Web/src/ui/app.ts'),source=await fs.readFile(sourcePath,'utf8');
+const options=ts.convertCompilerOptionsFromJson(config.compilerOptions,path.join(root,'Web'));
+if(options.errors.length)throw new Error(ts.formatDiagnosticsWithColorAndContext(options.errors,{getCanonicalFileName:name=>name,getCurrentDirectory:()=>root,getNewLine:()=> '\n'}));
+const compiled=ts.transpileModule(source,{compilerOptions:options.options,fileName:sourcePath,reportDiagnostics:true});
+if(compiled.diagnostics?.some(diagnostic=>diagnostic.category===ts.DiagnosticCategory.Error))throw new Error('UI fixture transpilation failed');
+await fs.writeFile(path.join(fixture,'assets/ui/app.js'),compiled.outputText);
+const hash=text=>createHash('sha256').update(text).digest('hex');
+const provenance={timestamp:new Date().toISOString(),fixture,sourcePath,sourceSha256:hash(source),uiModuleSha256:hash(compiled.outputText),coreModuleSha256:hash(await fs.readFile(path.join(fixture,'assets/core/idn.js'))),scope:'Already-built frozen static shell and core plus current app.ts single-module TypeScript transpilation using project compiler options; not a full final build or semantic typecheck',reason:'Root agent stream disconnected before rebuilding the explicit dialog Tab cycle; product source and original compiled files remain untouched',compilerVersion:ts.version};
+await fs.writeFile(path.join(root,'data/implementation-2026-10-13/browser-fixture-provenance.json'),JSON.stringify(provenance,null,2)+'\n');
+process.stdout.write(JSON.stringify(provenance,null,2)+'\n');

@@ -1,0 +1,348 @@
+{
+  "timestamp": "2026-10-13T04:29:37.963Z",
+  "browser": "firefox",
+  "mode": "paste",
+  "headless": true,
+  "scope": "Real installed browser with native protocol keyboard/mouse actions and short synthetic input; clipboard API calls observed without permission changes",
+  "checks": [
+    {
+      "name": "result: selection trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [
+            {
+              "key": "c",
+              "metaKey": true,
+              "ctrlKey": false,
+              "defaultPrevented": false,
+              "isTrusted": true,
+              "selectionLength": 3
+            }
+          ],
+          "copies": [
+            {
+              "defaultPrevented": false,
+              "isTrusted": true,
+              "selectionLength": 3
+            }
+          ],
+          "writes": []
+        },
+        "paste": {
+          "matches": true,
+          "length": 3,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "result: entireResult trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [
+            {
+              "key": "c",
+              "metaKey": true,
+              "ctrlKey": false,
+              "defaultPrevented": true,
+              "isTrusted": true,
+              "selectionLength": 0
+            }
+          ],
+          "copies": [],
+          "writes": [
+            {
+              "status": "fulfilled",
+              "characterLength": 7
+            }
+          ]
+        },
+        "paste": {
+          "matches": true,
+          "length": 7,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "result: button trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [],
+          "copies": [],
+          "writes": [
+            {
+              "status": "fulfilled",
+              "characterLength": 7
+            }
+          ]
+        },
+        "paste": {
+          "matches": true,
+          "length": 7,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "dialog: selection trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [
+            {
+              "key": "c",
+              "metaKey": true,
+              "ctrlKey": false,
+              "defaultPrevented": false,
+              "isTrusted": true,
+              "selectionLength": 3
+            }
+          ],
+          "copies": [
+            {
+              "defaultPrevented": false,
+              "isTrusted": true,
+              "selectionLength": 3
+            }
+          ],
+          "writes": []
+        },
+        "paste": {
+          "matches": true,
+          "length": 3,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "dialog: entireResult trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [
+            {
+              "key": "c",
+              "metaKey": true,
+              "ctrlKey": false,
+              "defaultPrevented": true,
+              "isTrusted": true,
+              "selectionLength": 0
+            }
+          ],
+          "copies": [],
+          "writes": [
+            {
+              "status": "fulfilled",
+              "characterLength": 7
+            }
+          ]
+        },
+        "paste": {
+          "matches": true,
+          "length": 7,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "dialog: button trusted copy and paste round-trip",
+      "passed": true,
+      "evidence": {
+        "copy": {
+          "keys": [],
+          "copies": [],
+          "writes": [
+            {
+              "status": "fulfilled",
+              "characterLength": 7
+            }
+          ]
+        },
+        "paste": {
+          "matches": true,
+          "length": 7,
+          "event": {
+            "isTrusted": true,
+            "defaultPrevented": false
+          }
+        }
+      }
+    },
+    {
+      "name": "dialog: eight forward and eight reverse Tab presses stay inside",
+      "passed": true,
+      "evidence": {
+        "focus": [
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "コピー",
+            "index": 2
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "入力を置換",
+            "index": 3
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "消去",
+            "index": 4
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "閉じる",
+            "index": 5
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "閉じる",
+            "index": 0
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "PRE",
+            "label": null,
+            "index": 1
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "コピー",
+            "index": 2
+          },
+          {
+            "direction": "forward",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "入力を置換",
+            "index": 3
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "コピー",
+            "index": 2
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "PRE",
+            "label": null,
+            "index": 1
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "閉じる",
+            "index": 0
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "閉じる",
+            "index": 5
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "消去",
+            "index": 4
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "入力を置換",
+            "index": 3
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "BUTTON",
+            "label": "コピー",
+            "index": 2
+          },
+          {
+            "direction": "reverse",
+            "inside": true,
+            "tag": "PRE",
+            "label": null,
+            "index": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "dialog: Escape closes after clipboard regression and returns invoking focus",
+      "passed": true,
+      "evidence": {
+        "focusReturned": true
+      }
+    }
+  ],
+  "clipboardReadback": [],
+  "limitations": [
+    "No real Chinese IME composition test",
+    "No mobile/standalone installation acceptance",
+    "No full service-worker upgrade across versions",
+    "Headless results do not certify every Unicode input or every browser version"
+  ],
+  "officialSources": [
+    "https://developer.mozilla.org/en-US/docs/Web/WebDriver/How_to/Create_BiDi_connection",
+    "https://firefox-source-docs.mozilla.org/remote/Security.html",
+    "https://developer.chrome.com/blog/remote-debugging-port",
+    "https://developer.chrome.com/docs/automation-and-testing/headless",
+    "https://chromedevtools.github.io/devtools-protocol/tot/Input/"
+  ],
+  "version": {
+    "browserName": "firefox",
+    "browserVersion": "157.0.1",
+    "platformName": "mac",
+    "moz:headless": true
+  },
+  "initial": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:157.0) Gecko/20100101 Firefox/157.0",
+    "clipboardAPI": "function"
+  },
+  "cleanup": {
+    "exitCode": 0,
+    "signalCode": null,
+    "processExited": true
+  },
+  "passed": true
+}

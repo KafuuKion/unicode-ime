@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-13",
+  "basis": "Final source after Firefox focus-loop fix; full TypeScript project compile and static package completed.",
+  "sourceSha256": {
+    "Web/src/ui/app.ts": "e9544ea55a6010ec87c3bb0c7b714dc490a54e2c94e7bec0fd8f2e808b29dead",
+    "Web/src/state/preferences.ts": "057f66a9fb03ad34d3efae39f3e0e17e214f200a755f7df5cb98b48e6bfe7db3",
+    "Web/src/styles.css": "70de49866bd9ee25c4f997a66d191d7d1c3c42ef07272c63d999b4f088d91bc9",
+    "Web/public/service-worker.js": "34fa49808c603a2bb090e9b3598594a8a973e8aaa13a6e997b6eebe5d8a9d048",
+    "Web/src/core/idn.ts": "d83e4e347bbffcefcefdeca4490a550fa0ff218e94f74521f1eab9623961346d",
+    "Web/src/core/escapes.ts": "6c8d0407881e3cc5dea1299b143b374d62874c91b59cd0da391a382c15396658",
+    "Packages/UnicodeCore/Sources/UnicodeCore/IDNConverter.swift": "820ff57a8c69e965fed260b237098a8ad48d39d7325ae158faf5604699f9787c",
+    "Packages/UnicodeCore/Sources/UnicodeCore/UnicodeEscapeConverter.swift": "b6993c78a884ea72d7651811e30ae67dcb9f9e6a5c39fad51b6ef81c4eb335fe"
+  },
+  "builtSha256": {
+    "Web/dist/assets/ui/app.js": "0d9c9643a42ee347c4e311b2dbf4140553f6fca7e230081e45e4450336edd373",
+    "Web/dist/assets/core/idn.js": "67a499e10a28a7298cfcc167602b3c6e760c0e96e0a542b5c564cff8d36fd597",
+    "Web/dist/service-worker.js": "d75b8e2b643ae0d7cc5e7be9c249030698a95ee1aa2596f1b054a60302b3ed12"
+  },
+  "builtUiAndIdnMatchBrowserValidatedFixture": true,
+  "buildEvidence": "data/implementation-2026-10-13/web-final-build.json"
+}

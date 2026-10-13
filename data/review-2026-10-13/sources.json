@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-13",
+  "sources": [
+    {
+      "url": "https://url.spec.whatwg.org/#host-parsing",
+      "supports": "special URL host parsing additionally invokes IPv4 parsing for numeric-ending names"
+    },
+    {
+      "url": "https://www.unicode.org/reports/tr46/#ToASCII",
+      "supports": "domain ToASCII transformation is distinct from complete URL host processing"
+    },
+    {
+      "url": "https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard",
+      "supports": "shared-container read and write capability boundary with Full Access"
+    },
+    {
+      "url": "https://developer.apple.com/documentation/uikit/creating-a-custom-keyboard",
+      "supports": "input mode switch button handleInputModeList example"
+    },
+    {
+      "url": "https://developer.apple.com/documentation/uikit/uitextdocumentproxy/adjusttextposition(bycharacteroffset:)",
+      "supports": "public cursor adjustment interface; host Unicode behavior still requires runtime verification"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/show",
+      "supports": "show opens a non-modal dialog"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal",
+      "supports": "showModal makes other elements in the document inert"
+    },
+    {
+      "url": "https://web.dev/articles/service-worker-lifecycle#activate",
+      "supports": "origin-wide CacheStorage and namespaced cleanup"
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter",
+      "supports": "grapheme segmentation capability and older-browser availability"
+    }
+  ]
+}

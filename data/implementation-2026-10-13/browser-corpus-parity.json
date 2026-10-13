@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-10-13T04:19:46.692Z",
+  "chromeEvidence": "data/implementation-2026-10-13/chrome-headless-acceptance-3/results.json",
+  "firefoxEvidence": "data/implementation-2026-10-13/firefox-headless-acceptance-1/results.json",
+  "idnExactMatch": true,
+  "idnInputCount": 23,
+  "idnOperationCount": 46,
+  "copyEventAndWriteExactMatch": true,
+  "copyCaseCount": 6,
+  "excludedFromParity": [
+    "Clipboard readText permission policy: Chrome NotAllowedError; Firefox succeeded",
+    "Firefox native Tab escaped to BODY before explicit application focus cycling"
+  ]
+}

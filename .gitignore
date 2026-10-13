@@ -9,3 +9,5 @@ Web/node_modules/
 Web/dist/
 Web/.test-dist/
 __pycache__/
+# Local browser profiles and archived build output from compatibility acceptance.
+__deprecated/implementation-2026-10-13/
