@@ -55,6 +55,11 @@ final class KeyboardViewController: UIInputViewController {
         keyboardHeightConstraint?.constant = preferredKeyboardHeight
     }
 
+    override func viewWillDisappear(_ animated: Bool) {
+        keyboardState?.cancelTransientInteractions()
+        super.viewWillDisappear(animated)
+    }
+
     private var preferredKeyboardHeight: CGFloat {
         if UIDevice.current.userInterfaceIdiom == .pad { return 410 }
         return view.bounds.width >= 600 ? 300 : 360
@@ -62,6 +67,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textWillChange(_ textInput: UITextInput?) {
         proxyAdapter?.update(textDocumentProxy)
+        keyboardState?.cancelTransientInteractionsIfDocumentChanged()
         keyboardState?.reloadSharedSettings()
     }
 

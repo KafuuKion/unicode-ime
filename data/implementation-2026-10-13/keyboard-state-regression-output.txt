@@ -1,0 +1,48 @@
+Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.
+
+PASS: Controller disappearance cancels transient interactions (source wiring check only)
+PASS: Delete key disappearance cancels transient interactions (source wiring check only)
+PASS: Space key disappearance cancels transient interactions (source wiring check only)
+PASS: Host textWillChange checks document identity after proxy update (source wiring check only)
+PASS: Field preview is created
+PASS: Preview captures document identifier
+PASS: Preview captures original context
+PASS: Unchanged preview applies successfully
+PASS: Valid confirmation records successful operation
+PASS: Successful confirmation is cleared
+PASS: Changed text is preserved without deletion
+PASS: Changed text cancels preview without marking success
+PASS: Changed text prompts a new Apply
+PASS: Identical text in a different document is preserved
+PASS: Changed document prompts a new Apply
+PASS: Moved cursor is preserved without replacement
+PASS: Changed selection invalidates field preview
+PASS: Context refresh proactively clears stale preview
+PASS: Confirm after invalidation remains a no-op
+PASS: Canceled field preview cannot be applied
+PASS: Empty sentence begins automatically shifted
+PASS: One Shift tap turns off automatic uppercase
+PASS: Double Shift tap locks caps from automatic uppercase
+PASS: One Shift tap unlocks caps
+PASS: Double Shift tap locks caps from unshifted state
+PASS: Manual caps lock still unlocks with one tap
+PASS: Typing between Shift taps does not enable caps lock
+PASS: Separated Shift taps remain single taps
+PASS: Shift still selects Option Shift layer
+PASS: Shift still returns to Option layer
+PASS: Immediate cancellation stops repeat and inserts no stray space
+PASS: Canceled space hold never moves the cursor
+PASS: Active long space press still moves the cursor
+PASS: Cancellation exits active cursor mode without insertion or further movement
+PASS: A normal short space press inserts exactly one space
+PASS: Holding Delete still performs repeated deletion
+PASS: Unified cancellation stops an already repeating Delete task
+PASS: Same document identifier does not cancel gestures
+PASS: Normal same-field text refresh permits repeated deletion
+PASS: Changed document identifier cancels active gestures immediately
+PASS: Same text in a new field receives no deletion or stray space
+PASS: New field cursor is preserved
+PASS: Context refresh cancels a space press after a field switch
+PASS: Repeat loop rejects a new field before any deletion without a host callback
+PASS: Space end rejects a new field without a host callback
+State regression: 41 checks, 0 failures

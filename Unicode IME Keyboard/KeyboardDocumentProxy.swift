@@ -21,6 +21,7 @@ final class KeyboardDocumentProxy {
         )
     }
 
+    var documentIdentifier: UUID? { proxy?.documentIdentifier }
     var selectedText: String? { proxy?.selectedText }
     var textBeforeCursor: String? { proxy?.documentContextBeforeInput }
     var textAfterCursor: String? { proxy?.documentContextAfterInput }

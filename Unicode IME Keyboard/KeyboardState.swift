@@ -6,8 +6,10 @@ import UnicodeCore
 
 @MainActor
 final class KeyboardState: ObservableObject {
-    struct FieldConfirmation: Identifiable {
+    struct FieldConfirmation: Identifiable, Equatable {
         let id = UUID()
+        let documentIdentifier: UUID
+        let context: DocumentContext
         let plan: ReplacementPlan
         let output: String
         let operation: KeyboardOperationDescriptor
@@ -116,9 +118,11 @@ final class KeyboardState: ObservableObject {
 
     private let defaults: UserDefaults
     private var zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
-    private var lastShiftTap: Date?
+    private var lastShiftTap: ContinuousClock.Instant?
     private var deleteRepeatTask: Task<Void, Never>?
     private var spaceHoldTask: Task<Void, Never>?
+    private var interactionDocumentIdentifier: UUID?
+    private var spaceGestureActive = false
     private var spaceCursorMode = false
     private var cursorDragOffset = 0
     private let cursorCharacterThreshold: CGFloat = 16
@@ -131,6 +135,7 @@ final class KeyboardState: ObservableObject {
         SharedKeyboardDefaults.registerDefaults()
         self.proxy = proxy
         self.defaults = defaults
+        interactionDocumentIdentifier = proxy.documentIdentifier
 
         let storedLayout = KeyboardLayoutMode(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.layout) ?? ""
@@ -250,10 +255,17 @@ final class KeyboardState: ObservableObject {
     }
 
     func refreshDocumentContext() {
-        hasSelection = proxy.hasSelection
+        cancelTransientInteractionsIfDocumentChanged()
+        let context = proxy.context
+        if let confirmation = fieldConfirmation,
+           proxy.documentIdentifier != confirmation.documentIdentifier || context != confirmation.context {
+            fieldConfirmation = nil
+            notice = "The field, text, or cursor changed. Tap Apply again to preview the current text."
+        }
+        hasSelection = !(context.selectedText ?? "").isEmpty
         returnLabel = proxy.returnLabel
 
-        switch ReplacementTargetPlanner.plan(for: proxy.context) {
+        switch ReplacementTargetPlanner.plan(for: context) {
         case .plan(let plan):
             switch plan.target {
             case .selection: targetLabel = .selection
@@ -281,6 +293,7 @@ final class KeyboardState: ObservableObject {
 
     func handleKey(_ role: KeyboardKeyRole) {
         notice = nil
+        if role != .shift { lastShiftTap = nil }
         switch role {
         case .character(let character): insertPhysicalKey(character)
         case .shift: toggleShift()
@@ -297,33 +310,35 @@ final class KeyboardState: ObservableObject {
     }
 
     func toggleShift() {
-        let now = Date()
         if layout == .option {
+            lastShiftTap = nil
             layout = .optionShift
             return
         }
         if layout == .optionShift {
+            lastShiftTap = nil
             layout = .option
             return
         }
 
-        switch shiftState {
-        case .capsLocked:
+        if shiftState == .capsLocked {
             shiftState = .off
             lastShiftTap = nil
-        case .shifted where lastShiftTap.map({ now.timeIntervalSince($0) <= 0.35 }) == true:
+            return
+        }
+
+        let now = ContinuousClock.now
+        if lastShiftTap.map({ $0.duration(to: now) <= .milliseconds(350) }) == true {
             shiftState = .capsLocked
             lastShiftTap = nil
-        case .shifted:
-            shiftState = .off
-            lastShiftTap = nil
-        case .off:
-            shiftState = .shifted
+        } else {
+            shiftState = shiftState == .off ? .shifted : .off
             lastShiftTap = now
         }
     }
 
     func cycleOptionLayer() {
+        lastShiftTap = nil
         pendingAccent = nil
         switch layout {
         case .option: layout = .optionShift
@@ -335,6 +350,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func insertPhysicalKey(_ physicalKey: String) {
+        lastShiftTap = nil
         let mapped: String
         switch layout {
         case .option, .optionShift:
@@ -369,6 +385,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func deleteOnce() {
+        lastShiftTap = nil
         if pendingAccent != nil {
             pendingAccent = nil
         } else {
@@ -378,11 +395,13 @@ final class KeyboardState: ObservableObject {
     }
 
     func startDeleteRepeat() {
+        cancelTransientInteractionsIfDocumentChanged()
         stopDeleteRepeat()
         deleteOnce()
         deleteRepeatTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 350_000_000)
             while let self, !Task.isCancelled {
+                guard !self.cancelTransientInteractionsIfDocumentChanged() else { return }
                 self.deleteOnce()
                 try? await Task.sleep(nanoseconds: 75_000_000)
             }
@@ -395,18 +414,20 @@ final class KeyboardState: ObservableObject {
     }
 
     func beginSpaceGesture() {
-        spaceHoldTask?.cancel()
-        spaceCursorMode = false
-        cursorDragOffset = 0
+        cancelTransientInteractionsIfDocumentChanged()
+        cancelSpaceGesture()
+        spaceGestureActive = true
         spaceHoldTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 350_000_000)
-            guard !Task.isCancelled else { return }
-            self?.spaceCursorMode = true
+            guard let self, !Task.isCancelled,
+                  !self.cancelTransientInteractionsIfDocumentChanged() else { return }
+            self.spaceCursorMode = true
         }
     }
 
     func updateSpaceDrag(translation: CGFloat) {
-        guard spaceCursorMode else { return }
+        guard !cancelTransientInteractionsIfDocumentChanged(),
+              spaceGestureActive, spaceCursorMode else { return }
         let newOffset = Int(translation / cursorCharacterThreshold)
         let delta = newOffset - cursorDragOffset
         guard delta != 0 else { return }
@@ -415,14 +436,37 @@ final class KeyboardState: ObservableObject {
     }
 
     func endSpaceGesture() {
+        guard !cancelTransientInteractionsIfDocumentChanged(), spaceGestureActive else { return }
+        let shouldInsertSpace = !spaceCursorMode
+        cancelSpaceGesture()
+        if shouldInsertSpace { insertSpace() }
+    }
+
+    func cancelSpaceGesture() {
         spaceHoldTask?.cancel()
         spaceHoldTask = nil
-        if !spaceCursorMode { insertSpace() }
+        spaceGestureActive = false
         spaceCursorMode = false
         cursorDragOffset = 0
     }
 
+    func cancelTransientInteractions() {
+        stopDeleteRepeat()
+        cancelSpaceGesture()
+        lastShiftTap = nil
+    }
+
+    @discardableResult
+    func cancelTransientInteractionsIfDocumentChanged() -> Bool {
+        let documentIdentifier = proxy.documentIdentifier
+        guard documentIdentifier != interactionDocumentIdentifier else { return false }
+        interactionDocumentIdentifier = documentIdentifier
+        cancelTransientInteractions()
+        return true
+    }
+
     func insertSpace() {
+        lastShiftTap = nil
         if let pendingAccent {
             proxy.insert(pendingAccent.spacing)
             self.pendingAccent = nil
@@ -447,6 +491,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func insertReturn(longPress: Bool) {
+        lastShiftTap = nil
         if let pendingAccent {
             proxy.insert(pendingAccent.spacing)
             self.pendingAccent = nil
@@ -529,7 +574,10 @@ final class KeyboardState: ObservableObject {
 
     private func apply(_ operation: KeyboardOperationDescriptor) {
         notice = nil
-        switch ReplacementTargetPlanner.plan(for: proxy.context) {
+        fieldConfirmation = nil
+        let documentIdentifier = proxy.documentIdentifier
+        let context = proxy.context
+        switch ReplacementTargetPlanner.plan(for: context) {
         case .unavailable(let reason):
             notice = reason == .contextUnavailable
                 ? "This app is not exposing text context to the keyboard."
@@ -541,7 +589,13 @@ final class KeyboardState: ObservableObject {
                 return
             }
             if plan.requiresConfirmation {
+                guard let documentIdentifier, proxy.documentIdentifier == documentIdentifier else {
+                    notice = "The text field changed. Tap Apply again to preview the current text."
+                    return
+                }
                 fieldConfirmation = FieldConfirmation(
+                    documentIdentifier: documentIdentifier,
+                    context: context,
                     plan: plan,
                     output: result.output,
                     operation: operation
@@ -554,12 +608,20 @@ final class KeyboardState: ObservableObject {
 
     func confirmFieldReplacement() {
         guard let confirmation = fieldConfirmation else { return }
+        fieldConfirmation = nil
+        let context = proxy.context
+        guard proxy.documentIdentifier == confirmation.documentIdentifier,
+              context == confirmation.context,
+              ReplacementTargetPlanner.plan(for: context) == .plan(confirmation.plan) else {
+            notice = "The field, text, or cursor changed. Tap Apply again to preview the current text."
+            refreshDocumentContext()
+            return
+        }
         completeApply(
             plan: confirmation.plan,
             output: confirmation.output,
             operation: confirmation.operation
         )
-        fieldConfirmation = nil
     }
 
     func cancelFieldReplacement() {

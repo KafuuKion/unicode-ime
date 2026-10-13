@@ -325,6 +325,10 @@ private struct DeleteKey: View {
                     state.stopDeleteRepeat()
                 }
         )
+        .onDisappear {
+            pressed = false
+            state.cancelTransientInteractions()
+        }
         .accessibilityElement()
         .accessibilityLabel("Delete")
         .accessibilityHint("Touch and hold to delete repeatedly")
@@ -361,6 +365,10 @@ private struct SpaceKey: View {
                     state.endSpaceGesture()
                 }
         )
+        .onDisappear {
+            pressed = false
+            state.cancelTransientInteractions()
+        }
         .accessibilityElement()
         .accessibilityLabel("Space")
         .accessibilityValue(state.pendingAccent.map { "Pending \($0.rawValue) accent" } ?? "")

@@ -1,0 +1,3 @@
+Swift parser only; no UIKit type checking or device build.
+Command: swiftc -frontend -parse [all six keyboard Swift files]
+Exit code: 0
