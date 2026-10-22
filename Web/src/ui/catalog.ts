@@ -1,0 +1,336 @@
+// Catalog views for the three sections. Each view builds its rows once and then updates them in
+// place, so typing only touches the preview text that actually changed.
+import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
+import type { DakutenCategory } from '../core/dakuten.js';
+import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
+import { INTERLEAVE_CHARACTERS, interleaveDisplay, type InterleavePosition } from '../core/interleave.js';
+import { TRANSFORMATIONS, type TransformationGroupId, type TransformationId } from '../core/operations.js';
+import { HOST_STYLE_ORDER, TEXT_STYLES, type TextStyleId } from '../core/textStyles.js';
+import type { messages } from '../localization.js';
+import { AppModel } from '../state/model.js';
+import { button, element, field, icon, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { catalogName, StylePreviews } from './result.js';
+
+type Text = ReturnType<typeof messages>;
+
+export interface CatalogHost {
+  readonly model: AppModel;
+  readonly text: Text;
+  save(): void;
+  /** Re-renders everything that depends on the model: catalog rows, results, undo state. */
+  update(): void;
+  /** Tapping the already selected item opens Full Result, matching the native host. */
+  openResult(): void;
+}
+
+export interface SectionView {
+  readonly root: HTMLElement;
+  update(): void;
+}
+
+function group(heading: string): { readonly root: HTMLElement; readonly heading: HTMLHeadingElement; readonly list: HTMLUListElement } {
+  const root = element('section', 'group');
+  const title = element('h2', 'group-heading', heading);
+  const list = element('ul', 'list');
+  root.append(title, list);
+  return { root, heading: title, list };
+}
+
+function check(): SVGSVGElement {
+  const mark = icon('check');
+  mark.classList.add('row-check');
+  return mark;
+}
+interface StyleRow {
+  readonly item: HTMLLIElement;
+  readonly choose: HTMLButtonElement;
+  readonly detail: HTMLSpanElement;
+  readonly star: HTMLButtonElement;
+  favorite: boolean | null;
+}
+
+export class StylesView implements SectionView {
+  readonly root = element('div', 'catalog-view styles-view');
+  private readonly previews = new StylePreviews();
+  private readonly rows = new Map<TextStyleId, StyleRow>();
+  private readonly favorites: ReturnType<typeof group>;
+  private readonly all: ReturnType<typeof group>;
+  private order: string | null = null;
+
+  constructor(private readonly host: CatalogHost) {
+    const ui = host.text.ui;
+    this.favorites = group(ui.favorites);
+    this.all = group(ui.styles);
+    this.root.append(this.favorites.root, this.all.root);
+    for (const id of HOST_STYLE_ORDER) this.rows.set(id, this.row(id));
+  }
+
+  update(): void {
+    const { model, text } = this.host;
+    const target = model.target().text;
+    const selected = model.preferences.selectedStyle;
+    this.regroup();
+    for (const [id, row] of this.rows) {
+      const isSelected = id === selected;
+      row.choose.setAttribute('aria-pressed', String(isSelected));
+      row.item.classList.toggle('selected', isSelected);
+      const detail = !target ? text.ui.noInput
+        : TEXT_STYLES.find(style => style.id === id)?.invisible ? text.ui.invisiblePreview(this.previews.invisibleCount(target))
+        : this.previews.get(target, id);
+      if (row.detail.textContent !== detail) row.detail.textContent = detail;
+      row.detail.classList.toggle('placeholder', !target);
+      const favorite = model.preferences.favoriteStyles.includes(id);
+      if (row.favorite !== favorite) {
+        row.favorite = favorite;
+        row.star.classList.toggle('on', favorite);
+        const name = text.styles[id];
+        setIconLabel(row.star, favorite ? text.ui.removeFavorite(name) : text.ui.addFavorite(name));
+      }
+    }
+  }
+  private row(id: TextStyleId): StyleRow {
+    const name = this.host.text.styles[id];
+    const item = element('li', 'row style-row');
+    const choose = button('', () => this.choose(id), 'row-main');
+    const label = element('span', 'row-text');
+    const detail = element('span', 'row-preview');
+    label.append(element('span', 'row-caption', name), detail);
+    choose.append(label, check());
+    const star = button('', () => this.toggleFavorite(id), 'icon-button star');
+    star.append(icon('star'));
+    item.append(choose, star);
+    return { item, choose, detail, star, favorite: null };
+  }
+
+  private choose(id: TextStyleId): void {
+    const { model } = this.host;
+    if (model.preferences.selectedStyle === id) {
+      this.host.openResult();
+      return;
+    }
+    model.preferences.selectedStyle = id;
+    this.host.save();
+    this.host.update();
+  }
+
+  private toggleFavorite(id: TextStyleId): void {
+    const prefs = this.host.model.preferences;
+    prefs.favoriteStyles = prefs.favoriteStyles.includes(id)
+      ? prefs.favoriteStyles.filter(value => value !== id)
+      : [...prefs.favoriteStyles, id];
+    this.host.save();
+    this.update();
+  }
+
+  /** Favorites lead in the order they were added; moved rows keep keyboard focus. */
+  private regroup(): void {
+    const known = new Set<TextStyleId>(HOST_STYLE_ORDER);
+    const favorites = this.host.model.preferences.favoriteStyles.filter(id => known.has(id));
+    const order = favorites.join(' ');
+    if (order === this.order) return;
+    this.order = order;
+    const focused = document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement) ? document.activeElement : null;
+    const marked = new Set(favorites);
+    this.favorites.list.replaceChildren(...favorites.flatMap(id => this.rows.get(id)?.item ?? []));
+    this.all.list.replaceChildren(...HOST_STYLE_ORDER.filter(id => !marked.has(id)).flatMap(id => this.rows.get(id)?.item ?? []));
+    this.favorites.root.hidden = favorites.length === 0;
+    this.all.heading.classList.toggle('visually-hidden', favorites.length === 0);
+    if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
+  }
+}
+interface TransformationRow {
+  readonly item: HTMLLIElement;
+  readonly choose: HTMLButtonElement;
+}
+
+export class TransformationsView implements SectionView {
+  readonly root = element('div', 'catalog-view transformations-view');
+  private readonly rows = new Map<TransformationId, TransformationRow>();
+  private options: { readonly id: TransformationId; readonly node: HTMLElement | null } | null = null;
+  private animated = false;
+
+  constructor(private readonly host: CatalogHost) {
+    const { text } = host;
+    const groups = new Map<TransformationGroupId, ReturnType<typeof group>>();
+    for (const descriptor of TRANSFORMATIONS) {
+      let section = groups.get(descriptor.group);
+      if (!section) {
+        section = group(text.transformationGroups[descriptor.group]);
+        groups.set(descriptor.group, section);
+        this.root.append(section.root);
+      }
+      const entry = text.transformations[descriptor.id];
+      const item = element('li', 'row transformation-row');
+      const choose = button('', () => this.choose(descriptor.id), 'row-main');
+      const label = element('span', 'row-text');
+      label.append(element('span', 'row-title', entry.title), element('span', 'row-detail', entry.detail));
+      choose.append(label, check());
+      item.append(choose);
+      section.list.append(item);
+      this.rows.set(descriptor.id, { item, choose });
+    }
+  }
+
+  update(): void {
+    const selected = this.host.model.selectedTransformation;
+    for (const [id, row] of this.rows) {
+      row.choose.setAttribute('aria-pressed', String(id === selected));
+      row.item.classList.toggle('selected', id === selected);
+    }
+    if (this.options?.id !== selected) this.showOptions(selected, this.animated && !reducedMotion());
+    this.animated = true;
+  }
+  private choose(id: TransformationId): void {
+    const { model } = this.host;
+    if (model.selectedTransformation === id) {
+      this.host.openResult();
+      return;
+    }
+    model.selectedTransformation = id;
+    this.host.update();
+  }
+
+  /** Options disclose under the selected row; the previous panel collapses while the new one opens. */
+  private showOptions(id: TransformationId, animate: boolean): void {
+    const previous = this.options?.node ?? null;
+    const body = this.buildOptions(id);
+    let node: HTMLElement | null = null;
+    if (body) {
+      node = element('div', 'disclosure');
+      const inner = element('div', 'disclosure-inner');
+      const controls = element('fieldset', 'controls');
+      controls.append(element('legend', 'controls-title', this.host.text.ui.options), body);
+      inner.append(controls);
+      node.append(inner);
+      this.rows.get(id)?.item.append(node);
+    }
+    this.options = { id, node };
+    if (previous) {
+      previous.classList.remove('open');
+      previous.inert = true;
+      if (animate) setTimeout(() => previous.remove(), 320);
+      else previous.remove();
+    }
+    if (node) {
+      if (animate) reflow(node);
+      node.classList.add('open');
+    }
+  }
+  private buildOptions(id: TransformationId): HTMLElement | null {
+    const host = this.host;
+    const { model, text } = host;
+    const prefs = model.preferences;
+    const ui = text.ui;
+    const body = element('div', 'controls-body');
+    const changed = (): void => { host.save(); host.update(); };
+    if (id === 'dakuten' || id === 'handakuten') {
+      const categories: readonly DakutenCategory[] = ['lettersKanaHanNumbers', 'punctuationAndSymbols', 'emoji', 'whitespace'];
+      for (const category of categories) {
+        const box = input('checkbox', 'checkbox');
+        box.checked = prefs.dakutenCategories.includes(category);
+        box.addEventListener('change', () => {
+          const set = new Set(prefs.dakutenCategories);
+          if (box.checked) set.add(category); else set.delete(category);
+          prefs.dakutenCategories = [...set];
+          changed();
+        });
+        body.append(field(ui.dakutenCategories[category], box, 'check-field'));
+      }
+    } else if (id === 'interleave') {
+      const character = element('select');
+      for (const item of INTERLEAVE_CHARACTERS) character.append(option(item.id, `${interleaveDisplay(item)} ${catalogName(text.interleaveCharacters, item.id)}`));
+      character.value = prefs.interleaveCharacter;
+      const position = element('select');
+      const positions: readonly InterleavePosition[] = ['betweenAll', 'replaceWhitespace', 'wordBoundaries', 'replaceHyphenMinus', 'removeExisting'];
+      for (const value of positions) position.append(option(value, ui.interleavePositions[value]));
+      position.value = prefs.interleavePosition;
+      const custom = input('text', 'text-field');
+      custom.value = prefs.interleaveCustom;
+      custom.spellcheck = false;
+      const customField = field(ui.customCharacters, custom);
+      const syncCustom = (): void => { customField.hidden = INTERLEAVE_CHARACTERS.find(item => item.id === character.value)?.value !== null; };
+      syncCustom();
+      character.addEventListener('change', () => { prefs.interleaveCharacter = character.value; syncCustom(); changed(); });
+      position.addEventListener('change', () => { prefs.interleavePosition = position.value as InterleavePosition; changed(); });
+      custom.addEventListener('input', () => { prefs.interleaveCustom = custom.value; changed(); });
+      body.append(field(ui.character, character), field(ui.position, position), customField);
+    } else if (id === 'zalgo') {
+      const count = slider(0, 15);
+      count.value = String(prefs.zalgoCount);
+      paintSlider(count);
+      const caption = element('span', 'field-label', ui.marksPerSide(prefs.zalgoCount));
+      count.addEventListener('input', () => {
+        prefs.zalgoCount = Number(count.value);
+        caption.textContent = ui.marksPerSide(prefs.zalgoCount);
+        changed();
+      });
+      const placement = element('select');
+      const placements: readonly ZalgoPlacement[] = ['postfix', 'prefix', 'both'];
+      for (const value of placements) placement.append(option(value, ui.zalgoPlacements[value]));
+      placement.value = prefs.zalgoPlacement;
+      placement.addEventListener('change', () => { prefs.zalgoPlacement = placement.value as ZalgoPlacement; changed(); });
+      const skip = input('checkbox', 'checkbox');
+      skip.checked = prefs.zalgoSkipWhitespace;
+      skip.addEventListener('change', () => { prefs.zalgoSkipWhitespace = skip.checked; changed(); });
+      const regenerate = button('', () => { model.zalgoSeed = AppModel.randomSeed(); host.update(); }, 'pill-button');
+      regenerate.append(icon('refresh'), element('span', '', ui.regenerate));
+      body.append(field(caption, count, 'slider-field'), field(ui.placement, placement), field(ui.skipWhitespace, skip, 'check-field'), regenerate);
+    } else if (id === 'fixedOverlay') {
+      const overlay = element('select');
+      for (const effect of COMBINING_EFFECTS) overlay.append(option(effect.id, `◌${effect.marks} ${catalogName(text.effects, effect.id)}`));
+      overlay.value = prefs.selectedOverlay;
+      overlay.addEventListener('change', () => { prefs.selectedOverlay = overlay.value; changed(); });
+      body.append(field(ui.overlay, overlay));
+    }
+    return body.childElementCount > 0 ? body : null;
+  }
+}
+export class EscapesView implements SectionView {
+  readonly root = element('div', 'catalog-view escapes-view');
+  private readonly operation: Segmented<'encode' | 'decode'>;
+  private readonly formatField: HTMLLabelElement;
+  private readonly modeField: HTMLLabelElement;
+  private animated = false;
+
+  constructor(private readonly host: CatalogHost) {
+    const { model, text } = host;
+    const ui = text.ui;
+    const prefs = model.preferences;
+    this.operation = segmented(['encode', 'decode'] as const, value => {
+      if (model.escapeOperation === value) return;
+      model.escapeOperation = value;
+      host.update();
+    });
+    this.operation.setLabels({ encode: ui.encode, decode: ui.decode });
+    this.operation.root.setAttribute('aria-label', ui.conversion);
+    const format = element('select');
+    const formats: readonly (readonly [EscapeFormat, string])[] = [
+      ['utf16', 'UTF-16'], ['swift', 'Swift'], ['uPlus', 'U+'], ['htmlHex', 'HTML Hexadecimal'], ['htmlDecimal', 'HTML Decimal'],
+    ];
+    for (const [value, label] of formats) format.append(option(value, label));
+    format.value = prefs.escapeFormat;
+    format.addEventListener('change', () => { prefs.escapeFormat = format.value as EscapeFormat; host.save(); host.update(); });
+    const mode = element('select');
+    const modes: readonly EscapeMode[] = ['common', 'broad'];
+    for (const value of modes) mode.append(option(value, ui[value]));
+    mode.value = prefs.escapeMode;
+    mode.addEventListener('change', () => { prefs.escapeMode = mode.value as EscapeMode; host.save(); host.update(); });
+    this.formatField = field(ui.outputFormat, format);
+    this.modeField = field(ui.decodeMode, mode);
+    const section = group(ui.conversion);
+    const segmentRow = element('li', 'row segment-row');
+    segmentRow.append(this.operation.root);
+    const formatRow = element('li', 'row field-row');
+    formatRow.append(this.formatField, this.modeField);
+    section.list.append(segmentRow, formatRow);
+    this.root.append(section.root);
+  }
+
+  update(): void {
+    const operation = this.host.model.escapeOperation;
+    this.operation.select(operation, this.animated);
+    this.formatField.hidden = operation !== 'encode';
+    this.modeField.hidden = operation !== 'decode';
+    this.animated = true;
+  }
+}

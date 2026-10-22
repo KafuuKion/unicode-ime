@@ -54,7 +54,14 @@ Web/
 │   │   ├── model.ts
 │   │   └── preferences.ts
 │   └── ui/
-│       └── app.ts
+│       ├── app.ts
+│       ├── catalog.ts
+│       ├── result.ts
+│       ├── results.ts
+│       ├── settings.ts
+│       ├── notices.ts
+│       ├── layout.ts
+│       └── dom.ts
 └── tests/
     └── *.test.ts
 ```
@@ -123,7 +130,7 @@ At compact width, the bottom shelf contains a grouped Styles/Transformations/Esc
 
 ## Visual presentation
 
-System, Light, and Dark palettes share the `#35c7c3` accent. Clear uses the Hatsune Miku magenta accent while error text retains danger red. Liquid Glass is an app-wide progressive presentation layer: shell/navigation panels, cards, the editor, controls, Results, Settings, dialogs/notices, and actionable buttons use translucent gradients and backdrop filtering when supported. Unsupported browsers and reduced-transparency or forced-colors preferences receive readable opaque fallbacks. Transformation Options fieldsets remain visibly separate from selected transformation rows. Reduced-motion preferences suppress nonessential panel, dock, theme, and navigation motion without changing state transitions.
+System, Light, and Dark palettes share the `#35c7c3` accent; Light derives darker tint and prominent-fill shades from it so accent text and white-on-accent labels keep readable contrast. Clear uses the Hatsune Miku magenta accent while error text retains danger red. Liquid Glass applies to the whole app as two material layers. Floating surfaces get backdrop-filtered glass when the browser supports it: the sidebar or compact shelf and page toolbar, the Results dock, Full Result, Settings, and notices. In-flow cards, the editor, lists, and controls use translucent fills without their own blur, so glass never stacks on glass and stays reserved for content-overlaying surfaces. Glass elements never sit under an ancestor with opacity, filter, mask, or clip-path, which would flatten their backdrop. Every material is lit from one top-left source. Glass surfaces, cards, and raised controls carry a one-pixel specular rim, drawn as a masked gradient ring on a pseudo-element, so the rim follows any radius and never touches an ancestor of a blurred surface. Depth comes from a fixed shadow ladder: nested cards, in-flow cards, raised beads, floating chrome, and finally the Results dock with the Full Result and Settings sheets that rise over it. That top tier also uses a denser tint, so it reads as the frontmost layer above scrolling content. Buttons, selection indicators, select menus, and checked checkboxes are glossy convex beads, while text fields, switch and slider tracks, and the Transformation Options tray are recessed wells. The editor input is monospaced; previews and results keep the proportional system font so transformed glyphs read naturally. Unsupported browsers and reduced-transparency or forced-colors preferences receive readable opaque fallbacks. Transformation Options fieldsets remain visibly separate from selected transformation rows. Reduced-motion preferences suppress nonessential panel, dock, theme, and navigation motion without changing state transitions.
 
 ## Clipboard and import services
 

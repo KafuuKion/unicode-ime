@@ -5,7 +5,7 @@
 |原生App|`Unicode IME/`|macOS及iOS宿主。`ContentView.swift`包含文本编辑、文件导入、设置和功能面板；`DraftModel.swift`维护文本及撤销；`HostInteractions.swift`处理剪贴板和快捷键|
 |iOS键盘扩展|`Unicode IME Keyboard/`|`KeyboardViewController.swift`管理系统生命周期；`KeyboardState.swift`管理按键、设置及转换状态；`KeyboardDocumentProxy.swift`操作宿主文本；Views与Models提供界面及键位|
 |共享Swift算法|`Packages/UnicodeCore/`|转换、映射表、Punycode及替换目标规划；原生App与键盘共用。最近一次核心回归为85项测试|
-|Web版|`Web/`|TypeScript PWA；`src/core/`是对应转换算法；`src/state/`管理编辑状态与设置；`src/ui/app.ts`管理界面与交互；`public/service-worker.js`负责离线缓存和更新|
+|Web版|`Web/`|TypeScript PWA；`src/core/`是对应转换算法；`src/state/`管理编辑状态与设置；`src/ui/`管理界面与交互（`app.ts`组装外壳、导航与快捷键，`catalog.ts`为三个功能分区，`results.ts`为结果栏与完整结果，`settings.ts`、`notices.ts`、`layout.ts`分别负责设置、提示与更新、视口同步）；`public/service-worker.js`负责离线缓存和更新|
 |构建工程|`Unicode IME.xcodeproj/`、`Web/package.json`|原生多平台目标及Web类型检查、测试和构建入口|
 |原生App测试|`Unicode IMETests/`、`Unicode IMEUITests/`|当前主要是模板和启动测试，未覆盖完整编辑及键盘交互|
 |审查脚本|`scripts/review-2026-10-13/`、`scripts/review-web-2026-10-13.mjs`|核心算法、键盘状态和Web源码定向复现；不会修改产品源码|

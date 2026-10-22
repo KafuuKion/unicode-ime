@@ -3,7 +3,9 @@ const CACHE_PREFIX=`unicode-ime-shell:${encodeURIComponent(SCOPE)}:`;
 const CACHE=`${CACHE_PREFIX}__BUILD_VERSION__`;
 const SHELL=[
   './','./index.html','./styles.css','./manifest.webmanifest','./icon.svg',
-  './assets/main.js','./assets/localization.js','./assets/ui/app.js','./assets/state/model.js','./assets/state/preferences.js',
+  './assets/main.js','./assets/localization.js','./assets/state/model.js','./assets/state/preferences.js',
+  './assets/ui/app.js','./assets/ui/catalog.js','./assets/ui/dom.js','./assets/ui/layout.js','./assets/ui/notices.js',
+  './assets/ui/result.js','./assets/ui/results.js','./assets/ui/settings.js',
   './assets/core/unicode.js','./assets/core/textStyles.js','./assets/core/braille.js',
   './assets/core/fractions.js','./assets/core/interleave.js','./assets/core/combining.js',
   './assets/core/percent.js','./assets/core/escapes.js','./assets/core/punycode.js',

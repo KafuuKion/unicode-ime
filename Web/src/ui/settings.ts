@@ -1,0 +1,211 @@
+// Settings: a glass sheet anchored to its trigger. Groups inside are plain fills, never nested glass.
+import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
+import type { AppModel } from '../state/model.js';
+import type { ThemePreference } from '../state/preferences.js';
+import { button, element, field, icon, iconButton, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+
+type Text = ReturnType<typeof messages>;
+
+export interface SettingsHost {
+  readonly model: AppModel;
+  readonly text: Text;
+  save(): void;
+  setTheme(theme: ThemePreference): void;
+  setBlur(radius: number): void;
+  setLocale(locale: LocaleId): void;
+  checkForUpdate(manual: boolean): void;
+  hideUpdate(): void;
+  /** Called after the panel opened or finished closing. */
+  changed(open: boolean): void;
+  fallbackFocus(): HTMLElement;
+}
+
+const BLUR_MAX = 42;
+
+export class SettingsPanel {
+  readonly root = element('section', 'settings glass');
+  readonly scrim = element('div', 'scrim settings-scrim');
+  private readonly title = element('h2', 'settings-title');
+  private readonly close = iconButton('close', () => this.setOpen(false), 'close-button');
+  private readonly theme: Segmented<ThemePreference>;
+  private readonly themeLabel = element('span', 'field-label');
+  private readonly blurLabel = element('span', 'field-label');
+  private readonly blurSlider = slider(0, BLUR_MAX);
+  private readonly blurInput = input('number', 'number-field');
+  private readonly language = element('select');
+  private readonly languageLabel = element('span', 'field-label');
+  private readonly autoUpdate = input('checkbox', 'switch');
+  private readonly autoUpdateTitle = element('span', 'field-title');
+  private readonly autoUpdateDetail = element('span', 'field-detail');
+  private readonly manualTitle = element('span', 'field-title');
+  private readonly manualDetail = element('span', 'field-detail');
+  private readonly limitLabel = element('span', 'field-label');
+  private readonly limitInput = input('number', 'number-field');
+  private readonly footnote = element('p', 'settings-footnote');
+  private returnFocus: HTMLElement | null = null;
+  private hideTimer = 0;
+  private open = false;
+
+  constructor(private readonly host: SettingsHost) {
+    this.theme = segmented(['system', 'light', 'dark'] as const, value => {
+      host.model.preferences.theme = value;
+      host.save();
+      host.setTheme(value);
+      this.theme.select(value, true);
+    });
+    const prefs = host.model.preferences;
+    this.root.id = 'settings';
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-labelledby', 'settings-title');
+    this.root.hidden = true;
+    this.root.inert = true;
+    this.title.id = 'settings-title';
+    this.scrim.hidden = true;
+    this.scrim.addEventListener('click', () => this.setOpen(false));
+
+    this.blurInput.min = '0';
+    this.blurInput.max = String(BLUR_MAX);
+    this.blurInput.step = '1';
+    this.blurInput.inputMode = 'numeric';
+    const syncBlur = (value: number, updateInput: boolean, updateSlider: boolean): void => {
+      const clamped = Math.min(BLUR_MAX, Math.max(0, Math.round(value)));
+      prefs.blurRadiusPx = clamped;
+      if (updateSlider) this.blurSlider.value = String(clamped);
+      if (updateInput) this.blurInput.value = String(clamped);
+      paintSlider(this.blurSlider);
+      host.setBlur(clamped);
+      host.save();
+    };
+    syncBlur(prefs.blurRadiusPx, true, true);
+    this.blurSlider.addEventListener('input', () => syncBlur(Number(this.blurSlider.value), true, false));
+    this.blurInput.addEventListener('input', () => {
+      const value = Number(this.blurInput.value);
+      if (this.blurInput.value !== '' && Number.isFinite(value) && value >= 0 && value <= BLUR_MAX) syncBlur(value, false, true);
+    });
+    this.blurInput.addEventListener('change', () => {
+      const value = Number(this.blurInput.value);
+      syncBlur(this.blurInput.value !== '' && Number.isFinite(value) ? value : 14, true, true);
+    });
+
+    for (const id of LOCALE_IDS) this.language.append(option(id, localeName(id)));
+    this.language.value = prefs.locale;
+    this.language.addEventListener('change', () => host.setLocale(this.language.value as LocaleId));
+
+    this.autoUpdate.setAttribute('role', 'switch');
+    this.autoUpdate.checked = prefs.autoUpdate;
+    this.autoUpdate.addEventListener('change', () => {
+      prefs.autoUpdate = this.autoUpdate.checked;
+      host.save();
+      if (prefs.autoUpdate) host.checkForUpdate(false);
+      else host.hideUpdate();
+    });
+    const manual = button('', () => host.checkForUpdate(true), 'field action-field');
+    const manualCopy = element('span', 'field-copy');
+    manualCopy.append(this.manualTitle, this.manualDetail);
+    manual.append(manualCopy, icon('refresh'));
+
+    this.limitInput.min = '1';
+    this.limitInput.max = '100';
+    this.limitInput.step = '1';
+    this.limitInput.inputMode = 'numeric';
+    this.limitInput.value = String(prefs.fileLimitMiB);
+    this.limitInput.addEventListener('change', () => {
+      prefs.fileLimitMiB = Math.min(100, Math.max(1, Number(this.limitInput.value) || 1));
+      this.limitInput.value = String(prefs.fileLimitMiB);
+      host.save();
+    });
+    const header = element('header', 'settings-header');
+    header.append(this.title, this.close);
+    const themeRow = element('div', 'field stacked');
+    this.themeLabel.id = 'settings-theme-label';
+    this.theme.root.setAttribute('aria-labelledby', this.themeLabel.id);
+    themeRow.append(this.themeLabel, this.theme.root);
+    const blurRow = element('div', 'field stacked');
+    const blurHead = element('div', 'field-head');
+    blurHead.append(this.blurLabel, unit(this.blurInput, 'px'));
+    blurRow.append(blurHead, this.blurSlider);
+    const autoCopy = element('span', 'field-copy');
+    autoCopy.append(this.autoUpdateTitle, this.autoUpdateDetail);
+    // The body scrolls inside a fixed shell so the panel's rim and header stay put.
+    const body = element('div', 'settings-body');
+    body.append(
+      settingsGroup(themeRow, blurRow),
+      settingsGroup(field(this.languageLabel, this.language)),
+      settingsGroup(field(autoCopy, this.autoUpdate, 'switch-field'), manual),
+      settingsGroup(field(this.limitLabel, unit(this.limitInput, 'MiB'))),
+      this.footnote,
+    );
+    this.root.append(header, body);
+    this.theme.select(prefs.theme, false);
+    this.localize();
+  }
+
+  get isOpen(): boolean { return this.open; }
+
+  localize(): void {
+    const ui = this.host.text.ui;
+    this.title.textContent = ui.settings;
+    setIconLabel(this.close, ui.close);
+    this.themeLabel.textContent = ui.theme;
+    this.theme.setLabels({ system: ui.themeSystem, light: ui.themeLight, dark: ui.themeDark });
+    this.blurLabel.textContent = ui.blurAmount;
+    this.blurSlider.setAttribute('aria-label', ui.blurAmount);
+    this.blurInput.setAttribute('aria-label', ui.blurAmount);
+    this.languageLabel.textContent = ui.language;
+    this.language.value = this.host.model.preferences.locale;
+    this.autoUpdateTitle.textContent = ui.autoUpdate;
+    this.autoUpdateDetail.textContent = ui.autoUpdateDetail;
+    this.manualTitle.textContent = ui.manualUpdate;
+    this.manualDetail.textContent = ui.manualUpdateDetail;
+    this.limitLabel.textContent = ui.maximumFileSize;
+    this.footnote.textContent = ui.preferencesHelp;
+  }
+  setOpen(open: boolean): void {
+    if (open === this.open) return;
+    this.open = open;
+    clearTimeout(this.hideTimer);
+    if (open) {
+      this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      this.root.hidden = false;
+      this.scrim.hidden = false;
+      this.root.inert = false;
+      reflow(this.root);
+      this.root.classList.add('visible');
+      this.scrim.classList.add('visible');
+      this.host.changed(true);
+      queueMicrotask(() => { if (this.open) this.close.focus({ preventScroll: true }); });
+      return;
+    }
+    // Only move focus back when it was inside the panel; a tap on navigation keeps its own focus.
+    const active = document.activeElement;
+    const restore = !active || active === document.body || this.root.contains(active);
+    this.root.classList.remove('visible');
+    this.scrim.classList.remove('visible');
+    this.root.inert = true;
+    this.host.changed(false);
+    const target = this.returnFocus;
+    this.returnFocus = null;
+    if (restore) {
+      const usable = target?.isConnected && !(target instanceof HTMLButtonElement && target.disabled) && !target.closest('[inert], [hidden]');
+      (usable && target ? target : this.host.fallbackFocus()).focus({ preventScroll: true });
+    }
+    this.hideTimer = window.setTimeout(() => {
+      if (this.open) return;
+      this.root.hidden = true;
+      this.scrim.hidden = true;
+    }, reducedMotion() ? 0 : 320);
+  }
+}
+
+function settingsGroup(...rows: HTMLElement[]): HTMLDivElement {
+  const node = element('div', 'settings-group');
+  node.append(...rows);
+  return node;
+}
+
+/** Number field with a trailing unit, read as one control. */
+function unit(control: HTMLInputElement, suffix: string): HTMLSpanElement {
+  const node = element('span', 'unit-field');
+  node.append(control, element('span', 'unit', suffix));
+  return node;
+}
