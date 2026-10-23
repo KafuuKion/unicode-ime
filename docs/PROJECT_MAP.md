@@ -11,6 +11,7 @@
 |审查脚本|`scripts/review-2026-10-13/`、`scripts/review-web-2026-10-13.mjs`|核心算法、键盘状态和Web源码定向复现；不会修改产品源码|
 |审查原始数据|`data/review-2026-10-13/`|测试、构建、定向探针、基准及浏览器证据|
 |当前状态与决策|`PROJECT_STATUS.md`、`docs/review-2026-10-13.md`、`docs/implementation-2026-10-13.md`|当前基线、审查结论、实施结果与验收边界|
+|视觉需求与恢复|`docs/visual-restoration-2026-10-23.md`、`data/visual-restoration-2026-10-23/`、`scripts/visual-restoration-2026-10-23/`|早期原始用户消息、逐组件对照、Claude基线、视觉修改及本地浏览器验收|
 |历史记录|`semantic-review/`、`__deprecated/`|早期审查及旧留档；结论需对当前源码复核|
 
 产品源码的原基准为`f57a37729d1cc759d995df68b2439d6e86c6ab71`；进一步改动前的基线commit为`4e8792822dcdfdfc6cadc1c78dfe0091c1c6944d`。当前状态以根目录PROJECT_STATUS.md为准。

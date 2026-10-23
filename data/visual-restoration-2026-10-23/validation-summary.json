@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-23",
+  "scope": "Web visual materials",
+  "passed": true,
+  "unitChecks": {
+    "typecheck": {
+      "command": "npm run typecheck",
+      "working_directory": "Web",
+      "exit_code": 0,
+      "result": "passed",
+      "log": "typecheck.log"
+    },
+    "test": {
+      "command": "npm test",
+      "working_directory": "Web",
+      "exit_code": 0,
+      "result": "passed",
+      "tests": 21,
+      "passed": 21,
+      "failed": 0,
+      "log": "web-test.log"
+    }
+  },
+  "build": {
+    "command": "npm run --ignore-scripts build",
+    "workingDirectory": "Web",
+    "exitCode": 0,
+    "log": "build.log",
+    "note": "Skipped prebuild deletion; previous dist was moved to __deprecated before the initial build."
+  },
+  "browser": {
+    "engine": "Codex in-app Chromium browser",
+    "geometry": [
+      {
+        "state": "phone-options-dark",
+        "viewport": {
+          "height": 844,
+          "width": 390
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      },
+      {
+        "state": "phone-options-light-settled",
+        "viewport": {
+          "height": 844,
+          "width": 390
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      },
+      {
+        "state": "phone-320",
+        "viewport": {
+          "height": 740,
+          "width": 320
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      },
+      {
+        "state": "tablet-768",
+        "viewport": {
+          "height": 1024,
+          "width": 768
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      },
+      {
+        "state": "desktop-dark-settled",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      },
+      {
+        "state": "desktop-light-final",
+        "viewport": {
+          "height": 720,
+          "width": 1280
+        },
+        "noHorizontalOverflow": true,
+        "dockAboveShelf": true,
+        "dockActionsInOneRow": true,
+        "utilityTargets44": true
+      }
+    ],
+    "reducedTransparency": "opaque materials and no blur verified",
+    "forcedColors": "opaque system surfaces and no blur verified; final desktop screenshot retained",
+    "reducedMotion": "settings transition disabled",
+    "blurPreference": {
+      "valuesCheckedPx": [
+        0,
+        14,
+        42
+      ],
+      "cardMultiplier": 0.8,
+      "controlMultiplier": 0.6
+    },
+    "layers": "Full Result remains open under Settings; navigation stays above both",
+    "consoleErrorsOrWarnings": 0
+  },
+  "observationNotes": [
+    "phone-dark was captured during the dock entrance scale animation, temporarily reducing its measured 44px target to less than 44px. Settled phone and desktop measurements passed. Intermediate observations are retained."
+  ],
+  "staticOnly": [
+    "No-backdrop-filter fallback inspected in source; not a separate unsupported browser runtime."
+  ],
+  "notCovered": [
+    "Physical iPhone/PWA visual acceptance",
+    "Safari/Firefox rendering",
+    "Native Swift app and keyboard"
+  ],
+  "builtSHA256": {
+    "styles.css": "2caa7a40b4acd8f893cb097768ba872705e19b96d87b1959d4a0a10b30688257",
+    "index.html": "0ade70d81bec66947c97f899f078a7904a7177c349ba1126fdb703d5b0cd7b86",
+    "service-worker.js": "68aefc1876338dbd43e38203c543ce9d38cb7cc0093606dc37f8e31d3fb0b00e"
+  },
+  "remotePushOrDeployment": false
+}

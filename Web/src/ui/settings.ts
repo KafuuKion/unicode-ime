@@ -1,4 +1,4 @@
-// Settings: a glass sheet anchored to its trigger. Groups inside are plain fills, never nested glass.
+// Settings: a glass sheet anchored to its trigger, with translucent groups and glass controls.
 import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
 import type { AppModel } from '../state/model.js';
 import type { ThemePreference } from '../state/preferences.js';

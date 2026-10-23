@@ -1,0 +1,33 @@
+
+> unicode-ime-web@1.0.0 test
+> tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js
+
+✔ percent conversion preserves ASCII and strictly decodes UTF-8 runs (0.8055ms)
+✔ all escape formats encode and common/broad modes decode (0.324208ms)
+✔ invalid escape candidates recover at the next supported candidate (0.442291ms)
+✔ many unterminated candidates preserve fragments and decode the valid suffix (3.002083ms)
+✔ RFC 3492 Punycode and validated nontransitional IDN vectors match native (1.814584ms)
+✔ IDN numeric labels preserve domain spelling and match native vectors (0.294167ms)
+✔ IDN validation preserves mapped-label, Bidi, DNS length, and root-dot checks (0.371208ms)
+✔ IDN Bidi rules accept RTL digits and NSM tails and reject mixed directions (0.590084ms)
+✔ malformed preference containers and fields fall back independently (1.0905ms)
+✔ valid preferences survive recovery while enum arrays are filtered and deduplicated (0.109875ms)
+✔ numeric preferences stay within UI limits (0.091ms)
+✔ default and stored arrays are isolated between preference loads (0.066291ms)
+✔ all 35 reviewed style tables have 95 printable-ASCII scalar entries (1.535292ms)
+✔ every visible style has an independent representative native vector (9.42525ms)
+✔ tag maps printable ASCII and backwards variants preserve graphemes (0.381041ms)
+✔ style conversion preserves unsupported text without normalization (0.05325ms)
+✔ Braille follows native indicators, contractions, ambiguities, and preservation (0.818416ms)
+✔ all fraction outputs match signed parsing without reduction (0.2675ms)
+✔ complete interleave catalog and all positions are grapheme-aware (9.582416ms)
+✔ all fixed effects exist and Zalgo is stable until seed changes (0.644916ms)
+✔ dakuten categories and halfwidth Katakana preserve grapheme behavior (1.07275ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.934334

@@ -1,8 +1,7 @@
-/* Unicode IME — Liquid Glass for the web.
-   One light source from the upper left. Every raised surface carries a specular rim and a lift; the lift
-   grows from cards to controls to floating glass, and the Results dock floats highest of all. Only floating
-   chrome blurs what lies behind it, so glass never stacks on glass. Never put opacity, filter, mask, or
-   clip-path on an ancestor of a backdrop-filter. */
+/* Unicode IME: translucent glass, lit from the upper left. Cards, controls and floating surfaces share
+   a soft edge reflection and depth. Backdrop blur follows the saved preference; nested controls sample
+   their own material while the outer surface diffuses the page. Keep opacity, filter, mask and clip-path
+   off ancestors of glass surfaces so their backdrop remains available. */
 
 :root {
   color-scheme: light;
@@ -29,29 +28,33 @@
   /* Specular rim: bright where the light lands (top-left), a softer glint on the far edge, faint between. */
   --rim: linear-gradient(135deg, rgb(255 255 255 / .98), rgb(255 255 255 / .34) 26%, rgb(255 255 255 / .1) 52%, rgb(255 255 255 / .3) 78%, rgb(255 255 255 / .82));
   --contour: rgb(16 48 46 / .13);
-  /* Cards: in-flow frosted slabs, no blur. The sheen spans a fixed height so long lists stay even. */
-  --card: linear-gradient(rgb(255 255 255 / .5), rgb(255 255 255 / 0) 120px) top / 100% 120px no-repeat, rgb(255 255 255 / .56);
+  /* Cards: translucent panes. A fixed-height reflection keeps long lists visually even. */
+  --card: linear-gradient(145deg, rgb(255 255 255 / .34), rgb(255 255 255 / 0) 120px) top / 100% 120px no-repeat, rgb(255 255 255 / .26);
   --card-volume: inset 0 -1px 2px rgb(16 48 46 / .045);
   /* Beads: raised controls with a lit crown, a cooler belly, and light gathering again at the lower lip. */
-  --bead: linear-gradient(rgb(255 255 255 / .98), rgb(255 255 255 / .9) 30%, rgb(236 244 244 / .82) 72%, rgb(247 251 251 / .92));
-  --bead-volume: inset 0 1px 0 #fff, inset 0 -1.5px 2px rgb(16 48 46 / .09), inset 0 -6px 10px -6px rgb(16 48 46 / .07);
-  --bead-prominent: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / 0) 48%), linear-gradient(#1a9a96, #0a6e6a);
+  --bead: linear-gradient(145deg, rgb(255 255 255 / .58), rgb(255 255 255 / .28) 44%, rgb(226 243 242 / .16) 76%, rgb(255 255 255 / .36));
+  --bead-volume: inset 0 1px 1px rgb(255 255 255 / .8), inset 0 -1px 2px rgb(16 48 46 / .07), inset 1px 0 8px rgb(255 255 255 / .22);
+  --bead-prominent: linear-gradient(145deg, rgb(255 255 255 / .42), rgb(255 255 255 / 0) 48%), linear-gradient(155deg, rgb(53 199 195 / .42), rgb(20 143 139 / .18));
+  --on-glass-prominent: #085e5b;
   --prominent-volume: inset 0 1px 0 rgb(255 255 255 / .42), inset 0 -2px 3px rgb(0 40 38 / .26);
-  --prominent-glow: 0 4px 14px rgb(11 119 115 / .32);
-  --bead-tint: linear-gradient(rgb(255 255 255 / .95), rgb(232 249 248 / .86) 34%, rgb(204 238 236 / .78) 76%, rgb(226 247 246 / .88));
-  --knob: linear-gradient(#fff, #f2f6f6);
+  --prominent-glow: 0 4px 14px rgb(11 119 115 / .18);
+  --bead-tint: linear-gradient(145deg, rgb(255 255 255 / .52), rgb(136 232 225 / .22) 52%, rgb(53 199 195 / .12) 76%, rgb(255 255 255 / .3));
+  --knob: linear-gradient(145deg, rgb(255 255 255 / .88), rgb(233 255 253 / .6) 48%, rgb(53 199 195 / .25));
   --knob-lift: 0 0 0 .5px rgb(16 48 46 / .1), 0 2px 5px rgb(16 48 46 / .2), 0 6px 14px rgb(16 48 46 / .1);
   /* Wells: recessed tracks lit along their lower lip. */
   --well: rgb(20 33 32 / .075);
   --tray: rgb(20 33 32 / .035);
   --recess: inset 0 1px 2.5px rgb(16 48 46 / .16), inset 0 0 0 .5px rgb(16 48 46 / .07), 0 1px 0 rgb(255 255 255 / .7);
   --recess-soft: inset 0 1px 3px rgb(16 48 46 / .08), inset 0 0 0 .5px rgb(16 48 46 / .05), 0 1px 0 rgb(255 255 255 / .6);
-  --field: rgb(255 255 255 / .74);
-  /* Glass: floating chrome with a backdrop blur. The dock and its sheets are denser so text behind stays a haze. */
-  --glass-tint: rgb(248 252 252 / .52);
-  --dock-tint: rgb(250 253 253 / .7);
-  --glass-sheen: linear-gradient(rgb(255 255 255 / .46), rgb(255 255 255 / .08) 34%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / .16));
-  --glass-blur: blur(var(--blur-radius, 18px)) saturate(175%);
+  --field: rgb(255 255 255 / .3);
+  --track-fill: rgb(53 199 195 / .46);
+  /* Floating glass: keep the tint light enough to reveal blurred content; depth comes from the rim and lift. */
+  --glass-tint: rgb(248 252 252 / .28);
+  --dock-tint: rgb(250 253 253 / .38);
+  --glass-sheen: radial-gradient(ellipse at 0 0, rgb(255 255 255 / .28), transparent 58%), linear-gradient(160deg, rgb(255 255 255 / .24), rgb(255 255 255 / .03) 34%, rgb(255 255 255 / 0) 62%, rgb(255 255 255 / .12));
+  --glass-blur: blur(var(--blur-radius, 14px)) saturate(175%);
+  --card-blur: blur(calc(var(--blur-radius, 14px) * .8)) saturate(145%);
+  --control-blur: blur(calc(var(--blur-radius, 14px) * .6)) saturate(150%);
   --glass-volume: inset 0 1px 14px rgb(255 255 255 / .34), inset 0 -10px 18px -12px rgb(16 48 46 / .07);
   /* Lift tiers: nested card → in-flow card → bead → floating chrome → dock. */
   --lift-0: 0 0 0 .5px var(--contour), 0 1px 2px rgb(16 48 46 / .05);
@@ -96,24 +99,26 @@
   --hover-veil: rgb(255 255 255 / .05);
   --rim: linear-gradient(135deg, rgb(255 255 255 / .42), rgb(255 255 255 / .12) 26%, rgb(255 255 255 / .03) 52%, rgb(255 255 255 / .08) 78%, rgb(255 255 255 / .24));
   --contour: rgb(0 0 0 / .42);
-  --card: linear-gradient(rgb(255 255 255 / .055), rgb(255 255 255 / 0) 120px) top / 100% 120px no-repeat, rgb(255 255 255 / .05);
+  --card: linear-gradient(145deg, rgb(211 255 250 / .07), rgb(255 255 255 / 0) 120px) top / 100% 120px no-repeat, rgb(42 59 58 / .2);
   --card-volume: inset 0 -1px 2px rgb(0 0 0 / .2);
-  --bead: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .07) 85%, rgb(255 255 255 / .11));
+  --bead: linear-gradient(145deg, rgb(225 255 252 / .2), rgb(225 255 252 / .07) 44%, rgb(174 218 214 / .025) 76%, rgb(225 255 252 / .1));
   --bead-volume: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -1.5px 2px rgb(0 0 0 / .24);
-  --bead-prominent: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / 0) 48%), linear-gradient(#4fd8d3, #22aaa6);
+  --bead-prominent: linear-gradient(145deg, rgb(220 255 252 / .2), rgb(255 255 255 / 0) 48%), linear-gradient(155deg, rgb(53 199 195 / .38), rgb(20 143 139 / .16));
+  --on-glass-prominent: #b2fff8;
   --prominent-volume: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -2px 3px rgb(0 40 38 / .3);
-  --prominent-glow: 0 4px 16px rgb(53 199 195 / .3);
-  --bead-tint: linear-gradient(rgb(124 245 239 / .22), rgb(53 199 195 / .1) 60%, rgb(53 199 195 / .14));
-  --knob: linear-gradient(#fff, #e3ebea);
+  --prominent-glow: 0 4px 16px rgb(53 199 195 / .17);
+  --bead-tint: linear-gradient(145deg, rgb(196 255 249 / .22), rgb(53 199 195 / .1) 48%, rgb(53 199 195 / .04) 76%, rgb(124 245 239 / .14));
+  --knob: linear-gradient(145deg, rgb(244 255 254 / .88), rgb(212 246 242 / .6) 48%, rgb(53 199 195 / .3));
   --knob-lift: 0 0 0 .5px rgb(0 0 0 / .3), 0 2px 5px rgb(0 0 0 / .4), 0 6px 14px rgb(0 0 0 / .25);
   --well: rgb(0 0 0 / .26);
   --tray: rgb(0 0 0 / .2);
   --recess: inset 0 1px 3px rgb(0 0 0 / .45), inset 0 0 0 .5px rgb(0 0 0 / .3), 0 1px 0 rgb(255 255 255 / .07);
   --recess-soft: inset 0 1px 4px rgb(0 0 0 / .38), inset 0 0 0 .5px rgb(0 0 0 / .22), 0 1px 0 rgb(255 255 255 / .06);
-  --field: rgb(0 0 0 / .2);
-  --glass-tint: rgb(30 42 42 / .52);
-  --dock-tint: rgb(44 58 58 / .66);
-  --glass-sheen: linear-gradient(rgb(255 255 255 / .09), rgb(255 255 255 / .02) 34%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / .035));
+  --field: rgb(0 10 10 / .18);
+  --track-fill: rgb(53 199 195 / .58);
+  --glass-tint: rgb(30 42 42 / .28);
+  --dock-tint: rgb(44 58 58 / .38);
+  --glass-sheen: radial-gradient(ellipse at 0 0, rgb(204 255 248 / .08), transparent 58%), linear-gradient(160deg, rgb(255 255 255 / .1), rgb(255 255 255 / .015) 34%, rgb(255 255 255 / 0) 62%, rgb(204 255 248 / .05));
   --glass-volume: inset 0 1px 14px rgb(255 255 255 / .045), inset 0 -10px 18px -12px rgb(0 0 0 / .3);
   --lift-0: 0 0 0 .5px var(--contour), 0 1px 2px rgb(0 0 0 / .22);
   --lift-1: 0 0 0 .5px var(--contour), 0 1px 2px rgb(0 0 0 / .26), 0 8px 22px rgb(0 0 0 / .22), 0 20px 44px -16px rgb(0 0 0 / .36);
@@ -172,7 +177,7 @@ dialog::backdrop { display: none; }
 
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: ease; }
 
-/* Materials. `.glass` floats and blurs; cards, beads, and wells are in-flow and never blur. */
+/* Shared optical treatment; the smaller blur on controls keeps their lettering sharp. */
 .glass {
   position: relative;
   background: var(--glass-sheen), var(--glass-tint);
@@ -180,16 +185,25 @@ dialog::backdrop { display: none; }
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-/* The top tier: the Results dock and the sheets that rise over it. Denser glass, deepest lift. */
+/* The top tier: the Results dock and its sheets keep the deepest lift and a readable translucent tint. */
 .result-dock, .full-result, .settings {
   background: var(--glass-sheen), var(--dock-tint);
   box-shadow: var(--lift-dock), var(--glass-volume);
 }
 
+.editor-card, .list {
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+}
+:where(.toolbar .icon-button, .action-button, .pill-button, .close-button, .read-clipboard, select, .text-field, .number-field) {
+  -webkit-backdrop-filter: var(--control-blur);
+  backdrop-filter: var(--control-blur);
+}
+
 /* The specular rim: a 1px gradient ring masked out of a pseudo-element, so it follows any radius and lets
    the light catch the top-left edge and glint off the far corner. A descendant, so it never flattens glass. */
 :where(.glass, .navigation, .toolbar, .editor-card, .list, .settings-group, .sections, .settings-trigger, .sections .indicator,
-  .segmented .indicator, .action-button, .pill-button, .close-button, .read-clipboard)::after {
+  .segmented .indicator, .toolbar .icon-button, .action-button, .pill-button, .close-button, .read-clipboard)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -338,7 +352,7 @@ dialog::backdrop { display: none; }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 44px; }
 .page-title { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -.022em; }
 :lang(ja) .page-title, :lang(zh) .page-title { letter-spacing: 0; }
-/* The page toolbar is a capsule of glass-bead material on desktop and floating glass on phones. */
+/* The page toolbar uses the same floating glass on desktop and phones. */
 .toolbar {
   position: relative;
   z-index: 50;
@@ -347,8 +361,10 @@ dialog::backdrop { display: none; }
   flex: none;
   padding: 3px;
   border-radius: 999px;
-  background: var(--card);
-  box-shadow: var(--lift-2), var(--card-volume);
+  background: var(--glass-sheen), var(--glass-tint);
+  box-shadow: var(--lift-3), var(--glass-volume);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .icon-button {
@@ -363,7 +379,7 @@ dialog::backdrop { display: none; }
   transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease, scale 180ms var(--spring);
 }
 .icon-button:disabled { opacity: .32; }
-.toolbar .icon-button { color: var(--tint); }
+.toolbar .icon-button { background: var(--bead); box-shadow: var(--lift-2), var(--bead-volume); color: var(--tint); }
 .toolbar .icon-button:disabled { color: var(--ink); }
 
 .section-label, .group-heading {
@@ -563,7 +579,7 @@ select option { color: CanvasText; background: Canvas; }
   top: 4.5px;
   inline-size: 6px;
   block-size: 11px;
-  border: solid var(--on-prominent);
+  border: solid var(--on-glass-prominent);
   border-width: 0 2.5px 2.5px 0;
   border-radius: 1px;
   rotate: 45deg;
@@ -595,10 +611,10 @@ select option { color: CanvasText; background: Canvas; }
   inline-size: 27px;
   border-radius: 50%;
   background: var(--knob);
-  box-shadow: var(--knob-lift), inset 0 1px 0 #fff;
+  box-shadow: var(--knob-lift), inset 0 1px 0 rgb(255 255 255 / .92), inset 0 0 0 1px rgb(255 255 255 / .5);
   transition: translate 300ms var(--spring);
 }
-.switch:checked { background: var(--accent); }
+.switch:checked { background: var(--bead-prominent); }
 .switch:checked::after { translate: 20px 0; }
 
 /* Slider: the thumb travels inside the capsule, never past its ends; the fill follows `--ratio`. */
@@ -612,7 +628,7 @@ select option { color: CanvasText; background: Canvas; }
   margin: 0;
   padding: 0 3px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent) 0 var(--progress), transparent 0), var(--well);
+  background: linear-gradient(to right, var(--track-fill) 0 var(--progress), transparent 0), var(--well);
   box-shadow: var(--recess);
   cursor: pointer;
 }
@@ -625,7 +641,7 @@ select option { color: CanvasText; background: Canvas; }
   border: 0;
   border-radius: 50%;
   background: var(--knob);
-  box-shadow: var(--knob-lift), inset 0 1px 0 #fff;
+  box-shadow: var(--knob-lift), inset 0 1px 0 rgb(255 255 255 / .92), inset 0 0 0 1px rgb(255 255 255 / .5);
   transition: scale 160ms var(--spring);
 }
 .slider:active::-webkit-slider-thumb { scale: .9; }
@@ -637,7 +653,7 @@ select option { color: CanvasText; background: Canvas; }
   border: 0;
   border-radius: 50%;
   background: var(--knob);
-  box-shadow: var(--knob-lift), inset 0 1px 0 #fff;
+  box-shadow: var(--knob-lift), inset 0 1px 0 rgb(255 255 255 / .92), inset 0 0 0 1px rgb(255 255 255 / .5);
 }
 
 .segmented {
@@ -693,7 +709,7 @@ select option { color: CanvasText; background: Canvas; }
 }
 .pill-button .icon { inline-size: 20px; block-size: 20px; }
 .controls-body > .pill-button { justify-self: start; margin-block: 8px 12px; }
-.pill-button.prominent { background: var(--bead-prominent); color: var(--on-prominent); box-shadow: var(--lift-2), var(--prominent-glow), var(--prominent-volume); }
+.pill-button.prominent { background: var(--bead-prominent); color: var(--on-glass-prominent); box-shadow: var(--lift-2), var(--prominent-glow), var(--prominent-volume); }
 
 /* Results dock: the highest glass in the column, sticky at the bottom; its lift says it floats over the list. */
 .result-dock {
@@ -772,7 +788,7 @@ select option { color: CanvasText; background: Canvas; }
   transition: color 180ms ease, opacity 180ms ease, scale 200ms var(--spring);
 }
 .action-button:disabled { opacity: .38; }
-.action-copy { background: var(--bead-prominent); color: var(--on-prominent); box-shadow: var(--lift-2), var(--prominent-glow), var(--prominent-volume); }
+.action-copy { background: var(--bead-prominent); color: var(--on-glass-prominent); box-shadow: var(--lift-2), var(--prominent-glow), var(--prominent-volume); }
 .action-copy:disabled { background: var(--bead); color: var(--ink); box-shadow: var(--lift-2), var(--bead-volume); }
 .action-clear .icon { color: var(--pink); }
 .action-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -886,9 +902,9 @@ select option { color: CanvasText; background: Canvas; }
 .toast.error .toast-icon { color: var(--danger); }
 .toast-icon .icon { inline-size: 20px; block-size: 20px; stroke-width: 2.2; }
 @keyframes toast {
-  0% { opacity: 0; translate: 0 10px; scale: .94; }
-  9%, 88% { opacity: 1; translate: 0 0; scale: 1; }
-  100% { opacity: 0; translate: 0 -4px; scale: .98; }
+  0% { opacity: 0; }
+  9%, 88% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .update-notice {
@@ -914,7 +930,7 @@ select option { color: CanvasText; background: Canvas; }
    gradient under a veil instead of swapping to a flat fill. */
 @media (hover: hover) {
   .nav-item:hover:not([aria-current="page"]) { background: var(--fill-hover); }
-  .toolbar .icon-button:hover:not(:disabled) { background: var(--fill-hover); }
+  .toolbar .icon-button:hover:not(:disabled) { background: linear-gradient(var(--hover-veil), var(--hover-veil)), var(--bead); }
   :is(.action-button, .pill-button, .close-button, .read-clipboard):hover:not(:disabled):not(.action-copy, .prominent) { background: linear-gradient(var(--hover-veil), var(--hover-veil)), var(--bead); }
   :is(.action-copy, .pill-button.prominent):hover:not(:disabled) { filter: brightness(1.07); }
   .row:not(.selected) > .row-main:hover { background: var(--fill-hover); }
@@ -1132,14 +1148,14 @@ select option { color: CanvasText; background: Canvas; }
 
 /* Opaque materials when transparency is reduced or backdrop blur is unavailable. Rims and lifts stay. */
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass-tint: #f8fbfb; --dock-tint: #fbfdfd; --card: linear-gradient(#fff, #fff); --bead: linear-gradient(#fff, #f3f7f7); --bead-tint: linear-gradient(#f3fbfb, #e2f4f3); --glass-blur: none; }
-  :root[data-theme="dark"] { --glass-tint: #222b2b; --dock-tint: #2a3434; --card: linear-gradient(#1d2525, #1d2525); --bead: linear-gradient(#323c3c, #283131); --bead-tint: linear-gradient(#24403f, #1d3534); --glass-blur: none; }
+  :root { --glass-tint: #f8fbfb; --dock-tint: #fbfdfd; --card: linear-gradient(#fff, #fff); --bead: linear-gradient(#fff, #f3f7f7); --bead-tint: linear-gradient(#f3fbfb, #e2f4f3); --glass-blur: none; --card-blur: none; --control-blur: none; --bead-prominent: linear-gradient(#0b7773, #095e5b); --on-glass-prominent: #fff; --field: #f7fbfb; --knob: linear-gradient(#fff, #e9f7f5); }
+  :root[data-theme="dark"] { --glass-tint: #222b2b; --dock-tint: #2a3434; --card: linear-gradient(#1d2525, #1d2525); --bead: linear-gradient(#323c3c, #283131); --bead-tint: linear-gradient(#24403f, #1d3534); --glass-blur: none; --card-blur: none; --control-blur: none; --bead-prominent: linear-gradient(#4fd8d3, #22aaa6); --on-glass-prominent: #062322; --field: #182221; --knob: linear-gradient(#f4fffe, #ccece8); }
   .app-shell::before { display: none; }
   .scroll-edge { background: var(--canvas); -webkit-mask: none; mask: none; block-size: calc(env(safe-area-inset-top) + 64px); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass-tint: #f8fbfb; --dock-tint: #fbfdfd; }
-  :root[data-theme="dark"] { --glass-tint: #222b2b; --dock-tint: #2a3434; }
+  :root { --glass-tint: #f8fbfb; --dock-tint: #fbfdfd; --card: linear-gradient(#fff, #fff); --bead: linear-gradient(#fff, #f3f7f7); --bead-tint: linear-gradient(#f3fbfb, #e2f4f3); --glass-blur: none; --card-blur: none; --control-blur: none; --bead-prominent: linear-gradient(#0b7773, #095e5b); --on-glass-prominent: #fff; --field: #f7fbfb; --knob: linear-gradient(#fff, #e9f7f5); }
+  :root[data-theme="dark"] { --glass-tint: #222b2b; --dock-tint: #2a3434; --card: linear-gradient(#1d2525, #1d2525); --bead: linear-gradient(#323c3c, #283131); --bead-tint: linear-gradient(#24403f, #1d3534); --glass-blur: none; --card-blur: none; --control-blur: none; --bead-prominent: linear-gradient(#4fd8d3, #22aaa6); --on-glass-prominent: #062322; --field: #182221; --knob: linear-gradient(#f4fffe, #ccece8); }
   .scroll-edge { background: var(--canvas); -webkit-mask: none; mask: none; }
 }
 
@@ -1155,14 +1171,24 @@ select option { color: CanvasText; background: Canvas; }
 }
 
 @media (forced-colors: active) {
-  :root { --rim: none; }
-  .glass, .navigation, .sections, .settings-trigger, .toolbar, .list, .editor-card, .settings-group, .controls, .segmented, .result-scope {
+  :root, :root[data-theme="dark"] { --rim: none; --glass-blur: none; --card-blur: none; --control-blur: none; }
+  .glass, .navigation, .sections, .settings-trigger, .toolbar, .list, .editor-card, .settings-group, .controls, .segmented, .result-scope, .action-button, .pill-button, .close-button, .read-clipboard, select, .text-field, .number-field {
     border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
   .app-shell::before, .scroll-edge, .row + .row::before { display: none; }
-  .indicator { forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .sections .indicator, .segmented .indicator { forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .scrim { background: Canvas; }
+  .row, .row.selected, .transformation-row.selected > .row-main { background: Canvas; }
+  .text-field, .number-field, select { background: Field; color: FieldText; }
+  .icon-button, .action-button, .pill-button { background: ButtonFace; color: ButtonText; box-shadow: none; }
+  .nav-item, .settings-trigger, .segment, .nav-item .icon, .settings-trigger .icon, .action-field .icon, .action-clear .icon { color: ButtonText; }
+  .toolbar .icon-button:disabled { color: GrayText; opacity: 1; }
+  .icon { forced-color-adjust: auto; }
   .nav-item[aria-current="page"], .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
   .nav-item[aria-current="page"] .icon { color: HighlightText; }
   .row.selected { outline: 2px solid Highlight; outline-offset: -2px; }
@@ -1171,7 +1197,7 @@ select option { color: CanvasText; background: Canvas; }
   .checkbox::after, .switch::after { display: none; }
   .icon-button, .action-button, .pill-button, select, .text-field, .number-field { border: 1px solid ButtonText; }
   .action-copy, .pill-button.prominent { forced-color-adjust: none; background: ButtonText; color: ButtonFace; }
-  .action-button:disabled, .icon-button:disabled { border-color: GrayText; color: GrayText; }
+  .action-button:disabled, .icon-button:disabled { border-color: GrayText; color: GrayText; opacity: 1; }
   .action-copy:disabled { background: ButtonFace; color: GrayText; }
   .star.on .icon { fill: Highlight; color: Highlight; }
   :focus-visible { outline-color: Highlight; }

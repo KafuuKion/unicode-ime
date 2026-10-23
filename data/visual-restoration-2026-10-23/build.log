@@ -1,0 +1,3 @@
+
+> unicode-ime-web@1.0.0 build
+> tsc && node scripts/build.mjs
