@@ -1,0 +1,59 @@
+.kiro/specs/unicode-ime-web/design.md
+  s_8221068b89bedc::t_75cea40413165b 133
+data/visual-restoration-2026-10-23/build.log
+  s_8221068b89bedc::t_4425bdc5a415af 1-3
+data/visual-restoration-2026-10-23/typecheck.log
+  s_8221068b89bedc::t_d52d81332661f2 1-3
+Web/src/ui/settings.ts
+  s_8221068b89bedc::t_75cea40413165b 1
+data/visual-restoration-2026-10-23/web-test.log
+  s_8221068b89bedc::t_3af722f31e0f54 1-33
+data/visual-restoration-2026-10-23/original-visual-requests.json
+  s_8221068b89bedc::t_77003d18a390ef 1-85
+data/visual-restoration-2026-10-23/validation-summary.json
+  s_8221068b89bedc::t_7c5a59c9b5d8d9 1-133
+.kiro/specs/unicode-ime-web/tasks.md
+  s_8221068b89bedc::t_c98decbd32edda 66-67
+scripts/visual-restoration-2026-10-23/summarize-validation.py
+  s_8221068b89bedc::t_7c5a59c9b5d8d9 1-37
+Web/src/styles.css
+  s_8221068b89bedc::t_87a0096b27135c 1-4,31-32,35-38,40-42,49-57,102,104,106-107,109-111,117-121,180,188,194-197,199-202,355,364-367,582,614,617,631,644,656,712,791,1152,1175
+  s_8221068b89bedc::t_89a8b085f66016 1177-1179,1184-1188,1200
+  s_8221068b89bedc::t_75cea40413165b 198,1151,1157-1158,1174
+  s_8221068b89bedc::t_2cab9685993be6 1191
+  s_8221068b89bedc::t_2677bf830df0aa 206,382,905-907,933
+  s_8221068b89bedc::t_26338b51938887 1189-1190
+PROJECT_STATUS.md
+  s_8221068b89bedc::t_c98decbd32edda 3-9
+scripts/visual-restoration-2026-10-23/extract-requests.py
+  s_8221068b89bedc::t_77003d18a390ef 1-24
+data/visual-restoration-2026-10-23/checks.json
+  s_8221068b89bedc::t_32aa37c2a5aabd 1-25
+scripts/visual-restoration-2026-10-23/audit-dom.js
+  s_8221068b89bedc::t_53615d2d0cb677 1-27
+docs/visual-restoration-2026-10-23.md
+  s_8221068b89bedc::t_77003d18a390ef 1-37
+  s_8221068b89bedc::t_c98decbd32edda 38-56
+data/visual-restoration-2026-10-23/baseline.json
+  s_8221068b89bedc::t_b835ef7df13c76 1-5
+data/visual-restoration-2026-10-23/README.md
+  s_8221068b89bedc::t_c98decbd32edda 1-12
+docs/PROJECT_MAP.md
+  s_8221068b89bedc::t_c98decbd32edda 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "e5935eb9aa4b5df6f182c5b370f498530c8e2fb7",
+  "prompts": {},
+  "sessions": {
+    "s_8221068b89bedc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1647f-da27-7113-93da-184ff62b94a8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
