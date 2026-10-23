@@ -145,11 +145,15 @@ export function slider(min: number, max: number): HTMLInputElement {
   return node;
 }
 
+/** The minimum leaves the track empty and the maximum fills it to both caps; `data-edge` marks the two ends. */
 export function paintSlider(node: HTMLInputElement): void {
   const min = Number(node.min);
   const max = Number(node.max);
-  const ratio = max > min ? (Number(node.value) - min) / (max - min) : 0;
-  node.style.setProperty('--ratio', String(Math.min(1, Math.max(0, ratio))));
+  const ratio = Math.min(1, Math.max(0, max > min ? (Number(node.value) - min) / (max - min) : 0));
+  node.style.setProperty('--ratio', String(ratio));
+  if (ratio === 0) node.dataset.edge = 'min';
+  else if (ratio === 1) node.dataset.edge = 'max';
+  else delete node.dataset.edge;
 }
 
 /** Forces a style flush so a following class change transitions from the current state. */

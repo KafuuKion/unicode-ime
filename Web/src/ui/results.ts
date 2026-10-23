@@ -83,20 +83,28 @@ function setText(node: HTMLElement, value: string): void {
   if (node.textContent !== value) node.textContent = value;
 }
 export interface FullResultHooks {
-  /** Rect the dialog grows out of and collapses into; null when the dock is not laid out. */
-  anchor(): DOMRect | null;
+  /** The dock: its rect is where Full Result grows from and settles back into; null when not laid out. */
+  anchor(): { readonly rect: DOMRect; readonly output: HTMLElement } | null;
   /** Called when Full Result opens or has finished closing, so the host can update inertness. */
   changed(open: boolean): void;
   /** Focus target when the control that opened Full Result is gone or disabled. */
   fallbackFocus(): HTMLElement;
 }
 
-const EASE_OUT = 'cubic-bezier(.2, .9, .25, 1)';
-const EASE_IN = 'cubic-bezier(.4, 0, .7, .2)';
+// Gentle at both ends, so neither the departure nor the arrival cuts off. A flight redirected mid-air
+// keeps its speed and only settles at the new end. MORPH_MS matches the Settings popover's spring and
+// the result scrim's CSS transition.
+const MORPH_MS = 360;
+const EASE = 'cubic-bezier(.4, 0, .2, 1)';
+const SETTLE = 'cubic-bezier(.2, .7, .3, 1)';
+const MIN_MS = 180;
+
+interface Flight { readonly from: DOMRect; readonly to: DOMRect; readonly easing: string; readonly duration: number; }
 
 /**
  * Non-modal dialog so navigation chrome stays usable; the host makes the content behind it inert and
- * owns Tab containment. The glass surface clips from the dock's rect to its own, never fading.
+ * owns Tab containment. The dock and Full Result share one layout, so opening moves and resizes the
+ * glass itself from the dock's rect to its own (and back), with text and shadow visible throughout.
  */
 export class FullResult {
   readonly dialog = element('dialog', 'full-result glass');
@@ -104,6 +112,7 @@ export class FullResult {
   readonly surface: ResultSurface;
   private returnFocus: HTMLElement | null = null;
   private morph: Animation | null = null;
+  private flight: Flight | null = null;
   private closing = false;
 
   constructor(handlers: ResultHandlers, private readonly hooks: FullResultHooks) {
@@ -119,40 +128,61 @@ export class FullResult {
   open(): void {
     if (this.isOpen) return;
     const reopening = this.closing;
+    const elapsed = this.elapsed();
+    const anchor = this.hooks.anchor();
+    // Reversing a collapse starts from wherever the glass is now.
+    const from = reopening ? this.dialog.getBoundingClientRect() : anchor?.rect ?? null;
     this.closing = false;
-    this.morph?.cancel();
-    this.morph = null;
+    this.stopMorph();
     if (!reopening) this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const from = reopening ? null : this.hooks.anchor();
     this.scrim.hidden = false;
     reflow(this.scrim);
     this.scrim.classList.add('visible');
     if (!this.dialog.open) this.dialog.show();
     this.hooks.changed(true);
-    if (from && !reducedMotion()) this.morph = this.animate(from, true);
+    if (from && !reducedMotion()) this.run(from, this.dialog.getBoundingClientRect(), reopening ? Math.max(MIN_MS, elapsed) : MORPH_MS);
+    // At the first frame both outputs have the dock's size, so the same offset shows the same lines.
+    if (!reopening && anchor) this.surface.output.scrollTop = anchor.output.scrollTop;
     queueMicrotask(() => { if (this.isOpen) this.surface.output.focus({ preventScroll: true }); });
   }
 
   close(): void {
     if (!this.isOpen) return;
+    const from = this.dialog.getBoundingClientRect();
+    const elapsed = this.morph ? this.elapsed() : MORPH_MS;
     this.closing = true;
     this.scrim.classList.remove('visible');
-    const to = this.hooks.anchor();
-    if (!to || reducedMotion()) {
+    const anchor = this.hooks.anchor();
+    if (anchor) anchor.output.scrollTop = this.surface.output.scrollTop;
+    this.stopMorph();
+    if (!anchor || reducedMotion()) {
       this.finish();
       return;
     }
-    this.morph?.cancel();
-    const morph = this.animate(to, false);
-    this.morph = morph;
-    morph.finished.then(() => { if (this.morph === morph) this.finish(); }, () => undefined);
+    this.run(from, anchor.rect, Math.max(MIN_MS, elapsed));
+  }
+
+  /** Re-aims a flight in progress when the viewport or the dock moves (e.g. the phone keyboard closing). */
+  relayout(): void {
+    const flight = this.flight;
+    const morph = this.morph;
+    if (!flight || !morph || morph.playState !== 'running') return;
+    const elapsed = this.elapsed();
+    const now = this.dialog.getBoundingClientRect();
+    this.stopMorph();
+    const to = this.closing ? this.hooks.anchor()?.rect : this.dialog.getBoundingClientRect();
+    if (!to) {
+      if (this.closing) this.finish();
+      return;
+    }
+    if (sameRect(to, flight.to)) this.run(flight.from, flight.to, flight.duration, flight.easing, elapsed);
+    else this.run(now, to, Math.max(MIN_MS, flight.duration - elapsed), SETTLE);
   }
 
   private finish(): void {
     const active = document.activeElement;
     const restore = !active || active === document.body || this.dialog.contains(active);
-    this.morph?.cancel();
-    this.morph = null;
+    this.stopMorph();
     this.closing = false;
     this.dialog.close();
     this.scrim.classList.remove('visible');
@@ -165,21 +195,34 @@ export class FullResult {
     (usable && target ? target : this.hooks.fallbackFocus()).focus({ preventScroll: true });
   }
 
-  /** Clip from (or to) the anchor rect, keeping the dock's corner radius while in motion. */
-  private animate(anchor: DOMRect, opening: boolean): Animation {
-    const box = this.dialog.getBoundingClientRect();
-    const radius = parseFloat(getComputedStyle(this.dialog).borderTopLeftRadius) || 0;
-    const top = Math.max(0, anchor.top - box.top);
-    const right = Math.max(0, box.right - anchor.right);
-    const bottom = Math.max(0, box.bottom - anchor.bottom);
-    const left = Math.max(0, anchor.left - box.left);
-    const collapsed = `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`;
-    const fitted = `inset(0px 0px 0px 0px round ${radius}px)`;
-    // The last stretch releases the clip so the shadow fades in instead of appearing at the end.
-    const released = `inset(-48px -48px -48px -48px round ${radius + 48}px)`;
-    const frames: Keyframe[] = opening
-      ? [{ clipPath: collapsed, offset: 0 }, { clipPath: fitted, offset: .86 }, { clipPath: released, offset: 1 }]
-      : [{ clipPath: released, offset: 0 }, { clipPath: fitted, offset: .14 }, { clipPath: collapsed, offset: 1 }];
-    return this.dialog.animate(frames, { duration: opening ? 380 : 260, easing: opening ? EASE_OUT : EASE_IN, fill: opening ? 'none' : 'forwards' });
+  /**
+   * Moves and resizes the dialog between two viewport rects. Both keyframes pin the same constraints,
+   * so the glass passes through every size in between and its layout reflows naturally on the way.
+   */
+  private run(from: DOMRect, to: DOMRect, duration: number, easing = EASE, startAt = 0): void {
+    const frame = (rect: DOMRect): Keyframe => ({
+      top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+      right: 'auto', bottom: 'auto', margin: '0px', minWidth: '0px', maxWidth: 'none', minHeight: '0px', maxHeight: 'none',
+    });
+    const morph = this.dialog.animate([frame(from), frame(to)], { duration, easing, fill: this.closing ? 'forwards' : 'none' });
+    if (startAt) morph.currentTime = startAt;
+    this.morph = morph;
+    this.flight = { from, to, easing, duration };
+    morph.finished.then(() => { if (this.morph === morph && this.closing) this.finish(); }, () => undefined);
   }
+
+  private stopMorph(): void {
+    this.morph?.cancel();
+    this.morph = null;
+    this.flight = null;
+  }
+
+  private elapsed(): number {
+    const time = this.morph?.currentTime;
+    return typeof time === 'number' ? time : 0;
+  }
+}
+
+function sameRect(a: DOMRect, b: DOMRect): boolean {
+  return Math.abs(a.top - b.top) < .5 && Math.abs(a.left - b.left) < .5 && Math.abs(a.width - b.width) < .5 && Math.abs(a.height - b.height) < .5;
 }

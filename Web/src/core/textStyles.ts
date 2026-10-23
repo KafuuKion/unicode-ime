@@ -1,10 +1,10 @@
 import { graphemes } from './unicode.js';
 
 export type TextStyleId =
-  | 'circled' | 'negativeCircled' | 'fullwidth' | 'mathBold' | 'boldFraktur'
+  | 'circled' | 'negativeCircled' | 'mathBold' | 'boldFraktur'
   | 'boldItalic' | 'boldScript' | 'doubleStruck' | 'monospace' | 'sans'
   | 'sansBold' | 'sansBoldItalic' | 'sansItalic' | 'parenthesized'
-  | 'regionalIndicator' | 'squared' | 'negativeSquared' | 'tag' | 'acute'
+  | 'regionalIndicator' | 'squared' | 'negativeSquared' | 'acute'
   | 'cjkThai' | 'curvy1' | 'curvy2' | 'curvy3' | 'fauxCyrillic'
   | 'fauxEthiopic' | 'mathFraktur' | 'rockDots' | 'smallCaps' | 'stroked'
   | 'subscript' | 'superscript' | 'inverted' | 'invertedBackwards'
@@ -13,17 +13,15 @@ export type TextStyleId =
 export interface TextStyle {
   readonly id: TextStyleId;
   readonly title: string;
-  readonly invisible?: boolean;
 }
 
 export const TEXT_STYLES: readonly TextStyle[] = [
-  ['circled', 'Circled'], ['negativeCircled', 'Negative Circled'], ['fullwidth', 'Fullwidth'],
-  ['mathBold', 'Math Bold'], ['boldFraktur', 'Bold Fraktur'], ['boldItalic', 'Bold Italic'],
+  ['circled', 'Circled'], ['negativeCircled', 'Negative Circled'], ['mathBold', 'Math Bold'], ['boldFraktur', 'Bold Fraktur'], ['boldItalic', 'Bold Italic'],
   ['boldScript', 'Bold Script'], ['doubleStruck', 'Double-Struck'], ['monospace', 'Monospace'],
   ['sans', 'Sans'], ['sansBold', 'Sans Bold'], ['sansBoldItalic', 'Sans Bold Italic'],
   ['sansItalic', 'Sans Italic'], ['parenthesized', 'Parenthesized'],
   ['regionalIndicator', 'Regional Indicator'], ['squared', 'Squared'],
-  ['negativeSquared', 'Negative Squared'], ['tag', 'Tag (Invisible)'], ['acute', 'Acute'],
+  ['negativeSquared', 'Negative Squared'], ['acute', 'Acute'],
   ['cjkThai', 'CJK+Thai'], ['curvy1', 'Curvy 1'], ['curvy2', 'Curvy 2'],
   ['curvy3', 'Curvy 3'], ['fauxCyrillic', 'Faux Cyrillic'],
   ['fauxEthiopic', 'Faux Ethiopic'], ['mathFraktur', 'Math Fraktur'],
@@ -33,26 +31,23 @@ export const TEXT_STYLES: readonly TextStyle[] = [
   ['reversedBackwards', 'Reversed Backwards'],
 ].map(parts => {
   const [id, title] = parts as [TextStyleId, string];
-  return { id, title, ...(id === 'tag' ? { invisible: true } : {}) };
+  return { id, title };
 });
 
-export const HOST_STYLE_ORDER: readonly TextStyleId[] = [
-  'sans', 'sansBold', 'sansItalic', 'sansBoldItalic', 'mathBold', 'boldItalic',
-  'boldScript', 'mathFraktur', 'boldFraktur', 'monospace', 'superscript',
-  'subscript', 'smallCaps', 'stroked', 'doubleStruck', 'inverted',
-  'invertedBackwards', 'reversed', 'reversedBackwards',
-  ...TEXT_STYLES.map(style => style.id).filter(id => ![
-    'sans', 'sansBold', 'sansItalic', 'sansBoldItalic', 'mathBold', 'boldItalic',
-    'boldScript', 'mathFraktur', 'boldFraktur', 'monospace', 'superscript',
-    'subscript', 'smallCaps', 'stroked', 'doubleStruck', 'inverted',
-    'invertedBackwards', 'reversed', 'reversedBackwards',
-  ].includes(id)),
+/** Catalog cards in host order: Latin letterforms, scripts, letter effects, enclosures, lookalikes. */
+export const STYLE_GROUPS: readonly (readonly TextStyleId[])[] = [
+  ['sans', 'sansBold', 'sansItalic', 'sansBoldItalic', 'mathBold', 'boldItalic', 'boldScript', 'mathFraktur', 'boldFraktur', 'monospace'],
+  ['superscript', 'subscript'],
+  ['smallCaps', 'stroked', 'doubleStruck', 'inverted', 'invertedBackwards', 'reversed', 'reversedBackwards'],
+  ['circled', 'negativeCircled', 'parenthesized', 'regionalIndicator', 'squared', 'negativeSquared'],
+  ['acute', 'cjkThai', 'curvy1', 'curvy2', 'curvy3', 'fauxCyrillic', 'fauxEthiopic', 'rockDots'],
 ];
+
+export const HOST_STYLE_ORDER: readonly TextStyleId[] = STYLE_GROUPS.flat();
 
 const TABLES: Partial<Record<TextStyleId, string>> = {
   circled: " !\"#$%&'()⊛⊕,⊖⨀⊘0①②③④⑤⑥⑦⑧⑨:;⧀⊜⧁?@ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ[⦸]^_`ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ{⦶}~",
   negativeCircled: " !\"#$%&'()*+,-./⓿123456789:;<=>?@🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩[\\]^_`🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩{|}~",
-  fullwidth: " ！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～",
   mathBold: " !\"#$%&'()*+,-./𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟡:;<=>?@𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙[\\]^_`𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳{|}~",
   boldFraktur: " !\"#$%&'()*+,-./0123456789:;<=>?@𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅[\\]^_`𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟{|}~",
   boldItalic: " !\"#$%&'()*+,-./0123456789:;<=>?@𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁[\\]^_`𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛{|}~",
@@ -85,9 +80,6 @@ const TABLES: Partial<Record<TextStyleId, string>> = {
 };
 
 export function styleTable(style: TextStyleId): readonly string[] {
-  if (style === 'tag') {
-    return Array.from({ length: 95 }, (_, index) => String.fromCodePoint(0xe0020 + index));
-  }
   const base = style === 'invertedBackwards' ? 'inverted'
     : style === 'reversedBackwards' ? 'reversed' : style;
   return Array.from(TABLES[base] ?? '');
@@ -100,11 +92,4 @@ export function transformTextStyle(input: string, style: TextStyleId): string {
     const value = scalar.codePointAt(0) ?? 0;
     return value >= 0x20 && value <= 0x7e ? (table[value - 0x20] ?? scalar) : scalar;
   }).join('');
-}
-
-export function tagScalarCount(input: string): number {
-  return Array.from(input).filter(scalar => {
-    const value = scalar.codePointAt(0) ?? 0;
-    return value >= 0xe0020 && value <= 0xe007e;
-  }).length;
 }

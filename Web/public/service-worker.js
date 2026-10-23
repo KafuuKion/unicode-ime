@@ -9,7 +9,7 @@ const SHELL=[
   './assets/core/unicode.js','./assets/core/textStyles.js','./assets/core/braille.js',
   './assets/core/fractions.js','./assets/core/interleave.js','./assets/core/combining.js',
   './assets/core/percent.js','./assets/core/escapes.js','./assets/core/punycode.js',
-  './assets/core/idn.js','./assets/core/dakuten.js','./assets/core/katakana.js','./assets/core/operations.js'
+  './assets/core/idn.js','./assets/core/dakuten.js','./assets/core/width.js','./assets/core/tag.js','./assets/core/operations.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

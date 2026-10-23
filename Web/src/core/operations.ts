@@ -3,18 +3,22 @@ import { applyCombiningEffect, applyZalgo, type ZalgoPlacement } from './combini
 import { applyKanaMark, type DakutenCategory } from './dakuten.js';
 import { decodeIDN, encodeIDN } from './idn.js';
 import { interleave, type InterleavePosition } from './interleave.js';
-import { toHalfwidthKatakana } from './katakana.js';
 import { decodePercent, encodePercent } from './percent.js';
 import { transformFraction, type FractionStyle } from './fractions.js';
+import { toTagCharacters } from './tag.js';
+import { toFullwidth, toHalfwidth, toHiragana, toKatakana } from './width.js';
 
-export type TransformationId = 'dakuten'|'handakuten'|'halfwidthKatakana'|'interleave'|'zalgo'|'fixedOverlay'|'percentEncode'|'percentDecode'|'fractionSuperSubscript'|'fractionPlainSlash'|'fractionNumerator'|'fractionDenominator'|'fractionVulgar'|'idnEncode'|'idnDecode'|'brailleEncode'|'brailleDecode';
-export type TransformationGroupId = 'kanaMarks'|'halfwidthKatakana'|'interleave'|'overlays'|'percent'|'fractions'|'idn'|'braille';
+export type TransformationId = 'dakuten'|'handakuten'|'halfwidth'|'fullwidth'|'hiragana'|'katakana'|'interleave'|'zalgo'|'fixedOverlay'|'percentEncode'|'percentDecode'|'fractionSuperSubscript'|'fractionPlainSlash'|'fractionNumerator'|'fractionDenominator'|'fractionVulgar'|'idnEncode'|'idnDecode'|'brailleEncode'|'brailleDecode'|'tag';
+export type TransformationGroupId = 'kanaMarks'|'width'|'interleave'|'overlays'|'percent'|'fractions'|'idn'|'braille'|'tag';
 export interface TransformationDescriptor { readonly id: TransformationId; readonly group: TransformationGroupId; }
 
 export const TRANSFORMATIONS: readonly TransformationDescriptor[] = [
   {id:'dakuten',group:'kanaMarks'},
   {id:'handakuten',group:'kanaMarks'},
-  {id:'halfwidthKatakana',group:'halfwidthKatakana'},
+  {id:'halfwidth',group:'width'},
+  {id:'fullwidth',group:'width'},
+  {id:'hiragana',group:'width'},
+  {id:'katakana',group:'width'},
   {id:'interleave',group:'interleave'},
   {id:'zalgo',group:'overlays'},
   {id:'fixedOverlay',group:'overlays'},
@@ -29,6 +33,7 @@ export const TRANSFORMATIONS: readonly TransformationDescriptor[] = [
   {id:'idnDecode',group:'idn'},
   {id:'brailleEncode',group:'braille'},
   {id:'brailleDecode',group:'braille'},
+  {id:'tag',group:'tag'},
 ];
 
 export interface OperationOptions {
@@ -53,7 +58,10 @@ export function applyTransformation(input: string, id: TransformationId, options
   switch (id) {
     case 'dakuten': return applyKanaMark(input,'dakuten',options.dakutenCategories);
     case 'handakuten': return applyKanaMark(input,'handakuten',options.dakutenCategories);
-    case 'halfwidthKatakana': return toHalfwidthKatakana(input);
+    case 'halfwidth': return toHalfwidth(input);
+    case 'fullwidth': return toFullwidth(input);
+    case 'hiragana': return toHiragana(input);
+    case 'katakana': return toKatakana(input);
     case 'interleave': return interleave(input,options.interleaveSeparator,options.interleavePosition);
     case 'zalgo': return applyZalgo(input,options.zalgoCount,options.zalgoPlacement,options.zalgoSkipWhitespace,options.zalgoSeed);
     case 'fixedOverlay': return applyCombiningEffect(input,options.overlayMarks);
@@ -63,6 +71,7 @@ export function applyTransformation(input: string, id: TransformationId, options
     case 'idnDecode': return decodeIDN(input);
     case 'brailleEncode': return encodeBraille(input);
     case 'brailleDecode': return decodeBraille(input);
+    case 'tag': return toTagCharacters(input);
     case 'fractionSuperSubscript': case 'fractionPlainSlash': case 'fractionNumerator': case 'fractionDenominator': case 'fractionVulgar': return input;
   }
 }

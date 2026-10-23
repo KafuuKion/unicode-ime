@@ -53,7 +53,7 @@ Keep one in-memory draft and one undo/redo history across three sections in this
 2. Transformations
 3. Unicode Escapes
 
-Compact layouts use a four-item bottom shelf containing the three sections and Settings. The three section items occupy one grouped selector while Settings remains a separate fourth action. Wide layouts use a persistent sidebar, detail area, and shell-level Settings control. Switching sections must not discard draft text, settings, history, or retained selection.
+Compact layouts use a four-item bottom shelf containing the three sections and Settings. The three section items occupy one grouped selector while Settings remains a separate fourth action. Wide layouts use a navigation rail on the leading edge, never the trailing edge, where it could be mistaken for system UI on a real device. The rail holds the brand mark, the same grouped selector upright, and Settings at its foot. With a fine pointer the rail shows only symbols at rest and widens to the full section names while the pointer or keyboard focus is in it. Touch input keeps the short labels under the symbols. Switching sections must not discard draft text, settings, history, or retained selection.
 
 ## Editor and target behavior
 
@@ -68,22 +68,22 @@ Compact layouts use a four-item bottom shelf containing the three sections and S
 
 ## Text Styles
 
-Implement all 35 native styles with the exact reviewed printable-ASCII mappings from `UnicodeCore`:
+Implement 33 native styles with the exact reviewed printable-ASCII mappings from `UnicodeCore`. Fullwidth and Tag are Transformations on the web. The styles are shown in this order, as five untitled family cards:
 
-- Circled, Negative Circled, Fullwidth
-- Math Bold, Bold Fraktur, Bold Italic, Bold Script, Double-Struck, Monospace, Sans, Sans Bold, Sans Bold Italic, Sans Italic
-- Parenthesized, Regional Indicator, Squared, Negative Squared, Tag
-- Acute, CJK + Thai, Curvy 1–3, Faux Cyrillic, Faux Ethiopic, Math Fraktur, Rock Dots, Small Caps, Stroked, Subscript, Superscript
-- Inverted, Inverted Backwards, Reversed, Reversed Backwards
+1. Sans, Sans Bold, Sans Italic, Sans Bold Italic, Math Bold, Bold Italic, Bold Script, Math Fraktur, Bold Fraktur, Monospace
+2. Superscript, Subscript
+3. Small Caps, Stroked, Double-Struck, Inverted, Inverted Backwards, Reversed, Reversed Backwards
+4. Circled, Negative Circled, Parenthesized, Regional Indicator, Squared, Negative Squared
+5. Acute, CJK + Thai, Curvy 1–3, Faux Cyrillic, Faux Ethiopic, Rock Dots
 
 Requirements:
 
 - Replace supported printable ASCII scalars and preserve unsupported text exactly.
 - Do not normalize style input.
 - Backward variants reverse complete extended graphemes before scalar mapping.
-- Tag maps printable ASCII to tag scalars and labels invisible output with a scalar count.
-- Use the approved host priority order, with Favorites first and no duplicated styles.
+- Favorites come first, in the order they were added, and leave their family card; a family card with no remaining styles is hidden. No style is duplicated. Stored Fullwidth or Tag favorites and selections are dropped.
 - A separate star button toggles favorite status without selecting the row.
+- With a hovering pointer, a style row's hover and press fill spans the full list width, star included, as transformation rows do. The star keeps its own hover disc.
 - Selecting a row updates the live result in the bottom Results dock; activating the selected row again opens the full-result dialog.
 
 ## Transformations
@@ -91,13 +91,14 @@ Requirements:
 Use this exact group order:
 
 1. Dakuten and handakuten
-2. Half-width Katakana
+2. Full-width and half-width: Half-width, Full-width, Hiragana, Katakana
 3. Interleave
 4. Zalgo and fixed overlays
 5. Percent encoding
 6. Fractions
 7. IDN/Punycode
 8. Six-dot Braille
+9. Tag characters: Tag (Invisible)
 
 ### Dakuten and handakuten
 
@@ -105,12 +106,19 @@ Use this exact group order:
 - Preserve the four native categories: letters/Kana/Han/numbers, punctuation/symbols, emoji, whitespace.
 - Defaults enable every category except whitespace.
 
-### Half-width Katakana
+### Full-width and half-width
 
-- Port the explicit native mapping table.
-- Use per-grapheme canonical decomposition only when every decomposed scalar is supported.
-- Emit half-width bases plus combining U+3099/U+309A, never U+FF9E/U+FF9F.
-- Preserve unrelated text and remain idempotent.
+- Width pairs are the Unicode `<narrow>`/`<wide>` compatibility mappings: ASCII and the ideographic space, the full-width signs, Japanese punctuation and Katakana, Hangul compatibility jamo, and the half-width arrows and shapes.
+- A voicing mark (half-width ﾞﾟ, spacing ゛゜ or combining U+3099/U+309A) that follows a half-width Katakana letter belongs to that letter and travels as the combining mark. A spacing or half-width mark anywhere else stands alone, and the standalone forms pair ﾞﾟ with ゛゜.
+- Half-width converts every scalar that has a half-width form, including Katakana. A voiced Katakana letter becomes its half-width base plus combining U+3099/U+309A, never U+FF9E/U+FF9F, and any voicing mark after a half-width letter becomes the combining mark. A standalone ゛゜ becomes ﾞﾟ. Hiragana has no half-width form and is left unchanged; use Katakana and then Half-width. The result is idempotent.
+- Full-width is the reverse. A half-width letter followed by a voicing mark composes to the precomposed letter wherever Unicode has one and keeps the combining mark otherwise. A standalone ﾞﾟ becomes ゛゜.
+- Hiragana converts every Katakana, full- or half-width, to Hiragana and leaves everything else unchanged, standalone voicing marks included. ヷ–ヺ become わゐゑを plus a combining dakuten.
+- Katakana converts every Hiragana to full-width Katakana and leaves everything else unchanged.
+
+### Tag characters
+
+- Tag (Invisible) maps printable ASCII to the tag scalars U+E0020–U+E007E and leaves other text visible and unchanged.
+- The result labels invisible output with its tag-scalar count.
 
 ### Interleave
 
@@ -215,6 +223,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Provide a web app manifest, installable display mode, application icon, `#35c7c3` accent/theme color, and service-worker app-shell caching.
 - Use `#35c7c3` as the shared accent for coordinated System, Light, and Dark themes. Clear uses magenta while error text remains danger red.
 - Apply the progressive Liquid Glass treatment across shell panels, navigation, Settings, Results, dialogs/notices, editor controls, and actionable buttons rather than limiting it to the Results dock. Preserve readable opaque fallbacks when backdrop filtering is unsupported, reduced transparency is requested, or forced colors are active.
+- A theme switch made while the app is showing morphs the live palette, so every glass surface keeps blurring the real content beneath it for the whole switch. Snapshot cross-fades such as the View Transition API are not used for themes. Startup, restores and reduced motion switch instantly.
 - Automatic update checks run at registration and when the app returns online or visible when enabled. Settings also exposes a manual check.
 - Every production build injects a deployment-specific version into the service-worker script and cache namespace. A changed deployment must therefore produce a byte-different worker even when only HTML, CSS, or application modules changed.
 - Service-worker registration bypasses the HTTP cache for update checks. A detected worker still waits for explicit Update Now activation; version discovery must not reload or replace the current draft by itself.
@@ -247,7 +256,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 
 - A production static build can be deployed directly to Cloudflare Pages.
 - Production code contains no transformation-related `fetch`, XHR, WebSocket, Worker API, or third-party endpoint.
-- Representative parity tests cover every transformation family and all 35 style tables.
+- Representative parity tests cover every transformation family and all 33 style tables.
 - Type checking and tests pass.
 - The production app works at phone and desktop widths and retains one draft/history across sections.
 - Browser storage contains preferences only, including language, theme, and automatic-update choices.

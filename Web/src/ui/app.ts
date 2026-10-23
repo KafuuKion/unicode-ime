@@ -50,6 +50,7 @@ function brandMark(): SVGSVGElement {
   );
   return svg;
 }
+
 interface NavEntry {
   readonly section: SectionId;
   readonly control: HTMLButtonElement;
@@ -87,6 +88,7 @@ export class UnicodeImeApp implements CatalogHost {
   private shownSection: SectionId | null = null;
   private presented = false;
   private dragDepth = 0;
+  private themeMorphTimer = 0;
 
   get text(): ReturnType<typeof messages> { return messages(this.locale); }
   private get locale(): LocaleId { return this.model.preferences.locale; }
@@ -105,7 +107,7 @@ export class UnicodeImeApp implements CatalogHost {
     this.full = new FullResult(handlers, {
       anchor: () => {
         const rect = this.dock.getBoundingClientRect();
-        return rect.height > 0 ? rect : null;
+        return rect.height > 0 ? { rect, output: this.dockSurface.output } : null;
       },
       changed: () => this.syncOverlays(),
       fallbackFocus: () => this.textarea,
@@ -130,7 +132,7 @@ export class UnicodeImeApp implements CatalogHost {
     this.build();
     this.applyTheme(this.model.preferences.theme, false);
     this.localize();
-    new LayoutSync(this.root, this.navigation, this.dock, () => this.dock.classList.remove('presenting'));
+    new LayoutSync(this.root, this.navigation, this.dock, () => this.dock.classList.remove('presenting'), () => this.full.relayout());
   }
 
   attachServiceWorker(registration: ServiceWorkerRegistration): void {
@@ -143,7 +145,7 @@ export class UnicodeImeApp implements CatalogHost {
   private build(): void {
     this.root.className = 'app-shell';
     const brand = element('div', 'brand');
-    brand.append(brandMark(), element('span', 'brand-name', 'Unicode IME'));
+    brand.append(brandMark(), element('span', 'visually-hidden', 'Unicode IME'));
     this.sections.append(element('span', 'indicator'));
     this.sections.style.setProperty('--n', String(SECTIONS.length));
     for (const section of SECTIONS) {
@@ -219,7 +221,23 @@ export class UnicodeImeApp implements CatalogHost {
         textarea.setSelectionRange(value.length, value.length);
       }
     });
-    textarea.addEventListener('select', () => { this.model.setSelection(textarea.selectionStart, textarea.selectionEnd); this.update(); });
+    const syncSelection = (): void => {
+      const before = this.model.selection;
+      this.model.setSelection(textarea.selectionStart, textarea.selectionEnd);
+      const after = this.model.selection;
+      if (before?.start !== after?.start || before?.end !== after?.end || before?.revision !== after?.revision) this.update();
+    };
+    textarea.addEventListener('select', syncSelection);
+    // A selection collapsed inside the editor (a click, an arrow key) returns the result to the entire input.
+    // Focus leaving the editor keeps the last selection, so the result actions still apply to it.
+    let selectionFrame = 0;
+    document.addEventListener('selectionchange', () => {
+      if (document.activeElement !== textarea || selectionFrame) return;
+      selectionFrame = requestAnimationFrame(() => {
+        selectionFrame = 0;
+        if (document.activeElement === textarea) syncSelection();
+      });
+    });
     textarea.addEventListener('input', () => { this.model.replaceDraft(textarea.value, 'Edit Text'); this.update(); });
     textarea.addEventListener('beforeinput', event => {
       if (event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo') return;
@@ -344,12 +362,14 @@ export class UnicodeImeApp implements CatalogHost {
     this.navigation.setAttribute('aria-label', ui.applicationSections);
     this.sections.setAttribute('aria-label', ui.applicationSections);
     for (const entry of this.navEntries) {
+      // Touch shows the short label under the symbol; a fine pointer widens the rail to the full name.
+      // Either way the name is visible, so there is no tooltip.
       entry.full.textContent = ui.sections[entry.section];
       entry.short.textContent = ui.mobileSections[entry.section];
       entry.control.setAttribute('aria-label', ui.sections[entry.section]);
     }
     this.settingsTriggerLabel.textContent = ui.settings;
-    setIconLabel(this.settingsTrigger, ui.settings);
+    this.settingsTrigger.setAttribute('aria-label', ui.settings);
     setIconLabel(this.undoButton, ui.undo);
     setIconLabel(this.redoButton, ui.redo);
     setIconLabel(this.scrollBottomButton, ui.scrollBottom);
@@ -369,11 +389,15 @@ export class UnicodeImeApp implements CatalogHost {
 
   private applyTheme(theme: ThemePreference, animate: boolean): void {
     const resolved: ResolvedTheme = theme === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
-    const changed = document.documentElement.dataset.theme !== resolved;
-    // A View Transition cross-fades snapshots, so no glass ancestor ever animates its opacity.
-    const start = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition;
-    if (changed && animate && !reducedMotion() && typeof start === 'function') start.call(document, () => setResolvedTheme(resolved));
-    else setResolvedTheme(resolved);
+    const root = document.documentElement;
+    // The palette morphs on the live page (styles.css transitions --dark), so the glass keeps blurring
+    // real content. A snapshot cross-fade would show unblurred stills for the length of the switch.
+    if (animate && root.dataset.theme !== resolved && !reducedMotion()) {
+      root.classList.add('theme-morph');
+      window.clearTimeout(this.themeMorphTimer);
+      this.themeMorphTimer = window.setTimeout(() => root.classList.remove('theme-morph'), 400);
+    }
+    setResolvedTheme(resolved);
   }
 
   private history(direction: 'undo' | 'redo'): void {

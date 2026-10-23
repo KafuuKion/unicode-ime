@@ -14,6 +14,12 @@ test('valid preferences survive recovery while enum arrays are filtered and dedu
   assert.deepEqual(normalizePreferences({favoriteStyles:[],dakutenCategories:[]},'en').dakutenCategories,[]);
 });
 
+test('styles that moved to Transformations leave the stored selection and favorites',()=>{
+  const preferences=normalizePreferences({selectedStyle:'tag',favoriteStyles:['fullwidth','sans','tag']},'en');
+  assert.equal(preferences.selectedStyle,DEFAULT_PREFERENCES.selectedStyle);
+  assert.deepEqual(preferences.favoriteStyles,['sans']);
+});
+
 test('numeric preferences stay within UI limits',()=>{
   assert.equal(normalizePreferences({zalgoCount:99,fileLimitMiB:101,blurRadiusPx:99},'en').zalgoCount,15);
   assert.equal(normalizePreferences({zalgoCount:-1,fileLimitMiB:-4,blurRadiusPx:-9},'en').fileLimitMiB,1);

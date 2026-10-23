@@ -4,7 +4,8 @@ import { decodeEscapes, encodeEscapes } from '../core/escapes.js';
 import { INTERLEAVE_CHARACTERS } from '../core/interleave.js';
 import { applyTransformation, type OperationOptions } from '../core/operations.js';
 import { ConversionError } from '../core/percent.js';
-import { tagScalarCount, TEXT_STYLES, transformTextStyle, type TextStyleId } from '../core/textStyles.js';
+import { tagScalarCount } from '../core/tag.js';
+import { transformTextStyle, type TextStyleId } from '../core/textStyles.js';
 import { conversionErrorMessage, escapeIssueMessage, messages, type LocaleId } from '../localization.js';
 import type { AppModel } from '../state/model.js';
 
@@ -44,9 +45,7 @@ export function computeResult(model: AppModel, locale: LocaleId): Result {
   const base = { scope: target.kind, error: null, issues: [] as readonly string[], tagCount: null };
   if (model.activeSection === 'styles') {
     const id = model.preferences.selectedStyle;
-    const output = transformTextStyle(target.text, id);
-    const invisible = TEXT_STYLES.find(value => value.id === id)?.invisible === true;
-    return { ...base, output, operation: messages(locale).styles[id] ?? ui.styleFallback, tagCount: invisible ? tagScalarCount(output) : null };
+    return { ...base, output: transformTextStyle(target.text, id), operation: messages(locale).styles[id] ?? ui.styleFallback };
   }
   if (model.activeSection === 'escapes') {
     if (model.escapeOperation === 'encode') {
@@ -55,24 +54,15 @@ export function computeResult(model: AppModel, locale: LocaleId): Result {
     const decoded = decodeEscapes(target.text, model.preferences.escapeMode);
     return { ...base, output: decoded.output, operation: ui.decode, issues: decoded.issues.map(issue => escapeIssueMessage(locale, issue)) };
   }
-  const operation = messages(locale).transformations[model.selectedTransformation]?.title ?? ui.transformationFallback;
+  const id = model.selectedTransformation;
+  const operation = messages(locale).transformations[id]?.title ?? ui.transformationFallback;
   try {
-    return { ...base, output: applyTransformation(target.text, model.selectedTransformation, operationOptions(model)), operation };
+    const output = applyTransformation(target.text, id, operationOptions(model));
+    return { ...base, output, operation, tagCount: id === 'tag' ? tagScalarCount(output) : null };
   } catch (error) {
     const message = error instanceof ConversionError ? conversionErrorMessage(locale, error) : ui.transformationFailed;
     return { ...base, output: target.text, operation, error: message };
   }
-}
-
-/** Printable ASCII is what the Tag style maps; everything else stays visible. */
-export function invisibleScalarCount(input: string): number {
-  let count = 0;
-  for (const scalar of input) {
-    const value = scalar.codePointAt(0) ?? 0;
-    if (value >= 0x20 && value <= 0x7e) count += 1;
-    else if (value >= 0xe0020 && value <= 0xe007e) count += 1;
-  }
-  return count;
 }
 
 const PREVIEW_UNITS = 240;
@@ -87,7 +77,6 @@ export class StylePreviews {
   private readonly cache = new Map<TextStyleId, string>();
   private head = '';
   private tail = '';
-  private invisible = 0;
 
   get(text: string, id: TextStyleId): string {
     if (text !== this.source) this.reset(text);
@@ -98,15 +87,9 @@ export class StylePreviews {
     return value;
   }
 
-  invisibleCount(text: string): number {
-    if (text !== this.source) this.reset(text);
-    return this.invisible;
-  }
-
   private reset(text: string): void {
     this.source = text;
     this.cache.clear();
-    this.invisible = invisibleScalarCount(text);
     if (text.length <= PREVIEW_UNITS) {
       this.head = text;
       this.tail = text;

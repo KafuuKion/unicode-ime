@@ -10,6 +10,7 @@ export class LayoutSync {
     private readonly shelf: HTMLElement,
     private readonly dock: HTMLElement,
     private readonly onKeyboard: (open: boolean) => void,
+    private readonly onLayout: () => void = () => undefined,
   ) {
     const schedule = (): void => this.schedule();
     window.addEventListener('resize', schedule);
@@ -61,5 +62,6 @@ export class LayoutSync {
     this.root.classList.add('refreshing-fixed-layout');
     void this.shelf.offsetHeight;
     this.root.classList.remove('refreshing-fixed-layout');
+    this.onLayout();
   }
 }

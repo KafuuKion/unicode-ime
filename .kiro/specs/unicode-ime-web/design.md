@@ -48,7 +48,8 @@ Web/
 │   │   ├── punycode.ts
 │   │   ├── idn.ts
 │   │   ├── dakuten.ts
-│   │   ├── katakana.ts
+│   │   ├── width.ts
+│   │   ├── tag.ts
 │   │   └── operations.ts
 │   ├── state/
 │   │   ├── model.ts
@@ -72,9 +73,9 @@ Web/
 
 Different native operations use different text units:
 
-- Code points: style mapping, escapes, Punycode
+- Code points: style mapping, escapes, Punycode, width and Kana conversion, tag characters
 - UTF-8 bytes: percent conversion and DNS byte limits
-- Extended graphemes: backward styles, interleave, combining effects, dakuten, Katakana
+- Extended graphemes: backward styles, interleave, combining effects, dakuten
 - UTF-16 offsets: textarea selection and JavaScript slicing
 
 `core/unicode.ts` centralizes these boundaries. `Intl.Segmenter` supplies grapheme segmentation. Code-point iteration uses `for...of`/`Array.from`; it must not use UTF-16 indexing for transformation internals.
@@ -85,7 +86,7 @@ Each transformation module is pure: input plus options produces output or a type
 
 `core/operations.ts` defines a discriminated operation descriptor and one dispatcher. UI previews, result dialogs, Copy, and Replace all derive from the same operation result so they cannot diverge.
 
-Text style tables are literal ports of the Swift scalar tables. Unsupported text is preserved. Punycode and DNS validation are explicit TypeScript ports; browser `URL.hostname` is used only for the browser's UTS #46 ToASCII step, followed by the same canonical and length validation used by the native core.
+Text style tables are literal ports of the Swift scalar tables. On the web, Fullwidth and Tag are Transformations rather than styles. `core/width.ts` derives full-width and half-width from the Unicode `<narrow>`/`<wide>` compatibility pairs. It also converts between Hiragana and Katakana. A voicing mark after a half-width Katakana letter is carried as combining U+3099/U+309A and composes where Unicode has a precomposed letter; a standalone mark trades ﾞﾟ and ゛゜ as an ordinary width pair. Half-width decides this from its own output, so it stays idempotent. `core/tag.ts` produces the invisible tag scalars. `STYLE_GROUPS` splits the 33 styles into five families, and `HOST_STYLE_ORDER` is their concatenation. Unsupported text is preserved. Punycode and DNS validation are explicit TypeScript ports; browser `URL.hostname` is used only for the browser's UTS #46 ToASCII step, followed by the same canonical and length validation used by the native core.
 
 ## State model
 
@@ -124,13 +125,13 @@ The app uses small render functions and event delegation rather than a virtual-D
 
 The active section publishes one derived operation result to both the Results dock and full-result dialogs. The dock keeps Copy, Replace Input, Clear, and Show Full Result in one compact icon row, including at phone width. Copy and Replace share the same empty-result/hard-error disabled state in both surfaces, while Clear follows whether the draft is empty. Undo, Redo, and Scroll to Bottom are icon controls in normal page-header flow rather than part of the dock. All icon-only controls use localized labels for both their accessible names and tooltips, while decorative SVGs remain hidden from assistive technology. CSS reserves bottom content space equal to the dock footprint so the final section controls remain reachable. Scroll to Bottom targets the active panel's final content, not an inline Result element.
 
-The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range.
+The textarea is not recreated while typing. Render functions update controls and panels around the stable editor element. Selection events update retained UTF-16 offsets. A stale revision converts the target back to Entire Input rather than applying an old range. While the editor has focus, `selectionchange` also resyncs the offsets, so a click or arrow key that collapses the selection returns the target to Entire Input. Focus leaving the editor keeps the last selection, so the result actions still apply to it.
 
-At compact width, the bottom shelf contains a grouped Styles/Transformations/Escapes selector and a separate Settings action as four equal grid items. At wide width, the shelf is hidden and the persistent sidebar provides the same section state and Settings entry. Settings controls theme, language, automatic/manual PWA update checks, and the import limit without owning draft state.
+Navigation uses the same two pieces at every width: a glass capsule holding the Styles/Transformations/Escapes sections, and a round Settings button. At compact width they form the bottom shelf; Settings keeps the trailing edge and the capsule stretches across the rest of the row, and each symbol keeps a short label. At wide width they stand upright in a 72-pixel rail along the leading edge: the brand mark at the top, the sections capsule below it, and Settings at the foot, where it opens the popover beside the rail. Navigation never sits on the trailing edge, because on a real device it reads as system UI there. The rail follows the input device. With a fine pointer, the sections and Settings rest as symbols only. While the pointer is over the rail column, or keyboard focus is inside it, each item's label track grows from `0fr` to `1fr` and the rail widens to the longest full name, floating over the page rather than reflowing it. It opens after 80 ms and closes after 160 ms, so crossing the rail does not flash it. It stays narrow while Settings is open, since the popover sits beside it. Each item's accessible name is its full name, so no tooltip is needed. Touch input, including wide tablets, keeps the short labels under the symbols. The page toolbar stays in the page header. The rail respects landscape safe-area insets, and the reading column, notices and Full Result are centred in the space to its right. Settings controls theme, language, automatic/manual PWA update checks, and the import limit without owning draft state.
 
 ## Visual presentation
 
-System, Light, and Dark palettes share the accepted `#35c7c3` accent, with magenta for Clear and danger red for errors. The app uses translucent Liquid Glass across navigation, cards/editor, controls, Results, Settings, dialogs and notices. Cards, floating surfaces and controls keep the simplified layout while sharing directional edge reflections, soft inner highlights and a shadow hierarchy that places Results and sheets above the content. Floating surfaces use the saved backdrop-blur radius; cards use .8 of it and controls .6. Neutral and accent buttons use transparent gradients rather than solid fills, and toggle/slider knobs carry the same glass material. Light theme uses dark ticks and text on pale tinted controls; Dark uses brighter marks. The page toolbar is glass on both desktop and compact layouts. Backgrounds remain fixed and low in saturation. Navigation/theme selection bubbles, sheets and transformation disclosure animations are preserved, while transient notices fade in place. The editor input remains monospaced; previews and results keep the proportional system font. Reduced-transparency and unsupported-filter modes use opaque materials throughout, forced colors disable blur, and reduced motion suppresses nonessential motion. Component requirements and original project-message evidence are recorded in `docs/visual-restoration-2026-10-23.md`.
+System, Light, and Dark palettes share the accepted `#35c7c3` accent, with magenta for Clear and danger red for errors. The app uses translucent Liquid Glass across navigation, cards/editor, controls, Results, Settings, dialogs and notices. Cards, floating surfaces and controls keep the simplified layout while sharing directional edge reflections, soft inner highlights and a shadow hierarchy that places Results and sheets above the content. Floating surfaces use the saved backdrop-blur radius; cards use .8 of it and controls .6. Neutral and accent buttons use transparent gradients rather than solid fills. Segmented controls share the navigation's tinted glass bead and tinted selected label, but their track is a shallow well rather than raised glass, so segmented, switch and slider tracks all sit at one depth inside a Settings group. The slider fill and a switched-on track share one near-solid accent tint, so a control that is on reads as live and adjustable. The slider shows no fill at its minimum and fills the whole track at its maximum. Their knobs are white glass beads that blur the fill beneath them. Select values use the normal ink color rather than the accent. Result text sits in a recessed well inside the Results glass. List rows take their hover and press fill across the full card width; a style row lights as a whole, star included, and the star adds its own disc. Light theme uses dark ticks and text on pale tinted controls; Dark uses brighter marks. The page toolbar is glass on both desktop and compact layouts. Backgrounds remain fixed and low in saturation. Navigation/theme selection bubbles, sheets and transformation disclosure animations are preserved, while transient notices fade in place. The editor input remains monospaced; previews and results keep the proportional system font. Reduced-transparency and unsupported-filter modes use opaque materials throughout, forced colors disable blur, and reduced motion suppresses nonessential motion. Component requirements and original project-message evidence are recorded in `docs/visual-restoration-2026-10-23.md`.
 
 ## Clipboard and import services
 
@@ -171,20 +172,20 @@ The production Pages site is intentionally public. The repository and static app
 
 ## Compact mobile fixed layers and overlays
 
-The compact shelf has a fixed 72-pixel outer height. Its grouped section control uses six-pixel internal insets, and the selected bubble is measured from the selected button's current bounding rectangle rather than stale offset coordinates. The Results dock computes its bottom inset from the observed shelf height, the safe-area inset, and the visual viewport's bottom occlusion.
+The compact shelf has a fixed 72-pixel outer height. Its section capsule uses six-pixel internal insets, and the selected bubble is placed by CSS from the selected index and section count, so it needs no measured coordinates and follows the capsule along either axis. The Results dock computes its bottom inset from the observed shelf height, the safe-area inset, and the visual viewport's bottom occlusion.
 
 `pageshow`, foreground visibility, window resize, visual-viewport resize/scroll, and shelf resize all schedule one animation-frame layout synchronization. The pass refreshes the visible viewport height and bottom occlusion, forces fixed-layer layout, and repositions navigation/theme bubbles without animation. The top Undo/Redo/Scroll toolbar remains anchored to a constant screen inset so stale visual-viewport top offsets cannot move it down the page.
 
-Full Result uses a non-modal semantic `dialog` plus an application-owned scrim. This keeps the navigation layer above and interactive instead of placing the dialog in the browser top layer. Layer order is Results, Full Result scrim/dialog, Settings scrim/panel, then navigation and the mobile page toolbar. Opening Settings makes content and the underlying result surface inert but leaves navigation interactive; it does not close Full Result.
+Full Result uses a non-modal semantic `dialog` plus an application-owned scrim. This keeps the navigation layer above and interactive instead of placing the dialog in the browser top layer. Layer order is Results, Full Result scrim/dialog, Settings scrim/panel, then navigation and the floating page toolbar. Opening Settings makes content and the underlying result surface inert but leaves navigation interactive; it does not close Full Result.
 
-Derived result rendering separates content updates from presentation state. The dock receives one initial entrance class and later rerenders do not restart it. Settings forces one layout frame between removing `hidden` and adding its visible class so its transition always runs. Full Result uses a 360 ms entrance and 260 ms exit unless reduced motion is requested.
+Derived result rendering separates content updates from presentation state. The dock receives one initial entrance class and later rerenders do not restart it. Settings forces one layout frame between removing `hidden` and adding its visible class so its transition always runs. The dock and Full Result share one grid layout, so Full Result opens as a 360 ms eased geometry morph, the same duration as the Settings popover, from the dock's rectangle to its centered resting rectangle and closes back onto the dock. Text and shadow stay painted throughout. A layout change mid-flight retargets the morph from its current rectangle, and reduced motion opens and closes without it.
 
 Transformation controls keep the semantic `fieldset`/`legend`, but the legend and a dedicated controls body are both inside the same panel. Theme-specific selection-mark variables provide dark-on-light and bright-on-dark checkbox ticks. The compact viewport metadata and `touch-action` disable touch gesture zoom without affecting desktop keyboard zoom.
 
 ## Validation
 
 - TypeScript strict type check
-- Node unit tests for all transformation families and 35 style table cardinality/fixtures
+- Node unit tests for all transformation families and 33 style table cardinality/fixtures
 - Production static build
 - Inspection that `dist/` contains no server code and source has no transformation network calls
 - Browser smoke checks at phone and desktop widths, with a recorded Firefox 153 real-browser check covering the fixed Results dock, three localized interfaces, 200% text, service-worker registration, and offline reload
@@ -196,10 +197,14 @@ The visual-viewport bottom-occlusion calculation clamps negative `offsetTop` val
 
 ### Theme-correct startup frame
 
-The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. The manifest's single initial background uses `#141b1b`, matching the shipped dark canvas, so an iOS process relaunch does not expose the previous light fallback before document rendering begins.
+The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. Its selectors sit in `:where()`, so once the stylesheet loads, the stylesheet's morphing canvas takes over. The manifest's single initial background uses `#141b1b`, matching the shipped dark canvas, so an iOS process relaunch does not expose the previous light fallback before document rendering begins.
+
+### Live theme morph
+
+Theme switches do not use the View Transition API, because its snapshot cross-fade shows unblurred stills of the glass for the length of the switch. One registered number, `--dark` (`@property`, `<number>`, inherited), carries the theme instead: 0 in Light, 1 in Dark. Every themed colour is written as `color-mix(in srgb, LIGHT, DARK var(--d))` with `--d` equal to `--dark` as a percentage. A length that differs between themes adds its dark delta times `--dark`, and a shadow layer that only one theme draws fades its alpha. Gradients name sRGB interpolation, so the rest states paint exactly as the previous separate palettes did. A switch made while the page is showing adds a transient `theme-morph` class that transitions `--dark` over 280 ms and is removed after 400 ms. The live page therefore re-renders every frame and every backdrop filter keeps blurring the real content. Startup, restores and reduced motion skip the class and switch instantly. The opaque fallbacks for reduced transparency and unsupported filters are mixed the same way.
 
 ### App-theme-aware status-bar seam
 
-The document carries one mutable `theme-color` meta element rather than separate system-media entries. The blocking theme bootstrap resolves the saved System/Light/Dark preference and writes both `data-theme` and the matching canvas color (`#edf3f2` or `#141b1b`) before external CSS. The runtime theme path performs those same two writes together, including delayed palette swaps used by the theme transition and System-mode media changes.
+The document carries one mutable `theme-color` meta element rather than separate system-media entries. The blocking theme bootstrap resolves the saved System/Light/Dark preference and writes both `data-theme` and the matching canvas color (`#edf3f2` or `#141b1b`) before external CSS. The runtime theme path performs those same two writes together in one state change, for user switches and System-mode media changes alike; the palette then morphs over 280 ms while `color-scheme` and the status-bar color change at once.
 
 The installed PWA retains the normal non-translucent iPhone status-bar mode so iOS can preserve readable icon contrast in both palettes. Because that region is iOS-owned and solid-colored, the page's upper ambient field begins at the identical canvas color and fades its first glow in below the viewport edge. This creates a continuous visual background without claiming that CSS is physically painted beneath the status bar.

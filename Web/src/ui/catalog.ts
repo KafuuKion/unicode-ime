@@ -5,7 +5,7 @@ import type { DakutenCategory } from '../core/dakuten.js';
 import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
 import { INTERLEAVE_CHARACTERS, interleaveDisplay, type InterleavePosition } from '../core/interleave.js';
 import { TRANSFORMATIONS, type TransformationGroupId, type TransformationId } from '../core/operations.js';
-import { HOST_STYLE_ORDER, TEXT_STYLES, type TextStyleId } from '../core/textStyles.js';
+import { HOST_STYLE_ORDER, STYLE_GROUPS, type TextStyleId } from '../core/textStyles.js';
 import type { messages } from '../localization.js';
 import { AppModel } from '../state/model.js';
 import { button, element, field, icon, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
@@ -54,14 +54,20 @@ export class StylesView implements SectionView {
   private readonly previews = new StylePreviews();
   private readonly rows = new Map<TextStyleId, StyleRow>();
   private readonly favorites: ReturnType<typeof group>;
-  private readonly all: ReturnType<typeof group>;
+  private readonly all: HTMLElement;
+  private readonly allHeading: HTMLHeadingElement;
+  /** One untitled card per style family, in host order. */
+  private readonly families: readonly HTMLUListElement[];
   private order: string | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const ui = host.text.ui;
     this.favorites = group(ui.favorites);
-    this.all = group(ui.styles);
-    this.root.append(this.favorites.root, this.all.root);
+    this.all = element('section', 'group style-families');
+    this.allHeading = element('h2', 'group-heading', ui.styles);
+    this.families = STYLE_GROUPS.map(() => element('ul', 'list'));
+    this.all.append(this.allHeading, ...this.families);
+    this.root.append(this.favorites.root, this.all);
     for (const id of HOST_STYLE_ORDER) this.rows.set(id, this.row(id));
   }
 
@@ -74,9 +80,7 @@ export class StylesView implements SectionView {
       const isSelected = id === selected;
       row.choose.setAttribute('aria-pressed', String(isSelected));
       row.item.classList.toggle('selected', isSelected);
-      const detail = !target ? text.ui.noInput
-        : TEXT_STYLES.find(style => style.id === id)?.invisible ? text.ui.invisiblePreview(this.previews.invisibleCount(target))
-        : this.previews.get(target, id);
+      const detail = target ? this.previews.get(target, id) : text.ui.noInput;
       if (row.detail.textContent !== detail) row.detail.textContent = detail;
       row.detail.classList.toggle('placeholder', !target);
       const favorite = model.preferences.favoriteStyles.includes(id);
@@ -122,7 +126,7 @@ export class StylesView implements SectionView {
     this.update();
   }
 
-  /** Favorites lead in the order they were added; moved rows keep keyboard focus. */
+  /** Favorites lead in the order they were added and leave their family card; moved rows keep keyboard focus. */
   private regroup(): void {
     const known = new Set<TextStyleId>(HOST_STYLE_ORDER);
     const favorites = this.host.model.preferences.favoriteStyles.filter(id => known.has(id));
@@ -132,9 +136,15 @@ export class StylesView implements SectionView {
     const focused = document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement) ? document.activeElement : null;
     const marked = new Set(favorites);
     this.favorites.list.replaceChildren(...favorites.flatMap(id => this.rows.get(id)?.item ?? []));
-    this.all.list.replaceChildren(...HOST_STYLE_ORDER.filter(id => !marked.has(id)).flatMap(id => this.rows.get(id)?.item ?? []));
+    STYLE_GROUPS.forEach((family, index) => {
+      const list = this.families[index];
+      if (!list) return;
+      list.replaceChildren(...family.filter(id => !marked.has(id)).flatMap(id => this.rows.get(id)?.item ?? []));
+      list.hidden = list.childElementCount === 0;
+    });
     this.favorites.root.hidden = favorites.length === 0;
-    this.all.heading.classList.toggle('visually-hidden', favorites.length === 0);
+    this.all.hidden = favorites.length === HOST_STYLE_ORDER.length;
+    this.allHeading.classList.toggle('visually-hidden', favorites.length === 0);
     if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
   }
 }
