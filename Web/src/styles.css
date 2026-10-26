@@ -1214,6 +1214,120 @@ select option { color: CanvasText; background: Canvas; }
   .refreshing-fixed-layout :is(.toolbar, .result-dock, .navigation) { translate: 0 .01px; }
 }
 
+/* Snow Miku: the patisserie edition's ice glass over cream, a second design built from the same pieces. Its
+   tokens keep the light-first mixes, so a theme switch still morphs the live palette. Ice glass draws a cool
+   blue-grey contour, a near-white upper edge and a soft navy lift; the prominent bead is the edition's
+   ice-blue send button. Switching designs is immediate; only the scenery behind the page fades. */
+:root[data-appearance="snow-miku"] {
+  --canvas: color-mix(in srgb, #fff8f0, #22232e var(--d));
+  --ink: color-mix(in srgb, #493c48, #fff2e9 var(--d));
+  --ink-2: color-mix(in srgb, #786570, #cdbbc8 var(--d));
+  --ink-3: color-mix(in srgb, rgb(73 60 72 / .44), rgb(255 242 233 / .42) var(--d));
+  --hairline: color-mix(in srgb, rgb(170 120 135 / .3), rgb(205 187 200 / .3) var(--d));
+  --fill-quiet: color-mix(in srgb, rgb(73 60 72 / .055), rgb(255 242 233 / .07) var(--d));
+  --fill-hover: color-mix(in srgb, rgb(73 60 72 / .05), rgb(255 242 233 / .06) var(--d));
+  --fill-press: color-mix(in srgb, rgb(73 60 72 / .09), rgb(255 242 233 / .11) var(--d));
+  --accent: color-mix(in srgb, #258ca8, #c0f1fd var(--d));
+  --tint: color-mix(in srgb, #1f7389, #a8e6f2 var(--d));
+  --prominent: color-mix(in srgb, #258ca8, #b2f3ff var(--d));
+  --on-prominent: color-mix(in srgb, #fff, #14404f var(--d));
+  --tint-fill: color-mix(in srgb, rgb(37 140 168 / .12), rgb(192 241 253 / .13) var(--d));
+  --selection-mark: color-mix(in srgb, #1f7389, #c0f1fd var(--d));
+  /* Clear and favourites take the edition's rose. */
+  --pink: color-mix(in srgb, #c94f7c, #f4a7c3 var(--d));
+  --hover-veil: color-mix(in srgb, rgb(73 60 72 / .045), rgb(255 242 233 / .05) var(--d));
+  --rim: linear-gradient(135deg in srgb,
+    color-mix(in srgb, rgb(255 255 255 / .92), rgb(218 241 255 / .36) var(--d)),
+    color-mix(in srgb, rgb(255 255 255 / .56), rgb(207 236 255 / .18) var(--d)) 28%,
+    color-mix(in srgb, rgb(125 155 194 / .18), rgb(148 191 220 / .1) var(--d)) 58%,
+    color-mix(in srgb, rgb(125 155 194 / .3), rgb(148 191 220 / .18) var(--d)));
+  --contour: color-mix(in srgb, rgb(49 71 107 / .1), rgb(3 10 25 / .4) var(--d));
+  --card: linear-gradient(145deg in srgb, color-mix(in srgb, rgb(255 255 255 / .3), rgb(226 246 255 / .06) var(--d)), rgb(255 255 255 / 0) 120px) top / 100% 120px no-repeat,
+    color-mix(in srgb, rgb(244 250 255 / .46), rgb(35 43 59 / .46) var(--d));
+  --card-volume: inset 0 1px 2px color-mix(in srgb, rgb(255 255 255 / .76), rgb(226 246 255 / .16) var(--d));
+  --bead: linear-gradient(145deg in srgb,
+    color-mix(in srgb, rgb(255 255 255 / .64), rgb(226 246 255 / .17) var(--d)),
+    color-mix(in srgb, rgb(244 250 255 / .36), rgb(226 246 255 / .06) var(--d)) 46%,
+    color-mix(in srgb, rgb(225 236 248 / .22), rgb(148 191 220 / .03) var(--d)) 78%,
+    color-mix(in srgb, rgb(255 255 255 / .42), rgb(226 246 255 / .1) var(--d)));
+  --bead-volume:
+    inset 0 1px calc(1px - var(--dark) * 1px) color-mix(in srgb, rgb(255 255 255 / .86), rgb(226 246 255 / .18) var(--d)),
+    inset 0 calc(-1px - var(--dark) * .5px) 2px color-mix(in srgb, rgb(49 71 107 / .08), rgb(3 10 25 / .26) var(--d)),
+    inset 1px 0 8px color-mix(in srgb, rgb(255 255 255 / .22), transparent var(--d));
+  --bead-prominent: linear-gradient(150deg in srgb,
+    color-mix(in srgb, rgb(214 250 255 / .92), rgb(192 241 253 / .74) var(--d)),
+    color-mix(in srgb, rgb(178 243 255 / .84), rgb(178 243 255 / .62) var(--d)) 52%,
+    color-mix(in srgb, rgb(150 222 240 / .8), rgb(140 214 232 / .58) var(--d)));
+  --on-glass-prominent: color-mix(in srgb, #14485a, #102a36 var(--d));
+  --prominent-volume:
+    inset 0 1px 6px color-mix(in srgb, rgb(255 255 255 / .5), rgb(255 255 255 / .2) var(--d)),
+    inset 0 -1px 2px color-mix(in srgb, rgb(37 140 168 / .16), rgb(3 10 25 / .2) var(--d));
+  --bead-tint: linear-gradient(145deg in srgb,
+    color-mix(in srgb, rgb(255 255 255 / .6), rgb(192 241 253 / .2) var(--d)),
+    color-mix(in srgb, rgb(192 241 253 / .36), rgb(192 241 253 / .1) var(--d)) calc(52% - var(--dark) * 4%),
+    color-mix(in srgb, rgb(178 243 255 / .26), rgb(148 214 221 / .05) var(--d)) 76%,
+    color-mix(in srgb, rgb(255 255 255 / .34), rgb(192 241 253 / .14) var(--d)));
+  --knob: linear-gradient(145deg in srgb,
+    color-mix(in srgb, rgb(255 255 255 / .98), rgb(250 252 255 / .96) var(--d)),
+    color-mix(in srgb, rgb(255 255 255 / .9), rgb(236 243 250 / .88) var(--d)) 46%,
+    color-mix(in srgb, rgb(240 246 252 / .86), rgb(210 222 236 / .84) var(--d)));
+  --knob-lift:
+    0 0 0 .5px color-mix(in srgb, rgb(49 71 107 / .12), rgb(3 10 25 / .3) var(--d)),
+    0 2px 5px color-mix(in srgb, rgb(49 71 107 / .2), rgb(3 10 25 / .4) var(--d)),
+    0 6px 14px color-mix(in srgb, rgb(49 71 107 / .1), rgb(3 10 25 / .25) var(--d));
+  --knob-volume:
+    inset 0 1px 0 color-mix(in srgb, #fff, rgb(255 255 255 / .95) var(--d)),
+    inset 0 0 0 1px color-mix(in srgb, rgb(255 255 255 / .6), rgb(255 255 255 / .32) var(--d)),
+    inset 0 -1.5px 2px color-mix(in srgb, rgb(49 71 107 / .08), rgb(3 10 25 / .12) var(--d));
+  --well: color-mix(in srgb, rgb(73 60 72 / .055), rgb(255 242 233 / .07) var(--d));
+  --tray: color-mix(in srgb, rgb(73 60 72 / .035), rgb(3 10 25 / .22) var(--d));
+  --recess:
+    inset 0 1px calc(2.5px + var(--dark) * .5px) color-mix(in srgb, rgb(49 71 107 / .16), rgb(3 10 25 / .45) var(--d)),
+    inset 0 0 0 .5px color-mix(in srgb, rgb(49 71 107 / .08), rgb(3 10 25 / .3) var(--d)),
+    0 1px 0 color-mix(in srgb, rgb(255 255 255 / .7), rgb(255 255 255 / .07) var(--d));
+  --recess-soft:
+    inset 0 1px calc(3px + var(--dark) * 1px) color-mix(in srgb, rgb(49 71 107 / .08), rgb(3 10 25 / .38) var(--d)),
+    inset 0 0 0 .5px color-mix(in srgb, rgb(49 71 107 / .05), rgb(3 10 25 / .22) var(--d)),
+    0 1px 0 color-mix(in srgb, rgb(255 255 255 / .6), rgb(255 255 255 / .06) var(--d));
+  --field: color-mix(in srgb, rgb(255 255 255 / .36), rgb(10 14 24 / .2) var(--d));
+  --track-fill: color-mix(in srgb, rgb(37 140 168 / .88), rgb(64 170 196 / .8) var(--d));
+  /* The edition's ice-glass recipe: a pale tint, a cooler saturation, and blur from the saved preference. */
+  --glass-tint: color-mix(in srgb, rgb(244 250 255 / .46), rgb(35 43 59 / .46) var(--d));
+  --dock-tint: color-mix(in srgb, rgb(246 251 255 / .58), rgb(38 46 62 / .58) var(--d));
+  --glass-sheen:
+    radial-gradient(ellipse at 0 0 in srgb, color-mix(in srgb, rgb(255 255 255 / .3), rgb(218 241 255 / .07) var(--d)), transparent 58%),
+    linear-gradient(160deg in srgb, color-mix(in srgb, rgb(255 255 255 / .2), rgb(226 246 255 / .08) var(--d)), rgb(255 255 255 / 0) 40%);
+  --glass-blur: blur(var(--blur-radius, 14px)) saturate(125%) contrast(1.01);
+  --card-blur: blur(calc(var(--blur-radius, 14px) * .8)) saturate(125%) contrast(1.01);
+  --control-blur: blur(calc(var(--blur-radius, 14px) * .6)) saturate(120%);
+  --glass-volume:
+    inset 0 1px 0 color-mix(in srgb, rgb(255 255 255 / .76), rgb(226 246 255 / .16) var(--d)),
+    inset 0 1px 14px color-mix(in srgb, rgb(255 255 255 / .22), rgb(226 246 255 / .04) var(--d));
+  --lift-0: 0 0 0 .5px var(--contour), 0 1px 2px color-mix(in srgb, rgb(49 71 107 / .06), rgb(3 10 25 / .2) var(--d));
+  --lift-1: 0 0 0 .5px var(--contour),
+    0 1px 2px color-mix(in srgb, rgb(49 71 107 / .06), rgb(3 10 25 / .22) var(--d)),
+    0 10px 28px color-mix(in srgb, rgb(49 71 107 / .16), rgb(3 10 25 / .24) var(--d));
+  --lift-2: 0 0 0 .5px var(--contour),
+    0 1px 2px color-mix(in srgb, rgb(49 71 107 / .1), rgb(3 10 25 / .3) var(--d)),
+    0 3px 9px color-mix(in srgb, rgb(49 71 107 / .1), rgb(3 10 25 / .24) var(--d));
+  --lift-3: 0 0 0 .5px var(--contour),
+    0 2px 5px color-mix(in srgb, rgb(49 71 107 / .08), rgb(3 10 25 / .24) var(--d)),
+    0 10px 28px color-mix(in srgb, rgb(49 71 107 / .24), rgb(3 10 25 / .3) var(--d));
+  --lift-dock: 0 0 0 .5px color-mix(in srgb, rgb(49 71 107 / .14), rgb(3 10 25 / .5) var(--d)),
+    0 3px 8px color-mix(in srgb, rgb(49 71 107 / .1), rgb(3 10 25 / .3) var(--d)),
+    0 16px 40px color-mix(in srgb, rgb(49 71 107 / .26), rgb(3 10 25 / .44) var(--d));
+  --scrim: color-mix(in srgb, rgb(255 250 245 / .5), rgb(10 12 20 / .42) var(--d));
+}
+/* Highlight pseudo-elements do not reliably see inherited custom properties, so one ice tone serves both themes. */
+:root[data-appearance="snow-miku"] ::selection { background: rgb(64 178 210 / .3); }
+:root[data-appearance="snow-miku"] .brand-mark { filter: drop-shadow(0 2px 4px rgb(37 140 168 / .3)); }
+:root[data-appearance="snow-miku"] .editor-card:focus-within {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, rgb(37 140 168 / .72), rgb(192 241 253 / .72) var(--d)),
+    0 0 0 5px color-mix(in srgb, rgb(37 140 168 / .14), rgb(192 241 253 / .14) var(--d)), var(--lift-1), var(--card-volume);
+}
+/* The scenery replaces the shell's soft glows. */
+:root[data-appearance="snow-miku"] .app-shell::before { display: none; }
+
 /* Opaque materials when transparency is reduced or backdrop blur is unavailable. Rims and lifts stay. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
@@ -1224,6 +1338,17 @@ select option { color: CanvasText; background: Canvas; }
     --bead-prominent: linear-gradient(in srgb, color-mix(in srgb, #0b7773, #4fd8d3 var(--d)), color-mix(in srgb, #095e5b, #22aaa6 var(--d)));
     --on-glass-prominent: color-mix(in srgb, #fff, #062322 var(--d)); --field: color-mix(in srgb, #f7fbfb, #182221 var(--d));
     --knob: linear-gradient(in srgb, color-mix(in srgb, #fff, #f4fffe var(--d)), color-mix(in srgb, #e9f7f5, #ccece8 var(--d)));
+    --glass-blur: none; --card-blur: none; --control-blur: none;
+  }
+  /* Snow Miku's opaque glass: cream-white and navy, with a solid ice-blue send button. */
+  :root[data-appearance="snow-miku"] {
+    --glass-tint: color-mix(in srgb, #f8fafc, #272c39 var(--d)); --dock-tint: color-mix(in srgb, #fbfcfe, #2c3240 var(--d));
+    --card: linear-gradient(color-mix(in srgb, #fdfdfe, #232835 var(--d)), color-mix(in srgb, #fdfdfe, #232835 var(--d)));
+    --bead: linear-gradient(in srgb, color-mix(in srgb, #fff, #343a49 var(--d)), color-mix(in srgb, #f2f5f9, #2b3140 var(--d)));
+    --bead-tint: linear-gradient(in srgb, color-mix(in srgb, #f1f9fc, #1f3a45 var(--d)), color-mix(in srgb, #e0f2f8, #1a323c var(--d)));
+    --bead-prominent: linear-gradient(in srgb, color-mix(in srgb, #1f7389, #8fdcef var(--d)), color-mix(in srgb, #1a6578, #7acde2 var(--d)));
+    --on-glass-prominent: color-mix(in srgb, #fff, #0f2a35 var(--d)); --field: color-mix(in srgb, #f7f9fc, #1c212c var(--d));
+    --knob: linear-gradient(in srgb, color-mix(in srgb, #fff, #fafcff var(--d)), color-mix(in srgb, #eef3f9, #d2deec var(--d)));
     --glass-blur: none; --card-blur: none; --control-blur: none;
   }
   .app-shell::before { display: none; }
@@ -1238,6 +1363,16 @@ select option { color: CanvasText; background: Canvas; }
     --bead-prominent: linear-gradient(in srgb, color-mix(in srgb, #0b7773, #4fd8d3 var(--d)), color-mix(in srgb, #095e5b, #22aaa6 var(--d)));
     --on-glass-prominent: color-mix(in srgb, #fff, #062322 var(--d)); --field: color-mix(in srgb, #f7fbfb, #182221 var(--d));
     --knob: linear-gradient(in srgb, color-mix(in srgb, #fff, #f4fffe var(--d)), color-mix(in srgb, #e9f7f5, #ccece8 var(--d)));
+    --glass-blur: none; --card-blur: none; --control-blur: none;
+  }
+  :root[data-appearance="snow-miku"] {
+    --glass-tint: color-mix(in srgb, #f8fafc, #272c39 var(--d)); --dock-tint: color-mix(in srgb, #fbfcfe, #2c3240 var(--d));
+    --card: linear-gradient(color-mix(in srgb, #fdfdfe, #232835 var(--d)), color-mix(in srgb, #fdfdfe, #232835 var(--d)));
+    --bead: linear-gradient(in srgb, color-mix(in srgb, #fff, #343a49 var(--d)), color-mix(in srgb, #f2f5f9, #2b3140 var(--d)));
+    --bead-tint: linear-gradient(in srgb, color-mix(in srgb, #f1f9fc, #1f3a45 var(--d)), color-mix(in srgb, #e0f2f8, #1a323c var(--d)));
+    --bead-prominent: linear-gradient(in srgb, color-mix(in srgb, #1f7389, #8fdcef var(--d)), color-mix(in srgb, #1a6578, #7acde2 var(--d)));
+    --on-glass-prominent: color-mix(in srgb, #fff, #0f2a35 var(--d)); --field: color-mix(in srgb, #f7f9fc, #1c212c var(--d));
+    --knob: linear-gradient(in srgb, color-mix(in srgb, #fff, #fafcff var(--d)), color-mix(in srgb, #eef3f9, #d2deec var(--d)));
     --glass-blur: none; --card-blur: none; --control-blur: none;
   }
   .scroll-edge { background: var(--canvas); -webkit-mask: none; mask: none; }

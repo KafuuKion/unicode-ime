@@ -1,0 +1,111 @@
+/* Snow Miku's patisserie scenery, loaded with the design. The wallpaper is a 3840×2160 canvas; --u is one of
+   its units at cover scale, and every band keeps the canvas's own anchoring so its patterns stay in phase. */
+.scenery {
+  --u: max(100vw / 3840, 100lvh / 2160);
+  --sm-pink: color-mix(in srgb, #efb4c5, #b77692 var(--d));
+  --sm-ice: color-mix(in srgb, #b9e3e4, #59848c var(--d));
+  --sm-gold: color-mix(in srgb, #dfbd87, #c5a477 var(--d));
+  --sm-cream: color-mix(in srgb, #fffdf5, #443949 var(--d));
+  --sm-balloon-ice: color-mix(in srgb, #6faebc, #bbdde3 var(--d));
+  --sm-balloon-rose: color-mix(in srgb, #c88fa8, #e6bbcd var(--d));
+  --sm-balloon-cream: color-mix(in srgb, #c4b18f, #e3d9c6 var(--d));
+  --sm-balloon-line: color-mix(in srgb, #5f8d96, #d0e1e3 var(--d));
+  --sm-balloons: calc(.88 - .24 * var(--dark));
+  --sm-tabs: calc(.62 - .38 * var(--dark));
+  --sm-gingham: calc(.24 - .13 * var(--dark));
+  --sm-arch: calc(.58 - .30 * var(--dark));
+  --sm-floor: calc(.14 - .06 * var(--dark));
+  /* The field's and the stage's unit: the canvas at the window's height, so a wider window shows more of the
+     canvas's left rather than enlarging it; past the field's 21:9 it covers the width instead. It divides last, as
+     calc(N * var(--su)) multiplies first: Firefox rounds a length as small as one unit to 1/60 of a pixel. */
+  --su: max(100lvh, 100vw * 2160 / 5240) / 2160;
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  inline-size: 100vw;
+  block-size: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+.scenery.visible { opacity: 1; }
+.scenery > *, .scenery svg { position: absolute; display: block; }
+/* Pinned rather than left at their static position, which Firefox can set a few pixels down. */
+.scenery svg { inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+
+.scenery .dots { inset: 0; }
+/* The awning and the bottom band run the full width; plain dotted paper fills everything between them, so the
+   balloons float on a calm ground. */
+.scenery .awning { inset: 0 0 auto 0; block-size: calc(120 * var(--u)); }
+.scenery .band { inset: auto 0 0 0; block-size: calc(192 * var(--u)); }
+
+/* The field: this launch's balloons and ornaments over the whole window, behind the page as much as beside it,
+   anchored at the canvas's bottom-right corner and laid out once; a resize only scales it with the window. */
+.scenery .field {
+  position: absolute;
+  inset: auto 0 0 auto;
+  inline-size: calc(var(--field-width) * var(--su));
+  block-size: calc(var(--field-height) * var(--su));
+}
+
+/* The local stage: the canvas's right-hand part, right-aligned at the window's height. She keeps her size at any
+   width that holds her, and shrinks only in a window too narrow for her, staying whole with even margins. */
+:root[data-edition="local"] .scenery {
+  --su: min(100lvh, 100vw * 2160 / 1419) / 2160;
+  /* The same measure as a number: the share of her full height the window's width leaves her, 1 while it holds her. */
+  --fit: min(1, tan(atan2(100vw * 2160 / 1419, 100lvh)));
+}
+.scenery .stage {
+  inset: auto 0 0 auto;
+  block-size: calc(2160 * var(--su));
+  aspect-ratio: 1800 / 2160;
+}
+.scenery .stage picture, .scenery .stage img { position: absolute; display: block; }
+.scenery .stage picture[hidden] { display: none; }
+.scenery .stage img { inline-size: 100%; block-size: 100%; }
+/* Her field joins once her outline is read, so it fades in rather than appears. */
+.scenery .field.arriving { animation: sm-field-in 360ms ease both; }
+@keyframes sm-field-in { from { opacity: 0; } }
+
+/* Where she must shrink, she fades behind the page by the same measure, so her size and her fade change together and
+   continuously, with no width threshold; at a phone's portrait ratio (fit .7 or less) she rests at the compact fade.
+   The field stays as it is. A browser without CSS trigonometry finds the declaration invalid and keeps her opaque. */
+.scenery .stage > svg, .scenery .stage > picture {
+  opacity: clamp(calc(.4 - .08 * var(--dark)), calc(1 - (1 - var(--fit)) * (.6 + .08 * var(--dark)) / .3), 1);
+}
+
+/* Card balloons: the skin's front asset, three translucent copies deep, tied to a card's top corner. */
+.card-balloon {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -24px;
+  inline-size: 74px;
+  block-size: 74px;
+  pointer-events: none;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  rotate: var(--angle);
+  transform-origin: 50% 35.714%;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+.card-balloon.leading { inset-inline-start: -24px; }
+.card-balloon.trailing { inset-inline-end: -24px; }
+.group:has(> .card-balloon) { position: relative; }
+:root[data-appearance="snow-miku"] .card-balloon { opacity: 1; }
+/* Narrow windows leave the cards 16px from the edge, so leading balloons tuck in to stay whole. */
+@media (max-width: 759px) {
+  .result-dock > .card-balloon { display: none; }
+  .card-balloon.leading { inset-inline-start: -12px; }
+  .card-balloon.trailing { inset-inline-end: -12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenery, .card-balloon { transition: none; }
+  .scenery .field.arriving { animation: none; }
+}
+@media (forced-colors: active) {
+  .scenery, .card-balloon { display: none; }
+}

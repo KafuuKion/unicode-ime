@@ -1,0 +1,202 @@
+import type { Scenery } from '../../ui/app.js';
+import { element, reducedMotion } from '../../ui/dom.js';
+import {
+  OUTLINE_COLUMNS, OUTLINE_ROWS, PUBLIC_SHAPES, REGIONS, awningArt, bandArt, cardBalloon, cardPool, characterBox, dotsArt,
+  fieldArt, fieldFrame, outlineFrom, parseShapes, scatter, stageArt,
+  type ArtNode, type Avoid, type BalloonShape, type Outline, type Tone,
+} from './art.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** Paint that names a custom property must be a style: presentation attributes do not resolve var(). */
+const PAINT = new Set(['fill', 'stroke', 'stop-color', 'opacity', 'fill-opacity', 'stroke-opacity']);
+
+function build(art: ArtNode): SVGElement {
+  const node = document.createElementNS(SVG, art.tag);
+  for (const [name, value] of Object.entries(art.attrs)) {
+    if (PAINT.has(name) && /var\(|calc\(/.test(value)) node.style.setProperty(name, value);
+    else node.setAttribute(name, value);
+  }
+  for (const child of art.children) node.append(build(child));
+  return node;
+}
+
+function layer(className: string, ...children: Node[]): HTMLDivElement {
+  const node = element('div', className);
+  node.append(...children);
+  return node;
+}
+
+/** Loads the scenery's stylesheet beside this module, so nothing appears unstyled; a failure leaves no trace. */
+function loadStyles(): Promise<void> {
+  const link = element('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('./scenery.css', import.meta.url).href;
+  return new Promise((resolve, reject) => {
+    link.addEventListener('load', () => resolve(), { once: true });
+    link.addEventListener('error', () => {
+      link.remove();
+      reject(new Error('The Snow Miku scenery stylesheet did not load'));
+    }, { once: true });
+    document.head.append(link);
+  });
+}
+
+/** The local edition's sweet balloons; without them its scenery simply draws fewer. */
+async function loadSweets(): Promise<BalloonShape[]> {
+  try {
+    const response = await fetch(new URL('./sweets.json', import.meta.url));
+    return response.ok ? parseShapes(await response.json()) : [];
+  } catch {
+    return [];
+  }
+}
+
+type Edition = 'public' | 'local';
+
+function random(): number {
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return (value[0] ?? 0) / 2 ** 32;
+}
+
+/** A field of this launch's sprites, sized in the canvas's units and anchored at its bottom-right corner. It is laid
+ *  out once: a resize only scales it with the scenery, and the window's edges show more or less of it. */
+function field(shapes: readonly BalloonShape[], edition: Edition, avoid?: Avoid): HTMLDivElement {
+  const regions = REGIONS[edition];
+  const { width, height } = fieldFrame(regions);
+  const byId = new Map(shapes.map(shape => [shape.id, shape] as const));
+  const node = layer('field', build(fieldArt(scatter(shapes, regions, random, avoid), byId, regions, 'sm-field-')));
+  node.style.setProperty('--field-width', String(width));
+  node.style.setProperty('--field-height', String(height));
+  return node;
+}
+
+/** The character's outline from her decoded picture. A picture that will not decode is hidden, so nothing need keep
+ *  clear of her; one that decodes but cannot be read is kept clear of whole. */
+async function outline(image: HTMLImageElement): Promise<Outline | null> {
+  try {
+    await image.decode();
+  } catch {
+    return null;
+  }
+  const whole: Outline = { columns: OUTLINE_COLUMNS, rows: OUTLINE_ROWS, cells: Array.from({ length: OUTLINE_COLUMNS * OUTLINE_ROWS }, () => true) };
+  try {
+    const canvas = element('canvas');
+    canvas.width = OUTLINE_COLUMNS;
+    canvas.height = OUTLINE_ROWS;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return whole;
+    context.drawImage(image, 0, 0, OUTLINE_COLUMNS, OUTLINE_ROWS);
+    return outlineFrom(context.getImageData(0, 0, OUTLINE_COLUMNS, OUTLINE_ROWS).data);
+  } catch {
+    return whole;
+  }
+}
+
+/** The local stage: the arch, the character over it as in the skin, and between them the field, scattered clear of
+ *  her outline and the arch's ornaments once her picture is decoded. */
+function stage(shapes: readonly BalloonShape[]): HTMLDivElement {
+  const node = layer('stage', build(stageArt()));
+  const picture = element('picture');
+  const source = element('source');
+  source.type = 'image/avif';
+  source.srcset = new URL('./character.avif', import.meta.url).href;
+  const image = element('img');
+  image.alt = '';
+  image.decoding = 'async';
+  image.src = new URL('./character.webp', import.meta.url).href;
+  image.addEventListener('error', () => { picture.hidden = true; }, { once: true });
+  // The stage art is drawn in physical coordinates, so the character is placed in them too.
+  const box = characterBox();
+  picture.style.left = `${box.left * 100}%`;
+  picture.style.top = `${box.top * 100}%`;
+  picture.style.width = `${box.width * 100}%`;
+  picture.style.height = `${box.height * 100}%`;
+  picture.append(source, image);
+  node.append(picture);
+  void outline(image).then(found => {
+    const scattered = field(shapes, 'local', { ornaments: true, outline: found });
+    scattered.classList.add('arriving');
+    node.insertBefore(scattered, picture);
+  });
+  return node;
+}
+
+
+/** Card balloons, drawn from the pool with a fresh tilt each and never the same pairing twice running. */
+class CardBalloons {
+  private readonly pool: readonly { readonly shape: BalloonShape; readonly tone: Tone }[];
+  private readonly images = new Map<string, string>();
+  private last = -1;
+
+  constructor(shapes: readonly BalloonShape[]) {
+    this.pool = cardPool(shapes);
+  }
+
+  private image(shape: BalloonShape, tone: Tone): string {
+    const key = `${shape.id}-${tone}`;
+    let url = this.images.get(key);
+    if (!url) {
+      url = `url("data:image/svg+xml,${encodeURIComponent(cardBalloon(shape, tone))}")`;
+      this.images.set(key, url);
+    }
+    return url;
+  }
+
+  /** Ties a balloon to the host's top corner once; later calls leave the host as it is. */
+  tie(host: HTMLElement, side: 'leading' | 'trailing'): void {
+    if (host.querySelector(':scope > .card-balloon') || !this.pool.length) return;
+    let index = Math.floor(random() * this.pool.length);
+    if (index === this.last && this.pool.length > 1) index = (index + 1 + Math.floor(random() * (this.pool.length - 1))) % this.pool.length;
+    this.last = index;
+    const choice = this.pool[index];
+    if (!choice) return;
+    const balloon = element('span', `card-balloon ${side}`);
+    balloon.setAttribute('aria-hidden', 'true');
+    const image = this.image(choice.shape, choice.tone);
+    balloon.style.backgroundImage = `${image}, ${image}, ${image}`;
+    // Uniform in (-20°, 20°), turning about the balloon's centre in its 1000×1400 frame.
+    balloon.style.setProperty('--angle', `${(random() * 40 - 20).toFixed(2)}deg`);
+    host.append(balloon);
+  }
+}
+
+/** Snow Miku's patisserie scenery: a fixed layer behind the page that fades in with the design. */
+export async function mountScenery(shell: HTMLElement): Promise<Scenery> {
+  const edition: Edition = document.documentElement.dataset.edition === 'local' ? 'local' : 'public';
+  const [, sweets] = await Promise.all([loadStyles(), edition === 'local' ? loadSweets() : Promise.resolve([])]);
+  const shapes = [...PUBLIC_SHAPES, ...sweets];
+  const balloons = new CardBalloons(shapes);
+  // Which corner the first group's balloon takes, chosen once a launch.
+  const flip = random() < .5 ? 0 : 1;
+
+  // The public edition scatters its field at once; the local one waits to read her outline first.
+  const scenery = layer('scenery',
+    layer('dots', build(dotsArt('sm-'))),
+    edition === 'local' ? stage(shapes) : field(shapes, 'public'),
+    layer('band', build(bandArt('sm-'))),
+    layer('awning', build(awningArt())));
+  scenery.setAttribute('aria-hidden', 'true');
+  scenery.hidden = true;
+  shell.prepend(scenery);
+
+  let hideTimer = 0;
+  return {
+    show() {
+      window.clearTimeout(hideTimer);
+      scenery.hidden = false;
+      // A frame at opacity 0 first, so the fade runs from nothing.
+      requestAnimationFrame(() => requestAnimationFrame(() => scenery.classList.add('visible')));
+    },
+    hide() {
+      scenery.classList.remove('visible');
+      hideTimer = window.setTimeout(() => { scenery.hidden = true; }, reducedMotion() ? 0 : 420);
+    },
+    decorate(root) {
+      for (const host of root.querySelectorAll<HTMLElement>('.editor-card')) balloons.tie(host, 'trailing');
+      for (const host of root.querySelectorAll<HTMLElement>('.result-dock')) balloons.tie(host, 'leading');
+      // One balloon to a group, at alternating corners down the page from this launch's first corner.
+      root.querySelectorAll<HTMLElement>('.group').forEach((host, index) => balloons.tie(host, (index + flip) % 2 ? 'leading' : 'trailing'));
+    },
+  };
+}

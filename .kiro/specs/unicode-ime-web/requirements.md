@@ -284,3 +284,13 @@ Conversion defaults match the native host. When no explicit display-language pre
 - Startup theme restoration must set the status-bar color before external CSS loads; runtime theme changes must update it in the same state transition as the document palette.
 - Under the non-translucent status-bar mode, the top of the page background must begin with the same canvas color and blend smoothly into the ambient gradient so no black, white, or mismatched-color seam appears at the status-bar boundary.
 - Preserve automatic light/dark status-bar icon contrast. Do not use `black-translucent` or place content under the status bar for this milestone.
+
+## Snow Miku design
+
+- Settings offers a Design choice, Liquid Glass or Snow Miku, separate from System/Light/Dark. Snow Miku is the default and provides both Light and Dark, and the choice persists with the other preferences. Japanese and Simplified Chinese both name it 「雪ミク」.
+- Snow Miku uses the skin's ice-glass palette: `#258CA8` (Light) and `#C0F1FD` (Dark) replace `#35c7c3`, Clear takes the rose pink, and the canvas is `#FFF8F0` / `#22232E`. Theme switches still morph the live page, and the opaque fallbacks still apply.
+- Patterns and balloons are SVG and CSS that render as the skin's 1.6.5 PNGs do. Card balloons sit on the editor, the Results dock and the list cards, not on every row.
+- The design's scenery and art download the first time it is shown and are cached from then on; they are not part of the precached app shell.
+- The public site carries no character art and no sweet balloons. Without them it has no stage, and balloons and ornaments are scattered over the whole window at every width. A separate local build adds both; it is never committed or deployed. In the local build the character keeps the window's height and is right-aligned whenever the window is wide enough to hold her, and shrinks only as far as she must to stay whole. As she shrinks she fades behind the blurred cards by the same measure, so her size and her fade change together and continuously, with no width at which she switches.
+- Each launch or reload scatters the balloons to new random positions over the whole window in both editions, behind the list and the cards as well as beside them. The layout is made once per launch: a resize only scales the scenery with the window and lays nothing out again. The local character's balloons do not cover her.
+- Forced colors hides the scenery and card balloons.

@@ -1,7 +1,7 @@
 // Settings: a glass sheet anchored to its trigger, with translucent groups and glass controls.
 import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
 import type { AppModel } from '../state/model.js';
-import type { ThemePreference } from '../state/preferences.js';
+import { APPEARANCE_STYLES, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { button, element, field, icon, iconButton, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
 
 type Text = ReturnType<typeof messages>;
@@ -11,6 +11,7 @@ export interface SettingsHost {
   readonly text: Text;
   save(): void;
   setTheme(theme: ThemePreference): void;
+  setAppearance(appearance: AppearanceStyle): void;
   setBlur(radius: number): void;
   setLocale(locale: LocaleId): void;
   checkForUpdate(manual: boolean): void;
@@ -29,6 +30,8 @@ export class SettingsPanel {
   private readonly close = iconButton('close', () => this.setOpen(false), 'close-button');
   private readonly theme: Segmented<ThemePreference>;
   private readonly themeLabel = element('span', 'field-label');
+  private readonly design: Segmented<AppearanceStyle>;
+  private readonly designLabel = element('span', 'field-label');
   private readonly blurLabel = element('span', 'field-label');
   private readonly blurSlider = slider(0, BLUR_MAX);
   private readonly blurInput = input('number', 'number-field');
@@ -52,6 +55,12 @@ export class SettingsPanel {
       host.save();
       host.setTheme(value);
       this.theme.select(value, true);
+    });
+    this.design = segmented(APPEARANCE_STYLES, value => {
+      host.model.preferences.appearance = value;
+      host.save();
+      host.setAppearance(value);
+      this.design.select(value, true);
     });
     const prefs = host.model.preferences;
     this.root.id = 'settings';
@@ -120,6 +129,10 @@ export class SettingsPanel {
     this.themeLabel.id = 'settings-theme-label';
     this.theme.root.setAttribute('aria-labelledby', this.themeLabel.id);
     themeRow.append(this.themeLabel, this.theme.root);
+    const designRow = element('div', 'field stacked');
+    this.designLabel.id = 'settings-design-label';
+    this.design.root.setAttribute('aria-labelledby', this.designLabel.id);
+    designRow.append(this.designLabel, this.design.root);
     const blurRow = element('div', 'field stacked');
     const blurHead = element('div', 'field-head');
     blurHead.append(this.blurLabel, unit(this.blurInput, 'px'));
@@ -129,7 +142,7 @@ export class SettingsPanel {
     // The body scrolls inside a fixed shell so the panel's rim and header stay put.
     const body = element('div', 'settings-body');
     body.append(
-      settingsGroup(themeRow, blurRow),
+      settingsGroup(designRow, themeRow, blurRow),
       settingsGroup(field(this.languageLabel, this.language)),
       settingsGroup(field(autoCopy, this.autoUpdate, 'switch-field'), manual),
       settingsGroup(field(this.limitLabel, unit(this.limitInput, 'MiB'))),
@@ -137,6 +150,7 @@ export class SettingsPanel {
     );
     this.root.append(header, body);
     this.theme.select(prefs.theme, false);
+    this.design.select(prefs.appearance, false);
     this.localize();
   }
 
@@ -148,6 +162,8 @@ export class SettingsPanel {
     setIconLabel(this.close, ui.close);
     this.themeLabel.textContent = ui.theme;
     this.theme.setLabels({ system: ui.themeSystem, light: ui.themeLight, dark: ui.themeDark });
+    this.designLabel.textContent = ui.design;
+    this.design.setLabels({ liquidGlass: ui.designLiquidGlass, snowMiku: ui.designSnowMiku });
     this.blurLabel.textContent = ui.blurAmount;
     this.blurSlider.setAttribute('aria-label', ui.blurAmount);
     this.blurInput.setAttribute('aria-label', ui.blurAmount);

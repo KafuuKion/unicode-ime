@@ -6,11 +6,13 @@ test('malformed preference containers and fields fall back independently',()=>{
   for(const value of [null,undefined,42,'invalid',[]])assert.deepEqual(normalizePreferences(value,'en'),DEFAULT_PREFERENCES);
   const preferences=normalizePreferences({locale:'ja',theme:'dark',autoUpdate:false,selectedStyle:null,favoriteStyles:null,escapeFormat:'unknown',escapeMode:4,interleaveCharacter:'missing',interleaveCustom:8,interleavePosition:'missing',zalgoCount:NaN,zalgoPlacement:null,zalgoSkipWhitespace:'false',selectedOverlay:[],dakutenCategories:{},fileLimitMiB:Infinity,blurRadiusPx:null,unknown:'ignored'},'en');
   assert.deepEqual(preferences,{...DEFAULT_PREFERENCES,locale:'ja',theme:'dark',autoUpdate:false});
+  assert.equal(DEFAULT_PREFERENCES.appearance,'snowMiku');
+  assert.equal(normalizePreferences({appearance:'liquid-glass'},'en').appearance,'snowMiku');
 });
 
 test('valid preferences survive recovery while enum arrays are filtered and deduplicated',()=>{
-  const preferences=normalizePreferences({locale:'zh-Hans',selectedStyle:'mathBold',favoriteStyles:['sans','missing','sans',null,'mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','unknown','emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:2.7},'en');
-  assert.deepEqual(preferences,{...DEFAULT_PREFERENCES,locale:'zh-Hans',selectedStyle:'mathBold',favoriteStyles:['sans','mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:3});
+  const preferences=normalizePreferences({locale:'zh-Hans',appearance:'liquidGlass',selectedStyle:'mathBold',favoriteStyles:['sans','missing','sans',null,'mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','unknown','emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:2.7},'en');
+  assert.deepEqual(preferences,{...DEFAULT_PREFERENCES,locale:'zh-Hans',appearance:'liquidGlass',selectedStyle:'mathBold',favoriteStyles:['sans','mathBold'],escapeFormat:'swift',escapeMode:'broad',interleaveCharacter:'custom',interleaveCustom:'|',interleavePosition:'wordBoundaries',zalgoCount:7,zalgoPlacement:'prefix',zalgoSkipWhitespace:true,selectedOverlay:'underline',dakutenCategories:['emoji','whitespace'],fileLimitMiB:1.5,blurRadiusPx:3});
   assert.deepEqual(normalizePreferences({favoriteStyles:[],dakutenCategories:[]},'en').dakutenCategories,[]);
 });
 

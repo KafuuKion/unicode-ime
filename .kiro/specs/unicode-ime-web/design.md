@@ -27,7 +27,10 @@ Web/
 ├── tsconfig.json
 ├── tsconfig.test.json
 ├── index.html
-├── scripts/build.mjs
+├── scripts/
+│   ├── build.mjs
+│   ├── clean.mjs
+│   └── prepare-local-art.mjs
 ├── public/
 │   ├── manifest.webmanifest
 │   ├── service-worker.js
@@ -54,6 +57,11 @@ Web/
 │   ├── state/
 │   │   ├── model.ts
 │   │   └── preferences.ts
+│   ├── designs/
+│   │   └── snowMiku/
+│   │       ├── art.ts
+│   │       ├── scenery.ts
+│   │       └── scenery.css
 │   └── ui/
 │       ├── app.ts
 │       ├── catalog.ts
@@ -67,7 +75,7 @@ Web/
     └── *.test.ts
 ```
 
-`dist/` and temporary test output are ignored.
+`dist/` and temporary test output are ignored, as are the personal edition's `local-art/` and `dist-local/`.
 
 ## Unicode boundary
 
@@ -208,3 +216,17 @@ Theme switches do not use the View Transition API, because its snapshot cross-fa
 The document carries one mutable `theme-color` meta element rather than separate system-media entries. The blocking theme bootstrap resolves the saved System/Light/Dark preference and writes both `data-theme` and the matching canvas color (`#edf3f2` or `#141b1b`) before external CSS. The runtime theme path performs those same two writes together in one state change, for user switches and System-mode media changes alike; the palette then morphs over 280 ms while `color-scheme` and the status-bar color change at once.
 
 The installed PWA retains the normal non-translucent iPhone status-bar mode so iOS can preserve readable icon contrast in both palettes. Because that region is iOS-owned and solid-colored, the page's upper ambient field begins at the identical canvas color and fades its first glow in below the viewport edge. This creates a continuous visual background without claiming that CSS is physically painted beneath the status bar.
+
+### Snow Miku design
+
+`data-appearance` on the root selects the design (`liquid-glass` or `snow-miku`), alongside `data-theme`. Snow Miku is the default: `DEFAULT_PREFERENCES.appearance` is `snowMiku`, and the startup script chooses Liquid Glass only when it is stored. The startup script restores both and paints the design's canvas; `paintStatusBar` keeps the status-bar colour on the pair for the current design and theme. Snow Miku overrides tokens only, each as a `color-mix` on `--d`, so the components and the live theme morph are shared. Because `:root[data-appearance="snow-miku"]` outranks `:root`, each opaque fallback block repeats its own Snow Miku values. Switching design is immediate; only the scenery fades, over 360 ms, since it sits outside every glass ancestry.
+
+`app.ts` imports `designs/snowMiku/scenery.js` the first time the design is shown. `mountScenery` loads `scenery.css`, prepends one fixed, `aria-hidden` layer behind the shell, and returns `show`, `hide` and `decorate`. `decorate` ties one card balloon to the editor card (trailing corner) and to the Results dock (leading corner, clear of Expand). It also ties one to each list group, alternating corners down the page from a corner chosen at mount. It runs again when a section's view is first attached. Offline before the first fetch, the colours still apply and the next showing retries.
+
+`art.ts` holds the artwork as data: the public balloon shapes, the wallpaper pieces and the scatter, all on the skin's 3840×2160 canvas. `--u` is one canvas unit at cover scale, and each band keeps the wallpaper's own anchoring (`xMinYMin` for the awning, `xMinYMax` for the bottom band) so its pattern stays in phase. Both run the full width. Unlike the wallpaper, the scenery keeps no gingham column at the leading edge and no wash at the right, and dotted paper fills everything between the bands.
+
+The field covers the whole window, behind the page as much as beside it, between the awning and the bottom band. At mount, `scatter` lays out one field for the edition's `REGIONS` from `crypto.getRandomValues`. It runs shuffled rounds of every shape and tone until balloons cover `DENSITY.balloons` of the regions' area, then places one ornament per `DENSITY.ornamentArea` square units. Each sprite gets a few random spots and keeps the first whose whole frame lies inside one region and clears the sprites already kept by `GAP`. `fieldArt` draws the kept sprites into one SVG whose viewBox is the field's frame, anchored at the canvas's bottom-right corner (`inset: auto 0 0 auto`). Its size is the frame in `--su`, so field units are canvas units. There is no `ResizeObserver`: a resize only rescales the SVG, so no element changes and no sprite moves relative to the canvas. `--su` is the canvas at the window's height, `max(100lvh, 100vw * 2160 / 5240) / 2160` in the public edition, so a wider window uncovers more of the canvas's left. Past the regions' 21:9 the field covers the width instead. The division comes last because Firefox rounds a length as small as one unit to 1/60 of a pixel. Every scenery SVG is pinned with `inset: 0`, since Firefox placed one a few pixels below its expected static position. The public edition mounts the field and no stage.
+
+The local edition mounts the stage, which shares the field's corner. Its `--su` is `min(100lvh, 100vw * 2160 / 1419) / 2160`. The character's opaque extent reaches 1,335 units from the canvas's right, so 1,419 leaves an equal 84-unit margin on each side. At any width that holds that, she keeps the window's height and is simply right-aligned. A narrower window shrinks the stage to its width, which uncovers the canvas above, and the local regions add a column reaching up there. Once her picture decodes, it is drawn to a 48-column canvas, and its alpha becomes an `Outline`. The field is then scattered clear of the arch's ornaments and the outline, inserted between the arch and the picture, and faded in. A picture that cannot be read is kept clear of whole. One that fails to decode is hidden, and the field then keeps clear of the ornaments only. Where the width makes her shrink, the arch and the picture fade by the same measure, `--fit`, the share of her full height the width leaves her: `min(1, tan(atan2(100vw * 2160 / 1419, 100lvh)))`. `tan(atan2())` turns the ratio of two lengths into a number. Her opacity runs linearly from 1 at `--fit` 1 to the compact fade (.4 Light, .32 Dark) at .7, a phone's portrait ratio, and stays there below it. No media query touches the stage, so her size and her fade change together, continuously, at every width. A browser without CSS trigonometry finds the declaration invalid at computed-value time and keeps her opaque.
+
+The build lists every file under `assets/designs/<id>/` in the worker's `DESIGNS` table. Those files are cached on request like any other same-origin asset. A new worker copies a design forward only when the previous cache held some of it, and copies its images only if they were already fetched, because `<picture>` fetches one of the alternatives. Everything the worker caches, at install and on a miss, is fetched with `cache: 'no-cache'`. Otherwise a server that sends no `Cache-Control` would let the HTTP cache hand an update the previous build's files. `npm run build:local` adds `data-edition="local"` and copies `character.avif`, `character.webp` and `sweets.json` from `local-art/snow-miku/`. The scenery then adds the sweets to the deck and adds the stage with the character. The public build fails on any raster, `sweets.json` or the edition attribute.

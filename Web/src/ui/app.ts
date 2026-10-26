@@ -2,7 +2,7 @@
 // Views own their nodes and update in place; this class only routes state between them.
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
-import { savePreferences, type ThemePreference } from '../state/preferences.js';
+import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { EscapesView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
 import { button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, moveIndicator, reducedMotion, setIconLabel, type IconName } from './dom.js';
 import { LayoutSync } from './layout.js';
@@ -13,12 +13,24 @@ import { SettingsPanel } from './settings.js';
 
 const SECTIONS: readonly SectionId[] = ['styles', 'transformations', 'escapes'];
 const SECTION_ICONS: Record<SectionId, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code' };
-const THEME_COLORS = { light: '#edf3f2', dark: '#141b1b' } as const;
-type ResolvedTheme = keyof typeof THEME_COLORS;
+// The canvas of each design, which the status bar continues; index.html restores the same pair at startup.
+const THEME_COLORS = {
+  liquidGlass: { light: '#edf3f2', dark: '#141b1b' },
+  snowMiku: { light: '#fff8f0', dark: '#22232e' },
+} as const satisfies Record<AppearanceStyle, Record<'light' | 'dark', string>>;
+type ResolvedTheme = 'light' | 'dark';
+const APPEARANCE_ATTRIBUTES: Record<AppearanceStyle, string> = { liquidGlass: 'liquid-glass', snowMiku: 'snow-miku' };
 
-function setResolvedTheme(theme: ResolvedTheme): void {
-  document.documentElement.dataset.theme = theme;
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+/** A design's decoration: its scenery behind the page, and the small pieces it pins to cards. */
+export interface Scenery {
+  show(): void;
+  hide(): void;
+  /** Adds the card decoration inside `root`; safe to repeat. */
+  decorate(root: HTMLElement): void;
+}
+
+function paintStatusBar(appearance: AppearanceStyle, theme: ResolvedTheme): void {
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[appearance][theme]);
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -89,6 +101,8 @@ export class UnicodeImeApp implements CatalogHost {
   private presented = false;
   private dragDepth = 0;
   private themeMorphTimer = 0;
+  private scenery: Scenery | null = null;
+  private sceneryLoad: Promise<void> | null = null;
 
   get text(): ReturnType<typeof messages> { return messages(this.locale); }
   private get locale(): LocaleId { return this.model.preferences.locale; }
@@ -117,6 +131,7 @@ export class UnicodeImeApp implements CatalogHost {
       get text() { return host.text; },
       save: () => this.save(),
       setTheme: theme => this.applyTheme(theme, true),
+      setAppearance: appearance => this.applyAppearance(appearance),
       setBlur: radius => document.documentElement.style.setProperty('--blur-radius', `${radius}px`),
       setLocale: locale => { this.model.preferences.locale = locale; this.save(); this.localize(); },
       checkForUpdate: manual => void this.updates.check(manual),
@@ -131,6 +146,7 @@ export class UnicodeImeApp implements CatalogHost {
     });
     this.build();
     this.applyTheme(this.model.preferences.theme, false);
+    this.applyAppearance(this.model.preferences.appearance);
     this.localize();
     new LayoutSync(this.root, this.navigation, this.dock, () => this.dock.classList.remove('presenting'), () => this.full.relayout());
   }
@@ -313,7 +329,10 @@ export class UnicodeImeApp implements CatalogHost {
       view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new EscapesView(this);
       this.views.set(section, view);
     }
-    if (this.catalog.firstElementChild !== view.root) this.catalog.replaceChildren(view.root);
+    if (this.catalog.firstElementChild !== view.root) {
+      this.catalog.replaceChildren(view.root);
+      this.scenery?.decorate(view.root);
+    }
     view.update();
     const result = computeResult(this.model, this.locale);
     this.dockSurface.render(result, this.text, this.model.draft);
@@ -397,7 +416,33 @@ export class UnicodeImeApp implements CatalogHost {
       window.clearTimeout(this.themeMorphTimer);
       this.themeMorphTimer = window.setTimeout(() => root.classList.remove('theme-morph'), 400);
     }
-    setResolvedTheme(resolved);
+    root.dataset.theme = resolved;
+    paintStatusBar(this.model.preferences.appearance, resolved);
+  }
+
+  /** Designs switch at once; only Snow Miku's scenery fades in, since it sits outside every glass ancestry. */
+  private applyAppearance(appearance: AppearanceStyle): void {
+    const root = document.documentElement;
+    root.dataset.appearance = APPEARANCE_ATTRIBUTES[appearance];
+    paintStatusBar(appearance, root.dataset.theme === 'dark' ? 'dark' : 'light');
+    if (appearance === 'snowMiku') this.showScenery();
+    else this.scenery?.hide();
+  }
+
+  /** Snow Miku's scenery is loaded the first time the design is shown; the service worker keeps it from then on. */
+  private showScenery(): void {
+    if (this.scenery) {
+      this.scenery.show();
+      return;
+    }
+    this.sceneryLoad ??= import('../designs/snowMiku/scenery.js').then(module => module.mountScenery(this.root)).then(scenery => {
+      this.scenery = scenery;
+      scenery.decorate(this.main);
+      if (this.model.preferences.appearance === 'snowMiku') scenery.show();
+    }, () => {
+      // Offline before the design was ever fetched: its colours still apply, and the next showing retries.
+      this.sceneryLoad = null;
+    });
   }
 
   private history(direction: 'undo' | 'redo'): void {

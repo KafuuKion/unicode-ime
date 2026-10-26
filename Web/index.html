@@ -7,22 +7,26 @@
   <meta name="color-scheme" content="light dark">
   <meta name="darkreader-lock">
   <script>
-    try {
-      const preferences=JSON.parse(localStorage.getItem('unicode-ime.preferences.v1')??'{}');
+    // Restore the saved design and theme before the first frame; app.ts keeps the same canvas pairs. Snow Miku is
+    // the default design, as in DEFAULT_PREFERENCES.
+    (()=>{
+      const colors={'liquid-glass':{light:'#edf3f2',dark:'#141b1b'},'snow-miku':{light:'#fff8f0',dark:'#22232e'}};
+      let preferences={};
+      try{preferences=JSON.parse(localStorage.getItem('unicode-ime.preferences.v1')??'{}')??{};}catch{/* Defaults apply. */}
       const theme=preferences.theme==='light'||preferences.theme==='dark'?preferences.theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+      const appearance=preferences.appearance==='liquidGlass'?'liquid-glass':'snow-miku';
       document.documentElement.dataset.theme=theme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#141b1b':'#edf3f2');
-    } catch {
-      const theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
-      document.documentElement.dataset.theme=theme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#141b1b':'#edf3f2');
-    }
+      document.documentElement.dataset.appearance=appearance;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content',colors[appearance][theme]);
+    })();
   </script>
   <style>
     :where(html, body) { background: #edf3f2; }
     @media (prefers-color-scheme: dark) { :where(html, body) { background: #141b1b; } }
     :where(html[data-theme="light"], html[data-theme="light"] body) { background: #edf3f2; }
     :where(html[data-theme="dark"], html[data-theme="dark"] body) { background: #141b1b; }
+    :where(html[data-appearance="snow-miku"], html[data-appearance="snow-miku"] body) { background: #fff8f0; }
+    :where(html[data-appearance="snow-miku"][data-theme="dark"], html[data-appearance="snow-miku"][data-theme="dark"] body) { background: #22232e; }
   </style>
   <title>Unicode IME</title>
   <link rel="manifest" href="./manifest.webmanifest">

@@ -6,10 +6,13 @@ import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
 import { isLocaleId, localeFromLanguages, type LocaleId } from '../localization.js';
 
 export type ThemePreference = 'system'|'light'|'dark';
+export type AppearanceStyle = 'liquidGlass'|'snowMiku';
+export const APPEARANCE_STYLES: readonly AppearanceStyle[] = ['liquidGlass','snowMiku'];
 
 export interface Preferences {
   locale: LocaleId;
   theme: ThemePreference;
+  appearance: AppearanceStyle;
   autoUpdate: boolean;
   selectedStyle: TextStyleId;
   favoriteStyles: TextStyleId[];
@@ -28,7 +31,7 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  locale:'en', theme:'system', autoUpdate:true, selectedStyle:'sans', favoriteStyles:[], escapeFormat:'utf16', escapeMode:'common',
+  locale:'en', theme:'system', appearance:'snowMiku', autoUpdate:true, selectedStyle:'sans', favoriteStyles:[], escapeFormat:'utf16', escapeMode:'common',
   interleaveCharacter:'space', interleaveCustom:'', interleavePosition:'betweenAll',
   zalgoCount:3, zalgoPlacement:'both', zalgoSkipWhitespace:false, selectedOverlay:'overline',
   dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'], fileLimitMiB:1,
@@ -50,6 +53,7 @@ export function normalizePreferences(value:unknown,browserLocale:LocaleId):Prefe
   return {
     locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
     theme:choice(stored.theme,['system','light','dark'],defaults.theme),
+    appearance:choice(stored.appearance,APPEARANCE_STYLES,defaults.appearance),
     autoUpdate:boolean(stored.autoUpdate,defaults.autoUpdate),
     selectedStyle:choice(stored.selectedStyle,STYLE_IDS,defaults.selectedStyle),
     favoriteStyles:choices(stored.favoriteStyles,STYLE_IDS,defaults.favoriteStyles),

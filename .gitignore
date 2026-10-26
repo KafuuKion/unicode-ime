@@ -8,6 +8,9 @@ xcuserdata/
 Web/node_modules/
 Web/dist/
 Web/.test-dist/
+# The personal edition: licensed character art and the site built with it are never committed or deployed.
+Web/local-art/
+Web/dist-local/
 __pycache__/
 # Local browser profiles and archived build output from compatibility acceptance.
 __deprecated/implementation-2026-10-13/
