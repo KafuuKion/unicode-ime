@@ -1,0 +1,37 @@
+.kiro/specs/unicode-ime-web/tasks.md
+  s_208dd8d51180c6::t_594c0de87e6542 56
+  s_208dd8d51180c6::t_48d9a15f11fb12 107-110
+  s_208dd8d51180c6::t_997e803e9bb38e 53
+Web/public/manifest.webmanifest
+  s_208dd8d51180c6::t_54d9adc5dc583f 8-9
+PROJECT_STATUS.md
+  s_208dd8d51180c6::t_942b336ab2c529 11
+  s_208dd8d51180c6::t_b49462fcde835c 7
+Web/tests/preferences.test.ts
+  s_208dd8d51180c6::t_7043f73f2b72dc 3
+  s_208dd8d51180c6::t_34d27b15b06a7b 43-52
+.kiro/specs/unicode-ime-web/design.md
+  s_208dd8d51180c6::t_e77f495e4dd6f7 159
+  s_208dd8d51180c6::t_b09a7911a1ed98 208
+.kiro/specs/unicode-ime-web/requirements.md
+  s_208dd8d51180c6::t_62af020facf62b 277
+  s_208dd8d51180c6::t_798f9c0bbfb908 223
+.kiro/specs/unicode-ime-web/decisions.md
+  s_208dd8d51180c6::t_3fe0e828363421 150-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "6272fd1d8460ae26b54b6fac02bd436c32947e76",
+  "prompts": {},
+  "sessions": {
+    "s_208dd8d51180c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a168a92b-6769-4a65-bb31-36e5843bb350",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
