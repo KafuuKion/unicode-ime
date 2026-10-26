@@ -220,7 +220,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 
 ## PWA, visual presentation, and accessibility
 
-- Provide a web app manifest, installable display mode, application icon, `#35c7c3` accent/theme color, and service-worker app-shell caching.
+- Provide a web app manifest, installable display mode, application icon, and service-worker app-shell caching. The manifest's theme and background colours are the default design's Light canvas, `#fff8f0`.
 - Use `#35c7c3` as the shared accent for coordinated System, Light, and Dark themes. Clear uses magenta while error text remains danger red.
 - Apply the progressive Liquid Glass treatment across shell panels, navigation, Settings, Results, dialogs/notices, editor controls, and actionable buttons rather than limiting it to the Results dock. Preserve readable opaque fallbacks when backdrop filtering is unsupported, reduced transparency is requested, or forced colors are active.
 - A theme switch made while the app is showing morphs the live palette, so every glass surface keeps blurring the real content beneath it for the whole switch. Snapshot cross-fades such as the View Transition API are not used for themes. Startup, restores and reduced motion switch instantly.
@@ -274,7 +274,7 @@ Conversion defaults match the native host. When no explicit display-language pre
 
 ## iPhone dark-mode resume frame
 
-- When iOS relaunches the installed PWA after a long suspension, the startup surface must use the dark app canvas rather than a light manifest fallback.
+- When iOS relaunches the installed PWA, the manifest's startup surface is the default design's Light canvas, `#fff8f0`. This replaces the earlier dark manifest fallback: with Snow Miku as the default, the user chose its Light canvas, accepting a brief cream surface before a saved Dark or Liquid Glass page renders.
 - Before the external stylesheet loads, an inline critical background must match the saved Light/Dark choice, with the system color scheme as the fallback.
 - The critical background changes presentation only; it must not delay startup, alter preferences, or add a runtime/network dependency.
 

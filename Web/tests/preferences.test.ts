@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DEFAULT_PREFERENCES, normalizePreferences } from '../src/state/preferences.js';
 
 test('malformed preference containers and fields fall back independently',()=>{
@@ -38,4 +39,14 @@ test('default and stored arrays are isolated between preference loads',()=>{
   const stored={favoriteStyles:['sans'],dakutenCategories:['emoji']};const restored=normalizePreferences(stored,'en');
   restored.favoriteStyles.push('mathBold');restored.dakutenCategories.push('whitespace');
   assert.deepEqual(stored,{favoriteStyles:['sans'],dakutenCategories:['emoji']});
+});
+
+test('an installed launch starts on the default design\'s light canvas',()=>{
+  // The manifest holds one colour for every saved design and theme, so it follows the default, Snow Miku Light.
+  const manifest=JSON.parse(readFileSync(new URL('../../public/manifest.webmanifest',import.meta.url),'utf8'));
+  const startup=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+  assert.equal(DEFAULT_PREFERENCES.appearance,'snowMiku');
+  assert.ok(startup.includes("'snow-miku':{light:'#fff8f0'"));
+  assert.equal(manifest.background_color,'#fff8f0');
+  assert.equal(manifest.theme_color,'#fff8f0');
 });

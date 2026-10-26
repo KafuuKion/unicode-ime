@@ -156,7 +156,7 @@ No content leaves the browser.
 
 ## PWA and static deployment
 
-The manifest defines standalone display, the `#35c7c3` theme color, and the SVG icon. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
+The manifest defines standalone display, the SVG icon, and `#fff8f0` (Snow Miku's Light canvas) as both its theme and background colour. The service worker caches same-origin static assets only and supports offline app-shell reload after a successful online load; it does not intercept or create transformation APIs.
 
 The build writes `dist/service-worker.js` from the tracked template and injects a deployment version into both the script bytes and cache namespace. Cloudflare Pages uses `CF_PAGES_COMMIT_SHA`; other build environments use `GITHUB_SHA` when available and a unique build identifier otherwise. This ensures a deployment that changes only HTML, CSS, or application modules still installs a new waiting worker. Registration uses `updateViaCache: 'none'` so an explicit check reaches the deployed worker script rather than a cached HTTP response.
 
@@ -205,7 +205,7 @@ The visual-viewport bottom-occlusion calculation clamps negative `offsetTop` val
 
 ### Theme-correct startup frame
 
-The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. Its selectors sit in `:where()`, so once the stylesheet loads, the stylesheet's morphing canvas takes over. The manifest's single initial background uses `#141b1b`, matching the shipped dark canvas, so an iOS process relaunch does not expose the previous light fallback before document rendering begins.
+The blocking theme bootstrap remains ahead of all rendered content. A minimal inline style immediately after it paints `html` and `body` with the saved theme's canvas before the external stylesheet is available; its media-query fallback also covers a missing or blocked preference read. Its selectors sit in `:where()`, so once the stylesheet loads, the stylesheet's morphing canvas takes over. The manifest's single initial background, and its theme colour, use `#fff8f0`, the canvas of the default design in Light, so an installed launch with nothing saved shows one colour from the splash to the first frame. A launch restoring Dark or Liquid Glass can show that canvas briefly before document rendering begins, since the manifest cannot follow a saved preference.
 
 ### Live theme morph
 
