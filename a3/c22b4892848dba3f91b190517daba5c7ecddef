@@ -1,0 +1,44 @@
+"Unicode IME/HostVisuals.swift"
+  s_4e3704fce5f96a::t_32fc20e05cbef6 62,70,77,83-84,115-117,121,205-206,208,237,246,251
+"Unicode IME/FloatingResultPane.swift"
+  s_4e3704fce5f96a::t_32fc20e05cbef6 31
+"Unicode IME/HostGlassControls.swift"
+  s_4e3704fce5f96a::t_3289cc619f3d21 1-116
+Shared/NativeBackdropBlur.swift
+  s_4e3704fce5f96a::t_929ad9dc73d997 1-186
+Shared/SnowBalloon.swift
+  s_4e3704fce5f96a::t_5f7a5f014f39ab 12-72
+docs/native-visual-refinement-2026-10-28.md
+  s_4e3704fce5f96a::t_04ca4426f099de 14-34
+  s_4e3704fce5f96a::t_6e858e1afd3b9f 1-13
+docs/native-visual-refinement-2026-10-28-balloons.md
+  s_4e3704fce5f96a::t_55bc94fcfddbaa 1-27
+"Unicode IME/HostSnowScenery.swift"
+  s_4e3704fce5f96a::t_5f7a5f014f39ab 120,129-131,133-135
+"Unicode IME/ContentView.swift"
+  s_4e3704fce5f96a::t_32fc20e05cbef6 190,203,205,239,243,567,579,589,650,655-656,658-660,700,705-707,719-720,1377,1386,1815
+data/native-visual-refinement-2026-10-28/balloon-verify.py
+  s_4e3704fce5f96a::t_43f84de659f0e2 4-31
+docs/PROJECT_MAP.md
+  s_4e3704fce5f96a::t_04ca4426f099de 21-22
+data/native-visual-refinement-2026-10-28/pause-checkpoint.json
+  s_4e3704fce5f96a::t_04ca4426f099de 1-80
+PROJECT_STATUS.md
+  s_4e3704fce5f96a::t_04ca4426f099de 5-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "a3c22b4892848dba3f91b190517daba5c7ecddef",
+  "prompts": {},
+  "sessions": {
+    "s_4e3704fce5f96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a180d2-5eda-7ae2-a7bd-d4bc9337ce5a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
