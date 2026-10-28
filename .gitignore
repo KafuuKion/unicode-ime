@@ -14,3 +14,10 @@ Web/dist-local/
 __pycache__/
 # Local browser profiles and archived build output from compatibility acceptance.
 __deprecated/implementation-2026-10-13/
+# Local recovery archives and raw machine-specific verification logs.
+__deprecated/
+data/**/*.log
+data/**/raw/
+
+# Private native artwork is copied only for an explicitly prepared local build.
+Unicode IME/LocalArtwork/

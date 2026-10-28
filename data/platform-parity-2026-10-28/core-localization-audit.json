@@ -1,0 +1,16 @@
+{
+  "scope": [
+    "Unicode IME/ContentView.swift",
+    "Unicode IME/HostInteractions.swift",
+    "Unicode IME/HostVisuals.swift"
+  ],
+  "excludedProperNames": [
+    "English",
+    "U",
+    "Unicode IME",
+    "日本語",
+    "简体中文",
+    "雪ミク"
+  ],
+  "missing": []
+}

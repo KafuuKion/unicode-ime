@@ -4,7 +4,7 @@
 
 ## 基线与证据
 
-修改前HEAD为`5bfc498`，Claude尚未提交的重设计已保存为本地checkpoint`e8e3088`。原始工作树差异和界面源码另存于`data/visual-restoration-2026-10-23/claude-baseline.patch`及`claude-ui-baseline.tar.gz`。其他已有未跟踪的验收数据保持原状。
+修改前HEAD为`5bfc498`，Claude尚未提交的重设计已保存为本地checkpoint`e8e3088`。原始工作树差异和界面源码原路径为`data/visual-restoration-2026-10-23/claude-baseline.patch`及`claude-ui-baseline.tar.gz`，2026-10-28已迁入`__deprecated/storage-2026-10-28/raw-evidence.zip`，保留相同的归档成员路径。需要单独恢复时，在项目根目录运行`python3 scripts/maintenance/archive-local-data.py --restore data/visual-restoration-2026-10-23/claude-baseline.patch`，压缩源码同理。逐文件SHA256与完整恢复映射见`data/maintenance-2026-10-28/archive-manifest.json`。
 
 已核对2026-08-22的项目原始Kiro用户消息，而非仅采用后续Claude的总结。可移植摘录见`data/visual-restoration-2026-10-23/original-visual-requests.json`，包含原会话ID、消息ID、UTC时间、物理行号和源文件SHA256；提取脚本为`scripts/visual-restoration-2026-10-23/extract-requests.py`。源文件位于原项目对应的本机Kiro会话存储中，不纳入Git。
 

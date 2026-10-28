@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-28",
+  "surface": "macOS SwiftUI application; actual native window and accessibility tree through CUA",
+  "isolation": "Temporary App acceptance marker, separate UI-testing UserDefaults suite; automatic clipboard reads skipped during acceptance mode",
+  "checks": [
+    {
+      "name": "halfwidth",
+      "input": "ＡＢＣ　ガ ひらがな ｶﾞ A~",
+      "observed": "ABC ｶ゙ ひらがな ｶ゙ A~",
+      "passed": true
+    },
+    {
+      "name": "fullwidth",
+      "input": "ＡＢＣ　ガ ひらがな ｶﾞ A~",
+      "observed": "ＡＢＣ　ガ　ひらがな　ガ　Ａ～",
+      "passed": true
+    },
+    {
+      "name": "hiragana",
+      "input": "ＡＢＣ　ガ ひらがな ｶﾞ A~",
+      "observed": "ＡＢＣ　が ひらがな が A~",
+      "passed": true
+    },
+    {
+      "name": "katakana",
+      "input": "ＡＢＣ　ガ ひらがな ｶﾞ A~",
+      "observed": "ＡＢＣ　ガ ヒラガナ ｶﾞ A~",
+      "passed": true
+    },
+    {
+      "name": "tag replacement actual input scalars",
+      "observedTagScalars": 5,
+      "passed": true
+    },
+    {
+      "name": "full result opens and explicit Close returns inline result",
+      "passed": true
+    },
+    {
+      "name": "Tag selection survives switching to Styles and back",
+      "passed": true
+    },
+    {
+      "name": "favorites retain insertion order",
+      "observed": [
+        "sansBold",
+        "superscript"
+      ],
+      "passed": true
+    },
+    {
+      "name": "Snow Miku light/dark and Liquid Glass dark settings",
+      "passed": true
+    },
+    {
+      "name": "shared blur control increments from 14 to 15",
+      "passed": true,
+      "limit": "Native material coverage, not a CSS radius measurement"
+    },
+    {
+      "name": "English startup on Japanese system and explicit Simplified Chinese controls",
+      "passed": true
+    },
+    {
+      "name": "Scroll to Bottom toolbar reaches final style family after sentinel repair",
+      "passed": true
+    },
+    {
+      "name": "final glass settings opens and explicit Close returns to catalog",
+      "passed": true
+    },
+    {
+      "name": "local character, sweets, arch and runtime alpha mask load in actual window",
+      "passed": true,
+      "screenshot": "raw/native-local-final.png"
+    }
+  ],
+  "limitations": [
+    "Not physical iOS keyboard acceptance",
+    "No hardware-keyboard selected-copy/paste acceptance completed",
+    "No VoiceOver or full Tab traversal acceptance",
+    "No native local-edition width sweep",
+    "No claim of pixel-identical native and CSS materials"
+  ],
+  "screenshots": [
+    "native-liquid-glass-dark.png",
+    "native-public-main-light.png",
+    "native-settings-final-dark.png",
+    "native-settings-final-light.png",
+    "native-snow-miku-dark-zh.png",
+    "native-snow-miku-light-zh.png"
+  ]
+}

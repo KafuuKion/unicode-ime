@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-28",
+  "baseline_commit": "6272fd1d8460ae26b54b6fac02bd436c32947e76",
+  "history_rewritten": false,
+  "remote_changed": false,
+  "baseline_main_blobs": {
+    "count": 409,
+    "logical_bytes": 5997489,
+    "disk_bytes": 2571619,
+    "largest_blob_bytes": 204736
+  },
+  "baseline_all_refs_blobs": {
+    "logical_bytes": 14771513,
+    "largest_blob_bytes": 460915
+  },
+  "baseline_unreachable_blobs": {
+    "logical_bytes": 124290039,
+    "disk_bytes": 35902891,
+    "large_blob_ownership": "Legacy isolated-browser cache and SQLite data; retained in Git cruft pack"
+  },
+  "baseline_git_count_objects": {
+    "loose_count": 2188,
+    "loose_disk_MiB": 49.68
+  },
+  "maintenance_command": [
+    "git",
+    "-c",
+    "gc.reflogExpire=never",
+    "-c",
+    "gc.reflogExpireUnreachable=never",
+    "gc",
+    "--cruft",
+    "--prune=never"
+  ],
+  "retention": [
+    "All commit refs and AI notes",
+    "All reflogs and unreachable objects",
+    "Active Git AI logs and unknown aa69052 log",
+    "Tracked evidence and Unicode source data",
+    "Current Web local artwork and build output"
+  ],
+  "post_gc_count_objects": [
+    "count: 0",
+    "size: 0 bytes",
+    "in-pack: 2188",
+    "packs: 2",
+    "size-pack: 24.81 MiB",
+    "prune-packable: 0",
+    "garbage: 0",
+    "size-garbage: 0 bytes"
+  ],
+  "archive_manifest": "data/maintenance-2026-10-28/archive-manifest.json",
+  "recoverable_git_bundle": "__deprecated/before-maintenance-2026-10-28.bundle",
+  "git_fsck_exit": 0,
+  "root_size_rounded_before_MiB": 186,
+  "measurement_scope": "Repository directory including .git, dependencies, local assets, archives and generated outputs. External temporary verification caches are measured separately.",
+  "finder_metadata_recovery": {
+    "reason": "Finder .DS_Store in .git/refs",
+    "raw_log": "raw/git-fsck-first.txt",
+    "moved_to": "__deprecated/storage-2026-10-28/git-refs-DS_Store"
+  },
+  "verified_main_history": {
+    "count": 409,
+    "logical_bytes": 5997489,
+    "disk_bytes_after_gc": 1484592,
+    "largest": {
+      "bytes": 204736,
+      "path": "data/visual-restoration-2026-10-23/browser-observations.json"
+    }
+  },
+  "history_largest_scope_correction": "450 KiB was the largest blob across all auxiliary refs; main history largest blob is 204736 bytes."
+}

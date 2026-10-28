@@ -1,5 +1,7 @@
 # 审查证据索引
 
+原始本机验收资料已于2026-10-28迁入`__deprecated/storage-2026-10-28/raw-evidence.zip`，压缩包成员保留原项目相对路径。已跟踪摘要和图像保留原位；恢复步骤见`docs/maintenance-2026-10-28.md`。
+
 产品源码基准：`f57a37729d1cc759d995df68b2439d6e86c6ab71`。改动前checkpoint：`4e8792822dcdfdfc6cadc1c78dfe0091c1c6944d`。两者的产品源码相同。当前结论及建议见`docs/review-2026-10-13.md`，机器可读验证结果见`validation-summary.json`，官方依据见`sources.json`。
 
 原始命令日志保留在本机项目目录。含本机用户路径的日志不纳入Git；报告和机器可读摘要保留可共享的结论与验收边界。

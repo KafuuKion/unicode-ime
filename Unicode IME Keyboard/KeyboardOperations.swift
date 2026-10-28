@@ -5,6 +5,10 @@ enum KeyboardTransformation: Equatable, Sendable {
     case dakuten
     case handakuten
     case halfwidthKatakana
+    case fullwidth
+    case hiragana
+    case katakana
+    case tag
     case interleave(InterleaveCharacter, custom: String, InterleavePosition)
     case zalgo(count: Int, placement: ZalgoPlacement, skipWhitespace: Bool, seed: UInt64)
     case fixedOverlay(CombiningEffect)
@@ -20,7 +24,11 @@ enum KeyboardTransformation: Equatable, Sendable {
         switch self {
         case .dakuten: "Dakuten"
         case .handakuten: "Handakuten"
-        case .halfwidthKatakana: "Half-Width Katakana"
+        case .halfwidthKatakana: "Halfwidth"
+        case .fullwidth: "Fullwidth"
+        case .hiragana: "Hiragana"
+        case .katakana: "Katakana"
+        case .tag: "Tag Characters"
         case .interleave: "Interleave"
         case .zalgo: "Zalgo"
         case .fixedOverlay: "Fixed Overlay"
@@ -60,6 +68,15 @@ enum KeyboardOperationDescriptor: Equatable, Sendable {
         }
     }
 
+    var localizedTitle: String {
+        switch self {
+        case .style(let style): KeyboardText.string(style.title)
+        case .transformation(let transformation): KeyboardText.string(transformation.title)
+        case .unicodeEscape(.encode(let format)): KeyboardText.format("Escape Encode · %@", KeyboardText.string(format.title))
+        case .unicodeEscape(.decode(let mode)): KeyboardText.format("Escape Decode · %@", KeyboardText.string(mode.title))
+        }
+    }
+
     func perform(on input: String, dakutenCategories: Set<DakutenCategory>) -> KeyboardOperationResult {
         switch self {
         case .style(let style):
@@ -74,10 +91,7 @@ enum KeyboardOperationDescriptor: Equatable, Sendable {
                 )
             case .decode(let mode):
                 let result = UnicodeTransformer.decodeUnicodeEscapes(input, mode: mode)
-                let message = result.issues.isEmpty
-                    ? nil
-                    : result.issues.map(\.localizedDescription).joined(separator: " ")
-                return KeyboardOperationResult(output: result.output, errorMessage: message)
+                return KeyboardOperationResult(output: result.output, warningMessages: result.issues.map { KeyboardText.errorDescription($0) })
             }
         }
     }
@@ -86,10 +100,12 @@ enum KeyboardOperationDescriptor: Equatable, Sendable {
 struct KeyboardOperationResult {
     let output: String
     let errorMessage: String?
+    let warningMessages: [String]
 
-    init(output: String, errorMessage: String? = nil) {
+    init(output: String, errorMessage: String? = nil, warningMessages: [String] = []) {
         self.output = output
         self.errorMessage = errorMessage
+        self.warningMessages = warningMessages
     }
 
     var succeeded: Bool { errorMessage == nil }
@@ -115,7 +131,15 @@ private extension KeyboardTransformation {
                 )
             )
         case .halfwidthKatakana:
-            return KeyboardOperationResult(output: UnicodeTransformer.toHalfwidthKatakana(input))
+            return KeyboardOperationResult(output: UnicodeTransformer.toHalfwidth(input))
+        case .fullwidth:
+            return KeyboardOperationResult(output: UnicodeTransformer.toFullwidth(input))
+        case .hiragana:
+            return KeyboardOperationResult(output: UnicodeTransformer.toHiragana(input))
+        case .katakana:
+            return KeyboardOperationResult(output: UnicodeTransformer.toKatakana(input))
+        case .tag:
+            return KeyboardOperationResult(output: UnicodeTransformer.toTagCharacters(input))
         case .interleave(let character, let custom, let position):
             return KeyboardOperationResult(
                 output: UnicodeTransformer.interleave(
@@ -145,7 +169,7 @@ private extension KeyboardTransformation {
             do {
                 return KeyboardOperationResult(output: try UnicodeTransformer.decodePercent(input))
             } catch {
-                return KeyboardOperationResult(output: input, errorMessage: error.localizedDescription)
+                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
             }
         case .fraction(let style):
             return KeyboardOperationResult(
@@ -155,13 +179,13 @@ private extension KeyboardTransformation {
             do {
                 return KeyboardOperationResult(output: try UnicodeTransformer.encodeIDN(input))
             } catch {
-                return KeyboardOperationResult(output: input, errorMessage: error.localizedDescription)
+                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
             }
         case .idnDecode:
             do {
                 return KeyboardOperationResult(output: try UnicodeTransformer.decodeIDN(input))
             } catch {
-                return KeyboardOperationResult(output: input, errorMessage: error.localizedDescription)
+                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
             }
         case .brailleEncode:
             return KeyboardOperationResult(output: UnicodeTransformer.encodeBraille(input))
@@ -193,8 +217,11 @@ enum KeyboardTransformationCatalog {
                 .transformation(.dakuten),
                 .transformation(.handakuten)
             ]),
-            Group(title: "Half-width Katakana", operations: [
-                .transformation(.halfwidthKatakana)
+            Group(title: "Fullwidth and halfwidth", operations: [
+                .transformation(.halfwidthKatakana),
+                .transformation(.fullwidth),
+                .transformation(.hiragana),
+                .transformation(.katakana)
             ]),
             Group(title: "Interleave", operations: [
                 .transformation(.interleave(
@@ -226,7 +253,8 @@ enum KeyboardTransformationCatalog {
             Group(title: "Braille", operations: [
                 .transformation(.brailleEncode),
                 .transformation(.brailleDecode)
-            ])
+            ]),
+            Group(title: "Tag", operations: [.transformation(.tag)])
         ]
     }
 }

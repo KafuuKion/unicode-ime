@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-28",
+  "reference_web_commit": "6272fd1",
+  "state_checks": 94,
+  "state_failures": 0,
+  "source_wiring_checks": 4,
+  "regression_passed": true,
+  "regression_log": "data/platform-parity-2026-10-28/keyboard-state-regression-output.txt",
+  "checks": [
+    {
+      "command": [
+        "swiftc",
+        "-frontend",
+        "-parse",
+        "Unicode IME Keyboard/KeyboardDocumentProxy.swift",
+        "Unicode IME Keyboard/KeyboardModels.swift",
+        "Unicode IME Keyboard/KeyboardOperations.swift",
+        "Unicode IME Keyboard/KeyboardState.swift",
+        "Unicode IME Keyboard/KeyboardViewController.swift",
+        "Unicode IME Keyboard/KeyboardViews.swift",
+        "Unicode IME Keyboard/KeyboardVisuals.swift",
+        "Shared/NativeStylePreviews.swift",
+        "Shared/SnowArtwork.swift",
+        "Shared/SnowBalloon.swift"
+      ],
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "plutil",
+        "-lint",
+        "Unicode IME Keyboard/ja.lproj/Localizable.strings",
+        "Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings"
+      ],
+      "exit_code": 0,
+      "output": "Unicode IME Keyboard/ja.lproj/Localizable.strings: OK\nUnicode IME Keyboard/zh-Hans.lproj/Localizable.strings: OK\n"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "Unicode IME Keyboard",
+        "Shared/NativeStylePreviews.swift",
+        "data/platform-parity-2026-10-28/keyboard-regression.py",
+        "data/platform-parity-2026-10-28/keyboard-l10n-update.py",
+        "data/platform-parity-2026-10-28/keyboard-verify.py",
+        "docs/platform-keyboard-parity-2026-10-28.md"
+      ],
+      "exit_code": 0,
+      "output": ""
+    }
+  ],
+  "source_sha256": {
+    "Unicode IME Keyboard/KeyboardDocumentProxy.swift": "09a4b19d7d24b411de682cb7c87dbfc0ca6cee4d63bb79d9e84887a048d5e1fb",
+    "Unicode IME Keyboard/KeyboardModels.swift": "04a8421b1ca276949786254c04e38582b1d85e32e36a79d9b3060ed2f5171b99",
+    "Unicode IME Keyboard/KeyboardOperations.swift": "607c9ce8138e17f1713211c2be5b2a82199cc4eed0503b5870c5c5a2e590ef84",
+    "Unicode IME Keyboard/KeyboardState.swift": "e6b65942d6b903d7f9c8340eda2a30c5a710d6802570a105e6765b5ae977b970",
+    "Unicode IME Keyboard/KeyboardViewController.swift": "dae79aa1169b7b0ea71c19a016d5cbc28ab61fc82e7f2742ebd885a95f5a8e32",
+    "Unicode IME Keyboard/KeyboardViews.swift": "1a182a6d34604a18bfa3673046d9bab359cc0ca9c70bb92df718cde5c89e2e09",
+    "Unicode IME Keyboard/KeyboardVisuals.swift": "c2490ac92fb91cda407c715dc2914faad457371bb826a5e67754bb0d7f23f6ef",
+    "Shared/NativeStylePreviews.swift": "65d95a7c89fefcc35009c3c1e9dee020c9e1e90bc2bf0f244818e1b254224355",
+    "Shared/SnowArtwork.swift": "8ea924bb41d71bd83ace0661ddb8b3a58f02e28dcde763fd80af840c089baab6",
+    "Shared/SnowBalloon.swift": "472d913edea1cb0c43409b6c59763904e2777fa4cfae875892d29159ef3c16ad",
+    "Unicode IME Keyboard/ja.lproj/Localizable.strings": "d3194ef7cc5a7d768e2a81b7eea49c6e7ec045bb7d99139d1b09b6d36c745ec7",
+    "Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings": "625331a02c26c7fb7f4ca3f3512759d6a8782c918e1ae24e0d4951303a4a14ab",
+    "data/platform-parity-2026-10-28/keyboard-l10n-update.py": "1f2a5443726b9c85506993ae235f1920d6a0bb26a5c03672052928a7f9defa93",
+    "data/platform-parity-2026-10-28/keyboard-regression.py": "8107d8b8acec5df88ddb6838257d5997b93e380ac1a5e6f3ad77d50162990a71",
+    "data/platform-parity-2026-10-28/keyboard-verify.py": "a99722e9ae0db0105d56d9fa2e82266fe839eeb8f44a6320554a3cb05d5aec36"
+  },
+  "limits": [
+    "Fake UIKit document model and isolated language-resource bundles; not physical iOS keyboard acceptance.",
+    "Native UI, VoiceOver, Full Access, and clipboard policies require device acceptance.",
+    "System-material coverage is controlled by the shared blur value; no assertion of CSS-pixel blur equivalence."
+  ]
+}

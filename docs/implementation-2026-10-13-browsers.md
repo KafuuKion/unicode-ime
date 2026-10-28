@@ -1,5 +1,7 @@
 # Firefox与Chrome定向验收（2026-10-13）
 
+原始本机验收资料已于2026-10-28迁入`__deprecated/storage-2026-10-28/raw-evidence.zip`，压缩包成员保留原项目相对路径。已跟踪摘要和图像保留原位；恢复步骤见[项目数据清理与恢复](maintenance-2026-10-28.md)。
+
 使用本机安装的Chrome155.0.8059.40和Firefox157.0.1，以headless方式串行运行。每轮使用独立临时profile和单个本地页面，不显示或操作用户已有窗口，不读取用户profile或初始剪贴板，不安装驱动或浏览器。通过Node24内置WebSocket连接Chrome DevTools Protocol和Firefox内置WebDriver BiDi；所有调试与页面连接限本机loopback。
 
 协议依据：[Mozilla直接建立BiDi连接](https://developer.mozilla.org/en-US/docs/Web/WebDriver/How_to/Create_BiDi_connection)、[Mozilla远程代理的loopback限制](https://firefox-source-docs.mozilla.org/remote/Security.html)、[Chrome自定义user-data-dir要求](https://developer.chrome.com/blog/remote-debugging-port)、[Chrome headless模式](https://developer.chrome.com/docs/automation-and-testing/headless)、[Chrome键盘输入与编辑命令](https://chromedevtools.github.io/devtools-protocol/tot/Input/)。Mac的Chrome复制快捷键通过官方输入事件携带`copy`编辑命令；Firefox使用标准BiDi键盘actions。没有改变剪贴板权限、证书校验或其他安全设置。

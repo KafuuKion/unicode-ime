@@ -38,6 +38,18 @@ public enum TextStyle: String, CaseIterable, Identifiable, Sendable {
 
     public var id: Self { self }
 
+    /// Current catalog cards shared with the Web baseline. Fullwidth and Tag are
+    /// transformation operations; their old enum cases remain for saved selections.
+    public static let hostStyleGroups: [[TextStyle]] = [
+        [.sans, .sansBold, .sansItalic, .sansBoldItalic, .mathBold, .boldItalic, .boldScript, .mathFraktur, .boldFraktur, .monospace],
+        [.superscript, .subscript],
+        [.smallCaps, .stroked, .doubleStruck, .inverted, .invertedBackwards, .reversed, .reversedBackwards],
+        [.circled, .negativeCircled, .parenthesized, .regionalIndicator, .squared, .negativeSquared],
+        [.acute, .cjkThai, .curvy1, .curvy2, .curvy3, .fauxCyrillic, .fauxEthiopic, .rockDots],
+    ]
+
+    public static let hostDisplayOrder: [TextStyle] = hostStyleGroups.flatMap { $0 }
+
     public var title: String {
         switch self {
         case .circled: "Circled"

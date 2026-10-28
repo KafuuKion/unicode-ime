@@ -102,6 +102,11 @@
 			path = "Unicode IME Keyboard";
 			sourceTree = "<group>";
 		};
+		F28000000000000000000001 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -141,6 +146,7 @@
 		84E57FCE302EB41000841908 = {
 			isa = PBXGroup;
 			children = (
+				F28000000000000000000001 /* Shared */,
 				84E57FD9302EB41000841908 /* Unicode IME */,
 				E10000000000000000000002 /* Unicode IME Keyboard */,
 				84E57FE7302EB41100841908 /* Unicode IMETests */,
@@ -178,6 +184,7 @@
 				E1000000000000000000000F /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				F28000000000000000000001 /* Shared */,
 				84E57FD9302EB41000841908 /* Unicode IME */,
 			);
 			name = "Unicode IME";
@@ -247,6 +254,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				F28000000000000000000001 /* Shared */,
 				E10000000000000000000002 /* Unicode IME Keyboard */,
 			);
 			name = "Unicode IME Keyboard";

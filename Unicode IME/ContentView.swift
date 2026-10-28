@@ -13,7 +13,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var draft = DraftModel(
-        text: "Hello · 你好 · こんにちは · 안녕하세요 · 👋"
+        text: ProcessInfo.processInfo.environment["UNICODE_IME_TEST_DRAFT"] ?? "Hello · 你好 · こんにちは · 안녕하세요 · 👋"
     )
     @State private var activeSection: FeatureSection = .textStyles
     @State private var textSelection: TextSelection?
@@ -23,6 +23,8 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var dropAlert: DropAlert?
     @State private var isSettingsPresented = false
+    @State private var navigationExpanded = false
+    @Namespace private var navigationGeometry
     @State private var isFileImporterPresented = false
     @FocusState private var focusedEditor: FeatureSection?
     @AppStorage("host.readClipboardOnLaunch") private var readsClipboardOnLaunch = true
@@ -30,6 +32,8 @@ struct ContentView: View {
     @AppStorage("host.importFileLimitMiB") private var importFileLimitMiB = 1
     @AppStorage("host.appTheme", store: SharedHostSettings.store) private var appTheme = "system"
     @AppStorage("host.appLanguage", store: SharedHostSettings.store) private var appLanguage = "system"
+    @AppStorage("host.appearance", store: SharedHostSettings.store) private var appearance = "snowMiku"
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var preferredColorScheme: ColorScheme? {
         switch appTheme {
@@ -62,7 +66,8 @@ struct ContentView: View {
         HostCommandContext(
             canCopyResult: activeResult?.canCopy == true,
             copyResult: copyActiveResult,
-            pasteAndReplaceInput: pasteAndReplaceInput
+            pasteAndReplaceInput: pasteAndReplaceInput,
+            importTextFile: { isFileImporterPresented = true }
         )
     }
 
@@ -70,17 +75,24 @@ struct ContentView: View {
         ZStack {
             HostAmbientBackground()
 
-            if horizontalSizeClass == .compact {
-                compactNavigation
-            } else {
-                regularNavigation
+            GeometryReader { geometry in
+                sectionContent
+                    .safeAreaInset(edge: .leading, spacing: 0) {
+                        if geometry.size.width >= 760 { navigationRail }
+                    }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if geometry.size.width < 760 { mobileNavigation }
+                    }
             }
         }
+        .overlay(alignment: .top) { HostNoticeView() }
         .preferredColorScheme(preferredColorScheme)
         .environment(\.locale, activeLocale ?? .current)
         .tint(HostVisuals.brandAccent)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.36), value: appTheme)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.36), value: appearance)
         .onChange(of: scenePhase, initial: true) { _, phase in
-            guard phase == .active else { return }
+            guard phase == .active, !SharedHostSettings.isUITesting else { return }
 
             if !hasObservedInitialActive {
                 hasObservedInitialActive = true
@@ -110,6 +122,12 @@ struct ContentView: View {
                 }
         )
         .focusedSceneValue(\.hostCommandContext, hostCommandContext)
+        #if os(macOS)
+        .onCopyCommand {
+            guard let activeResult, activeResult.canCopy else { return [] }
+            return [NSItemProvider(object: activeResult.output as NSString)]
+        }
+        #endif
         .onDrop(
             of: [UTType.fileURL.identifier, UTType.plainText.identifier],
             isTargeted: $isDropTargeted,
@@ -160,46 +178,75 @@ struct ContentView: View {
         }
     }
 
-    private var compactNavigation: some View {
-        TabView(selection: $activeSection) {
-            ForEach(FeatureSection.allCases) { section in
-                NavigationStack {
-                    FeatureSectionView(
-                        section: section,
-                        draft: draft,
-                        textSelection: $textSelection,
-                        focusedEditor: $focusedEditor,
-                        openSettings: { isSettingsPresented = true },
-                        importTextFile: { isFileImporterPresented = true }
-                    )
-                }
-                .tabItem {
-                    Label(section.title, systemImage: section.symbolName)
-                }
-                .tag(section)
+    private var mobileNavigation: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 4) {
+                ForEach(FeatureSection.allCases) { section in navigationButton(section, expanded: true) }
             }
+            .padding(6).hostGlassCard(cornerRadius: 28)
+            Button { isSettingsPresented = true } label: {
+                Image(systemName: "gearshape").frame(width: 48, height: 48)
+            }
+            .buttonStyle(.glass).accessibilityLabel("Settings").accessibilityIdentifier("settings")
+        }
+        .padding(.horizontal, 16).padding(.bottom, 10)
+    }
+
+    private var navigationRail: some View {
+        Color.clear.frame(width: 88)
+            .overlay(alignment: .topLeading) {
+                VStack(spacing: 14) {
+                    Text("U").font(.title.bold()).frame(height: 44).foregroundStyle(HostVisuals.brandAccent).accessibilityLabel("Unicode IME")
+                    ForEach(FeatureSection.allCases) { section in navigationButton(section, expanded: navigationExpanded) }
+                    Spacer()
+                    Button { isSettingsPresented = true } label: {
+                        Image(systemName: "gearshape").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.glass).accessibilityLabel("Settings").accessibilityIdentifier("settings")
+                }
+                .padding(10).frame(width: navigationExpanded ? 220 : 72)
+                .hostGlassCard(cornerRadius: 28).padding(8)
+                .onHover { navigationExpanded = $0 }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: navigationExpanded)
+            }
+            .zIndex(2)
+    }
+
+    private var sectionContent: some View {
+        NavigationStack {
+            FeatureSectionView(
+                section: activeSection, draft: draft, textSelection: $textSelection,
+                focusedEditor: $focusedEditor, openSettings: { isSettingsPresented = true },
+                importTextFile: { isFileImporterPresented = true }
+            )
+            .toolbarBackground(.hidden)
         }
     }
 
-    private var regularNavigation: some View {
-        NavigationSplitView {
-            List(FeatureSection.allCases, selection: sidebarSelection) { section in
-                Label(section.title, systemImage: section.symbolName)
-                    .tag(section)
+    private func navigationButton(_ section: FeatureSection, expanded: Bool) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.36)) { activeSection = section }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: section.symbolName).font(.title3)
+                if expanded { Text(section.title).font(.caption).lineLimit(1) }
             }
-            .navigationTitle("Unicode IME")
-        } detail: {
-            NavigationStack {
-                FeatureSectionView(
-                    section: activeSection,
-                    draft: draft,
-                    textSelection: $textSelection,
-                    focusedEditor: $focusedEditor,
-                    openSettings: { isSettingsPresented = true },
-                    importTextFile: { isFileImporterPresented = true }
-                )
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, expanded ? 6 : 0)
+            .padding(.vertical, 4)
+            .background {
+                if activeSection == section {
+                    RoundedRectangle(cornerRadius: 22).fill(HostVisuals.brandAccent.opacity(0.16))
+                        .matchedGeometryEffect(id: "selected-section", in: navigationGeometry)
+                }
             }
+            .contentShape(RoundedRectangle(cornerRadius: 22))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(section.title)
+        .accessibilityAddTraits(activeSection == section ? .isSelected : [])
+        .accessibilityIdentifier("section-\(section.rawValue)")
+        .help(section.title)
     }
 
     private func copyActiveResult() {
@@ -377,6 +424,7 @@ struct ContentView: View {
                     return try String(contentsOf: file.url, usedEncoding: &usedEncoding)
                 }.value
                 replaceEntireInput(with: text, actionName: HostLocalization.string("Import Text File"))
+                HostNotices.shared.show("Imported")
             } catch {
                 showDropError(
                     HostLocalization.format(
@@ -476,38 +524,37 @@ private struct FeatureSectionView: View {
     let openSettings: () -> Void
     let importTextFile: () -> Void
     @State private var scrollToBottomRequest = 0
+    @State private var resultExpanded = false
 
     var body: some View {
-        Group {
-            switch section {
-            case .textStyles:
-                TextStylesPanel(
-                    section: section,
-                    draft: draft,
-                    textSelection: $textSelection,
-                    focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest,
-                    importTextFile: importTextFile
-                )
-            case .transformations:
-                TransformationsPanel(
-                    section: section,
-                    draft: draft,
-                    textSelection: $textSelection,
-                    focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest,
-                    importTextFile: importTextFile
-                )
-            case .unicodeEscapes:
-                UnicodeEscapesPanel(
-                    section: section,
-                    draft: draft,
-                    textSelection: $textSelection,
-                    focusedEditor: focusedEditor,
-                    scrollToBottomRequest: scrollToBottomRequest,
-                    importTextFile: importTextFile
-                )
-            }
+        ZStack {
+            TextStylesPanel(
+                section: .textStyles, draft: draft, textSelection: $textSelection,
+                focusedEditor: focusedEditor, scrollToBottomRequest: section == .textStyles ? scrollToBottomRequest : 0,
+                importTextFile: importTextFile, isActive: section == .textStyles, isFullResultPresented: $resultExpanded
+            )
+            .opacity(section == .textStyles ? 1 : 0)
+            .allowsHitTesting(section == .textStyles)
+            .disabled(section != .textStyles)
+            .accessibilityHidden(section != .textStyles)
+            TransformationsPanel(
+                section: .transformations, draft: draft, textSelection: $textSelection,
+                focusedEditor: focusedEditor, scrollToBottomRequest: section == .transformations ? scrollToBottomRequest : 0,
+                importTextFile: importTextFile, isActive: section == .transformations, isFullResultPresented: $resultExpanded
+            )
+            .opacity(section == .transformations ? 1 : 0)
+            .allowsHitTesting(section == .transformations)
+            .disabled(section != .transformations)
+            .accessibilityHidden(section != .transformations)
+            UnicodeEscapesPanel(
+                section: .unicodeEscapes, draft: draft, textSelection: $textSelection,
+                focusedEditor: focusedEditor, scrollToBottomRequest: section == .unicodeEscapes ? scrollToBottomRequest : 0,
+                importTextFile: importTextFile, isActive: section == .unicodeEscapes, isResultPopoverPresented: $resultExpanded
+            )
+            .opacity(section == .unicodeEscapes ? 1 : 0)
+            .allowsHitTesting(section == .unicodeEscapes)
+            .disabled(section != .unicodeEscapes)
+            .accessibilityHidden(section != .unicodeEscapes)
         }
         .navigationTitle(section.title)
         .toolbar {
@@ -539,10 +586,6 @@ private struct FeatureSectionView: View {
                 .disabled(!draft.undoManager.canRedo)
                 .accessibilityIdentifier("redo")
 
-                Button(action: openSettings) {
-                    Label("Settings", systemImage: "gearshape")
-                }
-                .accessibilityIdentifier("settings")
             }
         }
     }
@@ -567,9 +610,9 @@ private struct InputEditor: View {
             )
             .font(.body.monospaced())
             .scrollContentBackground(.hidden)
-            .frame(minHeight: 180)
+            .frame(minHeight: 100, maxHeight: 180)
             .padding(10)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(HostVisuals.opaqueCardBackground.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
@@ -597,30 +640,27 @@ private struct InputEditor: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(16)
-        .hostGlassCard(cornerRadius: 22)
     }
 
     @ViewBuilder
     private func importButtons(expanded: Bool) -> some View {
         Button("Read Clipboard", systemImage: "doc.on.clipboard") {
-            guard let clipboardText = HostClipboard.readText() else { return }
+            guard let clipboardText = HostClipboard.readText() else { HostNotices.shared.show("No text on clipboard"); return }
             textSelection = nil
             draft.replaceText(with: clipboardText, actionName: HostLocalization.string("Read Clipboard"))
+            HostNotices.shared.show("Pasted")
         }
         .frame(maxWidth: expanded ? .infinity : nil, minHeight: 44)
         .buttonStyle(.glass)
         .accessibilityIdentifier("read-clipboard")
 
-        Button("Import Text File", systemImage: "doc.badge.plus", action: importTextFile)
-            .frame(maxWidth: expanded ? .infinity : nil, minHeight: 44)
-            .buttonStyle(.glass)
-            .accessibilityIdentifier("import-text-file")
     }
 }
 
 struct HostSettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("host.appearance", store: SharedHostSettings.store) private var appearance = "snowMiku"
+    @AppStorage("host.blurRadiusPx", store: SharedHostSettings.store) private var blurRadius = 14.0
     @AppStorage("host.appTheme", store: SharedHostSettings.store)
     private var appTheme = "system"
     @AppStorage("host.appLanguage", store: SharedHostSettings.store)
@@ -644,8 +684,32 @@ struct HostSettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        ZStack {
+            HostAmbientBackground()
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Settings").font(.headline)
+                    Spacer()
+                    Button { dismiss() } label: { Label("Close", systemImage: "xmark").labelStyle(.iconOnly).frame(width: 44, height: 44) }
+                        .buttonStyle(.glass).accessibilityLabel("Close").accessibilityIdentifier("close-settings")
+                }
+                .padding(.horizontal, 20).padding(.top, 12)
+                HostCatalog {
+                Section("Appearance") {
+                    Picker("Interface Style", selection: $appearance) {
+                        Text(HostLocalization.string("Liquid Glass")).tag("liquidGlass")
+                        Text("雪ミク").tag("snowMiku")
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("appearance-style")
+                    HStack {
+                        Text("Blur Amount")
+                        Slider(value: $blurRadius, in: 0...42, step: 1)
+                            .accessibilityLabel("Blur Amount")
+                        Text("\(Int(blurRadius))").monospacedDigit().frame(minWidth: 28)
+                    }
+                    .accessibilityIdentifier("blur-amount")
+                }
                 Section("Theme") {
                     Picker("Theme", selection: $appTheme) {
                         Text(HostLocalization.string("System")).tag("system")
@@ -653,6 +717,7 @@ struct HostSettingsView: View {
                         Text(HostLocalization.string("Dark")).tag("dark")
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("theme-preference")
                 }
 
                 Section("Language") {
@@ -662,6 +727,7 @@ struct HostSettingsView: View {
                         Text("日本語").tag("ja")
                         Text("简体中文").tag("zh-Hans")
                     }
+                    .accessibilityIdentifier("language-preference")
                 }
 
                 Section("Clipboard") {
@@ -717,24 +783,15 @@ struct HostSettingsView: View {
                 }
                 #endif
             }
-            .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .background {
-                HostAmbientBackground()
-            }
-            .navigationTitle("Settings")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
             }
         }
+        .hostGlassCard(cornerRadius: 28)
+        .presentationBackground(.clear)
         .preferredColorScheme(preferredColorScheme)
         .environment(\.locale, activeLocale ?? .current)
         .tint(HostVisuals.brandAccent)
-        .frame(minWidth: 340, minHeight: 300)
+        .frame(minWidth: 340, idealWidth: 480, minHeight: 400, idealHeight: 620)
     }
 }
 
@@ -796,6 +853,10 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
     case dakuten
     case handakuten
     case halfwidthKatakana
+    case fullwidth
+    case hiragana
+    case katakana
+    case tag
 
     var id: Self { self }
 
@@ -817,7 +878,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .idnDecode: HostLocalization.string("IDN Decode")
         case .dakuten: HostLocalization.string("Dakuten")
         case .handakuten: HostLocalization.string("Handakuten")
-        case .halfwidthKatakana: HostLocalization.string("Half-Width Katakana")
+        case .halfwidthKatakana: HostLocalization.string("Halfwidth")
+        case .fullwidth: HostLocalization.string("Fullwidth")
+        case .hiragana: HostLocalization.string("Hiragana")
+        case .katakana: HostLocalization.string("Katakana")
+        case .tag: HostLocalization.string("Tag Characters")
         }
     }
 
@@ -839,7 +904,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .idnDecode: HostLocalization.string("Convert validated ASCII labels to Unicode")
         case .dakuten: HostLocalization.string("Append a combining voiced sound mark to selected categories")
         case .handakuten: HostLocalization.string("Append a combining semi-voiced sound mark to selected categories")
-        case .halfwidthKatakana: HostLocalization.string("Convert supported Katakana to half-width forms")
+        case .halfwidthKatakana: HostLocalization.string("Convert letters, numbers, punctuation and Katakana to halfwidth")
+        case .fullwidth: HostLocalization.string("Convert supported halfwidth characters to fullwidth")
+        case .hiragana: HostLocalization.string("Convert Katakana to Hiragana")
+        case .katakana: HostLocalization.string("Convert Hiragana to Katakana")
+        case .tag: HostLocalization.string("Convert printable ASCII to invisible Unicode tag characters")
         }
     }
 
@@ -862,6 +931,10 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .dakuten: "character.ja"
         case .handakuten: "circle.dotted"
         case .halfwidthKatakana: "rectangle.compress.vertical"
+        case .fullwidth: "rectangle.expand.vertical"
+        case .hiragana: "character.ja"
+        case .katakana: "character.ja"
+        case .tag: "eye.slash"
         }
     }
 
@@ -884,7 +957,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .idnDecode: HostLocalization.string("Decode IDN")
         case .dakuten: HostLocalization.string("Apply Dakuten")
         case .handakuten: HostLocalization.string("Apply Handakuten")
-        case .halfwidthKatakana: HostLocalization.string("Convert to Half-Width Katakana")
+        case .halfwidthKatakana: HostLocalization.string("Convert to Halfwidth")
+        case .fullwidth: HostLocalization.string("Convert to Fullwidth")
+        case .hiragana: HostLocalization.string("Convert to Hiragana")
+        case .katakana: HostLocalization.string("Convert to Katakana")
+        case .tag: HostLocalization.string("Convert to Tag Characters")
         }
     }
 
@@ -906,7 +983,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
              .idnDecode,
              .dakuten,
              .handakuten,
-             .halfwidthKatakana:
+             .halfwidthKatakana, .fullwidth, .hiragana, .katakana, .tag:
             nil
         }
     }
@@ -919,11 +996,13 @@ private struct TransformationsPanel: View {
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
     let importTextFile: () -> Void
+    let isActive: Bool
 
+    @Namespace private var resultGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: TransformationOperation = .dakuten
     @State private var isResultPopoverPresented = false
-    @State private var isFullResultPresented = false
+    @Binding var isFullResultPresented: Bool
     @AppStorage("keyboard.interleave.character", store: SharedHostSettings.store)
     private var interleaveCharacter: InterleaveCharacter = .space
     @AppStorage("keyboard.interleave.position", store: SharedHostSettings.store)
@@ -989,7 +1068,8 @@ private struct TransformationsPanel: View {
     }
 
     private var targetText: String? {
-        switch editorTarget {
+        guard isActive else { return nil }
+        return switch editorTarget {
         case .wholeInput:
             draft.text
         case .selection(let range):
@@ -1111,9 +1191,17 @@ private struct TransformationsPanel: View {
             )
         case .halfwidthKatakana:
             return TransformationResult(
-                output: UnicodeTransformer.toHalfwidthKatakana(targetText),
+                output: UnicodeTransformer.toHalfwidth(targetText),
                 errorDescription: nil
             )
+        case .fullwidth:
+            return TransformationResult(output: UnicodeTransformer.toFullwidth(targetText), errorDescription: nil)
+        case .hiragana:
+            return TransformationResult(output: UnicodeTransformer.toHiragana(targetText), errorDescription: nil)
+        case .katakana:
+            return TransformationResult(output: UnicodeTransformer.toKatakana(targetText), errorDescription: nil)
+        case .tag:
+            return TransformationResult(output: UnicodeTransformer.toTagCharacters(targetText), errorDescription: nil)
         }
     }
 
@@ -1141,7 +1229,7 @@ private struct TransformationsPanel: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
+            HostCatalog {
                 Section("Input") {
                 InputEditor(
                     section: section,
@@ -1152,8 +1240,6 @@ private struct TransformationsPanel: View {
                 )
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
             }
             .listSectionSeparator(.hidden)
 
@@ -1192,8 +1278,11 @@ private struct TransformationsPanel: View {
                 Text("Choose which complete grapheme categories receive the selected voicing mark.")
             }
 
-            Section("Katakana") {
+            Section("Width and Kana") {
                 operationRow(.halfwidthKatakana)
+                operationRow(.fullwidth)
+                operationRow(.hiragana)
+                operationRow(.katakana)
             }
 
             Section {
@@ -1259,7 +1348,7 @@ private struct TransformationsPanel: View {
 
                     if interleaveCharacter == .custom {
                         TextField("Custom characters", text: $customInterleave)
-                            .font(.body.monospaced())
+                            .font(.body)
                             .accessibilityIdentifier("interleave-custom")
                     }
                 }
@@ -1372,17 +1461,20 @@ private struct TransformationsPanel: View {
                 Text("Encode uses common English capitals, numbers, punctuation, and safe contractions. Decode makes deterministic choices for ambiguous standalone cells.")
             }
 
-            SectionBottomMarker()
-                .id("transformations-bottom")
+            Section("Tag") {
+                operationRow(.tag)
+            }
+
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
+            .accessibilityIdentifier("catalog-transformations")
             .onChange(of: scrollToBottomRequest) { _, _ in
                 if reduceMotion {
-                    proxy.scrollTo("transformations-bottom", anchor: .bottom)
+                    proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                 } else {
                     withAnimation {
-                        proxy.scrollTo("transformations-bottom", anchor: .bottom)
+                        proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                     }
                 }
             }
@@ -1393,6 +1485,8 @@ private struct TransformationsPanel: View {
             } actions: {
                 resultActionRow(canShowFullResult: true)
             }
+            .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isFullResultPresented)
+            .opacity(isFullResultPresented ? 0 : 1)
             .accessibilityIdentifier("transformation-result-pane")
         }
         .preference(
@@ -1404,7 +1498,7 @@ private struct TransformationsPanel: View {
                 )
             ]
         )
-        .sheet(isPresented: $isFullResultPresented) {
+        .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
             resultPresentation(canShowFullResult: false)
         }
     }
@@ -1420,28 +1514,38 @@ private struct TransformationsPanel: View {
                     .foregroundStyle(.red)
             }
 
+            if selectedOperation == .tag, !result.isEmpty {
+                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(result)))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             Text(result)
-                .font(.body.monospaced())
+                .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Transformation result")
                 .accessibilityIdentifier("transformation-result")
+                .accessibilityValue(result)
         }
     }
 
     private func resultPresentation(canShowFullResult: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
-                .font(.title2.bold())
+            Text(resultTitle).font(.headline)
 
             if let resultErrorDescription {
                 Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
 
+            if selectedOperation == .tag, !result.isEmpty {
+                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(result)))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             ScrollView {
                 Text(result)
-                    .font(.body.monospaced())
+                    .font(.body)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
@@ -1500,7 +1604,7 @@ private struct TransformationsPanel: View {
 
         return Button {
             if isSelected {
-                isResultPopoverPresented = true
+                isFullResultPresented = true
             } else {
                 isResultPopoverPresented = false
                 selectedOperation = operation
@@ -1614,10 +1718,12 @@ private struct UnicodeEscapesPanel: View {
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
     let importTextFile: () -> Void
+    let isActive: Bool
 
+    @Namespace private var resultGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedOperation: UnicodeEscapeOperation = .encode
-    @State private var isResultPopoverPresented = false
+    @Binding var isResultPopoverPresented: Bool
     @AppStorage("host.selectedUnicodeEscapeFormat", store: SharedHostSettings.store)
     private var selectedFormatRawValue = UnicodeEscapeFormat.utf16.rawValue
     @AppStorage("host.selectedUnicodeEscapeMode", store: SharedHostSettings.store)
@@ -1636,7 +1742,8 @@ private struct UnicodeEscapesPanel: View {
     }
 
     private var targetText: String? {
-        switch editorTarget {
+        guard isActive else { return nil }
+        return switch editorTarget {
         case .wholeInput:
             draft.text
         case .selection(let range):
@@ -1692,7 +1799,7 @@ private struct UnicodeEscapesPanel: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
+            HostCatalog {
                 Section("Input") {
                     InputEditor(
                     section: section,
@@ -1703,8 +1810,6 @@ private struct UnicodeEscapesPanel: View {
                 )
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
                 }
                 .listSectionSeparator(.hidden)
 
@@ -1735,17 +1840,16 @@ private struct UnicodeEscapesPanel: View {
                     }
                 }
 
-                SectionBottomMarker()
-                    .id("unicode-escapes-bottom")
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
+            .accessibilityIdentifier("catalog-unicodeEscapes")
             .onChange(of: scrollToBottomRequest) { _, _ in
                 if reduceMotion {
-                    proxy.scrollTo("unicode-escapes-bottom", anchor: .bottom)
+                    proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                 } else {
                     withAnimation {
-                        proxy.scrollTo("unicode-escapes-bottom", anchor: .bottom)
+                        proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                     }
                 }
             }
@@ -1756,6 +1860,8 @@ private struct UnicodeEscapesPanel: View {
             } actions: {
                 resultActionRow(canShowFullResult: true)
             }
+            .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isResultPopoverPresented)
+            .opacity(isResultPopoverPresented ? 0 : 1)
             .accessibilityIdentifier("unicode-escape-result-pane")
         }
         .preference(
@@ -1767,7 +1873,7 @@ private struct UnicodeEscapesPanel: View {
                 )
             ]
         )
-        .sheet(isPresented: $isResultPopoverPresented) {
+        .hostResultOverlay(isPresented: $isResultPopoverPresented, namespace: resultGeometry) {
             resultPresentation
         }
     }
@@ -1781,11 +1887,12 @@ private struct UnicodeEscapesPanel: View {
             issueLabels
 
             Text(result)
-                .font(.body.monospaced())
+                .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Unicode escape result")
                 .accessibilityIdentifier("unicode-escape-result")
+                .accessibilityValue(result)
         }
     }
 
@@ -1799,14 +1906,13 @@ private struct UnicodeEscapesPanel: View {
 
     private var resultPresentation: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(selectedOperation.title, systemImage: selectedOperation.symbolName)
-                .font(.title2.bold())
+            Text(resultTitle).font(.headline)
 
             issueLabels
 
             ScrollView {
                 Text(result)
-                    .font(.body.monospaced())
+                    .font(.body)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
@@ -1887,58 +1993,36 @@ private struct TextStylesPanel: View {
     var focusedEditor: FocusState<FeatureSection?>.Binding
     let scrollToBottomRequest: Int
     let importTextFile: () -> Void
+    let isActive: Bool
 
+    @Namespace private var resultGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isFullResultPresented = false
+    @Binding var isFullResultPresented: Bool
+    @State private var stylePreviews = NativeStylePreviews()
     @AppStorage("host.selectedTextStyle", store: SharedHostSettings.store)
     private var selectedStyleRawValue = TextStyle.sans.rawValue
     @AppStorage("host.favoriteTextStyles", store: SharedHostSettings.store)
     private var favoriteStyleRawValues = ""
 
-    private static let priorityStyles: [TextStyle] = [
-        .sans,
-        .sansBold,
-        .sansItalic,
-        .sansBoldItalic,
-        .mathBold,
-        .boldItalic,
-        .boldScript,
-        .mathFraktur,
-        .boldFraktur,
-        .monospace,
-        .superscript,
-        .subscript,
-        .smallCaps,
-        .stroked,
-        .doubleStruck,
-        .inverted,
-        .invertedBackwards,
-        .reversed,
-        .reversedBackwards
-    ]
-
-    private static let displayStyles = priorityStyles + TextStyle.allCases.filter {
-        !priorityStyles.contains($0)
-    }
+    private static let displayStyles = TextStyle.hostDisplayOrder
 
     private var selectedStyle: TextStyle {
-        TextStyle(rawValue: selectedStyleRawValue) ?? .sans
+        let style = TextStyle(rawValue: selectedStyleRawValue) ?? .sans
+        return Self.displayStyles.contains(style) ? style : .sans
     }
 
-    private var favoriteStyles: Set<TextStyle> {
-        Set(
-            favoriteStyleRawValues
-                .split(separator: ",")
-                .compactMap { TextStyle(rawValue: String($0)) }
-        )
+    private var orderedFavorites: [TextStyle] {
+        var seen = Set<TextStyle>()
+        return favoriteStyleRawValues.split(separator: ",").compactMap { value in
+            guard let style = TextStyle(rawValue: String(value)), Self.displayStyles.contains(style), seen.insert(style).inserted else { return nil }
+            return style
+        }
     }
 
-    private var displayedFavoriteStyles: [TextStyle] {
-        Self.displayStyles.filter(favoriteStyles.contains)
-    }
-
-    private var displayedOtherStyles: [TextStyle] {
-        Self.displayStyles.filter { !favoriteStyles.contains($0) }
+    private var favoriteStyles: Set<TextStyle> { Set(orderedFavorites) }
+    private var displayedFavoriteStyles: [TextStyle] { orderedFavorites }
+    private var displayedStyleGroups: [[TextStyle]] {
+        TextStyle.hostStyleGroups.map { $0.filter { !favoriteStyles.contains($0) } }.filter { !$0.isEmpty }
     }
 
     private var editorTarget: EditorTarget {
@@ -1946,7 +2030,8 @@ private struct TextStylesPanel: View {
     }
 
     private var targetText: String? {
-        switch editorTarget {
+        guard isActive else { return nil }
+        return switch editorTarget {
         case .wholeInput:
             draft.text
         case .selection(let range):
@@ -1973,7 +2058,7 @@ private struct TextStylesPanel: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
+            HostCatalog {
                 Section("Input") {
                 InputEditor(
                     section: section,
@@ -1984,36 +2069,39 @@ private struct TextStylesPanel: View {
                 )
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
             }
             .listSectionSeparator(.hidden)
 
             if !displayedFavoriteStyles.isEmpty {
                 Section("Favorites") {
-                    ForEach(displayedFavoriteStyles) { style in
-                        styleRow(for: style)
+                    VStack(spacing: 0) {
+                        ForEach(displayedFavoriteStyles) { style in styleRow(for: style) }
                     }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("style-favorites")
                 }
             }
 
-            Section("Styles") {
-                ForEach(displayedOtherStyles) { style in
-                    styleRow(for: style)
+            ForEach(Array(displayedStyleGroups.enumerated()), id: \.offset) { index, styles in
+                Section {
+                    VStack(spacing: 0) {
+                        ForEach(styles) { style in styleRow(for: style) }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("style-family-\(index)")
                 }
             }
 
-            SectionBottomMarker()
-                .id("text-styles-bottom")
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
+            .accessibilityIdentifier("catalog-textStyles")
             .onChange(of: scrollToBottomRequest) { _, _ in
                 if reduceMotion {
-                    proxy.scrollTo("text-styles-bottom", anchor: .bottom)
+                    proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                 } else {
                     withAnimation {
-                        proxy.scrollTo("text-styles-bottom", anchor: .bottom)
+                        proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
                     }
                 }
             }
@@ -2024,6 +2112,8 @@ private struct TextStylesPanel: View {
             } actions: {
                 resultActionRow(for: selectedStyle, canShowFullResult: true)
             }
+            .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isFullResultPresented)
+            .opacity(isFullResultPresented ? 0 : 1)
             .accessibilityIdentifier("text-style-result-pane")
         }
         .preference(
@@ -2035,14 +2125,14 @@ private struct TextStylesPanel: View {
                 )
             ]
         )
-        .sheet(isPresented: $isFullResultPresented) {
+        .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
             resultPopover(for: selectedStyle)
         }
     }
 
     private func styleRow(for style: TextStyle) -> some View {
         let isSelected = style == selectedStyle
-        let preview = result(for: style)
+        let preview = stylePreviews.get(targetText ?? "", style: style)
         let description = previewDescription(preview, style: style)
 
         return StylePreviewRow(
@@ -2053,7 +2143,8 @@ private struct TextStylesPanel: View {
             description: description,
             canReplace: targetText != nil,
             onSelect: {
-                selectedStyleRawValue = style.rawValue
+                if isSelected { isFullResultPresented = true }
+                else { selectedStyleRawValue = style.rawValue }
             },
             onToggleFavorite: {
                 toggleFavorite(style)
@@ -2064,20 +2155,17 @@ private struct TextStylesPanel: View {
             onReplace: {
                 replaceInput(using: style)
             }
-        ) {
-            resultPopover(for: style)
-        }
+        )
     }
 
     private func toggleFavorite(_ style: TextStyle) {
-        var updatedFavorites = favoriteStyles
-        if !updatedFavorites.insert(style).inserted {
-            updatedFavorites.remove(style)
+        var favorites = orderedFavorites
+        if let index = favorites.firstIndex(of: style) {
+            favorites.remove(at: index)
+        } else {
+            favorites.append(style)
         }
-        favoriteStyleRawValues = Self.displayStyles
-            .filter(updatedFavorites.contains)
-            .map(\.rawValue)
-            .joined(separator: ",")
+        favoriteStyleRawValues = favorites.map(\.rawValue).joined(separator: ",")
     }
 
     private func result(for style: TextStyle) -> String {
@@ -2102,7 +2190,7 @@ private struct TextStylesPanel: View {
             }
 
             Text(output)
-                .font(.body.monospaced())
+                .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Converted result")
@@ -2115,8 +2203,7 @@ private struct TextStylesPanel: View {
         let output = result(for: style)
 
         return VStack(alignment: .leading, spacing: 16) {
-            Label(style.hostLocalizedTitle, systemImage: style.isInvisibleOutput ? "eye.slash" : "textformat")
-                .font(.title2.bold())
+            Text(resultTitle).font(.headline)
 
             if targetText == nil {
                 ContentUnavailableView(
@@ -2133,7 +2220,7 @@ private struct TextStylesPanel: View {
 
                 ScrollView {
                     Text(output)
-                        .font(.body.monospaced())
+                        .font(.body)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
@@ -2247,7 +2334,7 @@ private struct TextStylesPanel: View {
 
 }
 
-private struct StylePreviewRow<PopoverContent: View>: View {
+private struct StylePreviewRow: View {
     let style: TextStyle
     let isSelected: Bool
     let isFavorite: Bool
@@ -2259,44 +2346,9 @@ private struct StylePreviewRow<PopoverContent: View>: View {
     let onCopy: () -> Void
     let onReplace: () -> Void
 
-    private let popoverContent: PopoverContent
-    @State private var isPopoverPresented = false
-
-    init(
-        style: TextStyle,
-        isSelected: Bool,
-        isFavorite: Bool,
-        preview: String,
-        description: String,
-        canReplace: Bool,
-        onSelect: @escaping () -> Void,
-        onToggleFavorite: @escaping () -> Void,
-        onCopy: @escaping () -> Void,
-        onReplace: @escaping () -> Void,
-        @ViewBuilder popoverContent: () -> PopoverContent
-    ) {
-        self.style = style
-        self.isSelected = isSelected
-        self.isFavorite = isFavorite
-        self.preview = preview
-        self.description = description
-        self.canReplace = canReplace
-        self.onSelect = onSelect
-        self.onToggleFavorite = onToggleFavorite
-        self.onCopy = onCopy
-        self.onReplace = onReplace
-        self.popoverContent = popoverContent()
-    }
-
     var body: some View {
         HStack(spacing: 8) {
-            Button {
-                if isSelected {
-                    isPopoverPresented = true
-                } else {
-                    onSelect()
-                }
-            } label: {
+            Button(action: onSelect) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isSelected ? Color.accentColor : .secondary)
@@ -2305,7 +2357,7 @@ private struct StylePreviewRow<PopoverContent: View>: View {
                         Text(style.hostLocalizedTitle)
                             .font(.headline)
                         Text(description)
-                            .font(.body.monospaced())
+                            .font(.body)
                             .foregroundStyle(preview.isEmpty ? .secondary : .primary)
                             .lineLimit(2)
                     }
@@ -2319,10 +2371,6 @@ private struct StylePreviewRow<PopoverContent: View>: View {
                     isSelected ? HostVisuals.brandAccent.opacity(0.10) : Color.clear,
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
-            }
-            .popover(isPresented: $isPopoverPresented) {
-                popoverContent
-                    .presentationCompactAdaptation(.popover)
             }
             .accessibilityLabel(
                 HostLocalization.format("%@ style", style.hostLocalizedTitle)
@@ -2341,7 +2389,7 @@ private struct StylePreviewRow<PopoverContent: View>: View {
 
             Button(action: onToggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? Color.yellow : .secondary)
+                    .foregroundStyle(isFavorite ? HostVisuals.pink : .secondary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -2364,19 +2412,9 @@ private struct StylePreviewRow<PopoverContent: View>: View {
             .accessibilityIdentifier("favorite-style-\(style.rawValue)")
         }
         .buttonStyle(.plain)
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(action: onCopy) {
-                Label("Copy", systemImage: "doc.on.doc")
-            }
-            .tint(.blue)
-            .disabled(preview.isEmpty)
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button(action: onReplace) {
-                Label("Replace", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
-            }
-            .tint(Color.accentColor)
-            .disabled(preview.isEmpty || !canReplace)
+        .contextMenu {
+            Button(action: onCopy) { Label("Copy", systemImage: "doc.on.doc") }.disabled(preview.isEmpty)
+            Button(action: onReplace) { Label("Replace", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") }.disabled(preview.isEmpty || !canReplace)
         }
     }
 }

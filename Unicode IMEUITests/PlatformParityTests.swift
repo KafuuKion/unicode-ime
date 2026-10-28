@@ -1,0 +1,246 @@
+import XCTest
+
+#if os(macOS)
+import AppKit
+
+/// Native entry-point checks against the accepted Web behavior. The launch flag uses
+/// isolated preferences and skips automatic clipboard reads in the application.
+final class PlatformParityTests: XCTestCase {
+    private var savedPasteboard: [[NSPasteboard.PasteboardType: Data]] = []
+    private var application: XCUIApplication?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        savedPasteboard = (NSPasteboard.general.pasteboardItems ?? []).map { item in
+            Dictionary(uniqueKeysWithValues: item.types.compactMap { type in
+                item.data(forType: type).map { (type, $0) }
+            })
+        }
+    }
+
+    override func tearDownWithError() throws {
+        application?.terminate()
+        NSPasteboard.general.clearContents()
+        let items = savedPasteboard.map { values in
+            let item = NSPasteboardItem()
+            for (type, data) in values { item.setData(data, forType: type) }
+            return item
+        }
+        if !items.isEmpty { NSPasteboard.general.writeObjects(items) }
+        application = nil
+    }
+
+    @MainActor
+    private func launch(draft: String, systemJapanese: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        if systemJapanese { app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"] }
+        app.launchEnvironment["UNICODE_IME_TEST_DRAFT"] = draft
+        app.launch()
+        application = app
+        XCTAssertTrue(element("unicode-input", in: app).waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func element(_ identifier: String, in parent: XCUIElement) -> XCUIElement {
+        parent.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func catalog(_ section: String, in app: XCUIApplication) -> XCUIElement {
+        element("catalog-\(section)", in: app)
+    }
+
+    @MainActor
+    private func selectSection(_ section: String, in app: XCUIApplication) {
+        let item = element("section-\(section)", in: app)
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.click()
+        XCTAssertTrue(catalog(section, in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func reveal(_ identifier: String, section: String, in app: XCUIApplication, fromTop: Bool = false) -> XCUIElement {
+        let list = catalog(section, in: app)
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        if fromTop { for _ in 0..<12 { list.scroll(byDeltaX: 0, deltaY: 500) } }
+        let item = element(identifier, in: app)
+        for _ in 0..<18 {
+            if item.exists && item.isHittable { return item }
+            list.scroll(byDeltaX: 0, deltaY: -350)
+        }
+        XCTFail("Native catalog item was not reachable: \(identifier)")
+        return item
+    }
+
+    @MainActor
+    private func assertOutput(_ expected: String, identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let output = element(identifier, in: app)
+        XCTAssertTrue(output.waitForExistence(timeout: 5), file: file, line: line)
+        let expectedScalars = expected.unicodeScalars.map(\.value)
+        let predicate = NSPredicate { _, _ in
+            (output.value as? String)?.unicodeScalars.map(\.value) == expectedScalars
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, "Unexpected native result for \(identifier)", file: file, line: line)
+    }
+
+    @MainActor
+    private func setClipboard(_ value: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(value, forType: .string)
+    }
+
+    @MainActor
+    private func attachScreenshot(_ name: String, app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    func testWidthKanaAndTagThroughNativeCatalog() {
+        let input = "ＡＢＣ　ガ ひらがな ｶﾞ A~"
+        let app = launch(draft: input)
+        selectSection("transformations", in: app)
+        let cases: [(String, String)] = [
+            ("halfwidthKatakana", "ABC ｶ゙ ひらがな ｶ゙ A~"),
+            ("fullwidth", "ＡＢＣ　ガ　ひらがな　ガ　Ａ～"),
+            ("hiragana", "ＡＢＣ　が ひらがな が A~"),
+            ("katakana", "ＡＢＣ　ガ ヒラガナ ｶﾞ A~"),
+        ]
+        for (operation, expected) in cases {
+            reveal("transformation-\(operation)", section: "transformations", in: app, fromTop: true).click()
+            assertOutput(expected, identifier: "transformation-result", in: app)
+        }
+        reveal("transformation-tag", section: "transformations", in: app).click()
+        let tagged = input.unicodeScalars.reduce(into: "") { output, scalar in
+            output.unicodeScalars.append((0x20...0x7E).contains(scalar.value) ? Unicode.Scalar(0xE0000 + scalar.value)! : scalar)
+        }
+        let tagResult = element("transformation-result", in: app)
+        XCTAssertTrue(tagResult.waitForExistence(timeout: 5))
+        XCTAssertTrue((tagResult.value as? String ?? "").contains("5 invisible tag scalars"))
+        element("copy-transformation-result", in: app).click()
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string)?.unicodeScalars.map(\.value), tagged.unicodeScalars.map(\.value))
+        attachScreenshot("native-width-and-tag", app: app)
+    }
+
+    @MainActor
+    func testTransformationSelectionSurvivesChangingSections() {
+        let app = launch(draft: "ABC ｶﾞ")
+        selectSection("transformations", in: app)
+        reveal("transformation-fullwidth", section: "transformations", in: app).click()
+        assertOutput("ＡＢＣ　ガ", identifier: "transformation-result", in: app)
+        selectSection("textStyles", in: app)
+        selectSection("unicodeEscapes", in: app)
+        selectSection("transformations", in: app)
+        assertOutput("ＡＢＣ　ガ", identifier: "transformation-result", in: app)
+    }
+
+    @MainActor
+    func testFiveStyleFamiliesAndFavoriteInsertionOrder() {
+        let app = launch(draft: "Abc")
+        for index in 0..<5 {
+            _ = reveal("style-family-\(index)", section: "textStyles", in: app, fromTop: true)
+        }
+        reveal("favorite-style-superscript", section: "textStyles", in: app, fromTop: true).click()
+        reveal("favorite-style-sansBold", section: "textStyles", in: app, fromTop: true).click()
+        let favorites = reveal("style-favorites", section: "textStyles", in: app, fromTop: true)
+        let order = favorites.descendants(matching: .button).matching(NSPredicate(format: "identifier BEGINSWITH %@", "style-")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(order, ["style-superscript", "style-sansBold"])
+        element("favorite-style-superscript", in: favorites).click()
+        reveal("favorite-style-superscript", section: "textStyles", in: app, fromTop: true).click()
+        _ = reveal("style-favorites", section: "textStyles", in: app, fromTop: true)
+        let reordered = favorites.descendants(matching: .button).matching(NSPredicate(format: "identifier BEGINSWITH %@", "style-")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(reordered, ["style-sansBold", "style-superscript"])
+        XCTAssertFalse(element("style-fullwidth", in: app).exists)
+        XCTAssertFalse(element("style-tag", in: app).exists)
+    }
+
+    @MainActor
+    func testFullResultAndNativeSelectedCopyPaste() {
+        let app = launch(draft: "Hello World")
+        let editor = element("unicode-input", in: app)
+        editor.click()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeKey(.leftArrow, modifierFlags: [])
+        for _ in 0..<5 { editor.typeKey(.rightArrow, modifierFlags: .shift) }
+        editor.typeKey("c", modifierFlags: .command)
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "Hello")
+
+        // A normal paste replaces the editor's selected text, leaving the suffix intact.
+        setClipboard("Native")
+        editor.typeKey("v", modifierFlags: .command)
+        assertOutput("Native World", identifier: "unicode-input", in: app)
+        editor.typeKey(.rightArrow, modifierFlags: [])
+        assertOutput("𝖭𝖺𝗍𝗂𝗏𝖾 𝖶𝗈𝗋𝗅𝖽", identifier: "converted-result", in: app)
+
+        element("show-text-style-result", in: app).click()
+        let full = element("style-result-popover", in: app)
+        XCTAssertTrue(full.waitForExistence(timeout: 5))
+        let text = full.staticTexts.matching(NSPredicate(format: "label == %@", "𝖭𝖺𝗍𝗂𝗏𝖾 𝖶𝗈𝗋𝗅𝖽")).firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        text.doubleClick()
+        full.typeKey("c", modifierFlags: .command)
+        let selected = NSPasteboard.general.string(forType: .string) ?? ""
+        XCTAssertFalse(selected.isEmpty)
+        XCTAssertTrue("𝖭𝖺𝗍𝗂𝗏𝖾 𝖶𝗈𝗋𝗅𝖽".contains(selected))
+        XCTAssertNotEqual(selected, "𝖭𝖺𝗍𝗂𝗏𝖾 𝖶𝗈𝗋𝗅𝖽", "Copy with a result selection must preserve the selected fragment")
+        element("copy-result", in: full).click()
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "𝖭𝖺𝗍𝗂𝗏𝖾 𝖶𝗈𝗋𝗅𝖽")
+        attachScreenshot("native-full-result-selected-copy", app: app)
+        element("close-full-result", in: app).click()
+        XCTAssertTrue(full.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("show-text-style-result", in: app).isHittable)
+    }
+
+    @MainActor
+    func testCanonicalEquivalentPasteRetainsExactScalars() {
+        let app = launch(draft: "é")
+        setClipboard("e\u{301}")
+        element("read-clipboard", in: app).click()
+        assertOutput("e\u{301}", identifier: "unicode-input", in: app)
+        element("copy-result", in: app).click()
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string)?.unicodeScalars.map(\.value), [0x1D5BE, 0x301])
+    }
+
+    @MainActor
+    func testAppearanceThemeAndLanguageControls() {
+        let app = launch(draft: "ABC ｶﾞ", systemJapanese: true)
+        selectSection("transformations", in: app)
+        let halfwidth = reveal("transformation-halfwidthKatakana", section: "transformations", in: app)
+        XCTAssertTrue(halfwidth.label.contains("Halfwidth"), "Explicit English must override the Japanese system language")
+        element("settings", in: app).click()
+        let appearance = element("appearance-style", in: app)
+        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
+        chooseSegment("Liquid Glass", in: appearance)
+        chooseSegment("Dark", in: element("theme-preference", in: app))
+        attachScreenshot("native-liquid-glass-dark", app: app)
+        chooseSegment("雪ミク", in: appearance)
+        attachScreenshot("native-snow-miku-dark", app: app)
+        chooseSegment("Light", in: element("theme-preference", in: app))
+        attachScreenshot("native-snow-miku-light", app: app)
+        let blur = app.sliders.matching(identifier: "blur-amount").firstMatch
+        XCTAssertTrue(blur.exists)
+        blur.adjust(toNormalizedSliderPosition: 1)
+        blur.adjust(toNormalizedSliderPosition: 0)
+        let language = element("language-preference", in: app)
+        language.click()
+        app.menuItems["简体中文"].click()
+        XCTAssertTrue(app.staticTexts["界面风格"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["模糊量"].exists)
+    }
+
+    @MainActor
+    private func chooseSegment(_ title: String, in control: XCUIElement) {
+        XCTAssertTrue(control.exists)
+        let button = control.buttons[title]
+        if button.exists { button.click(); return }
+        let radio = control.radioButtons[title]
+        XCTAssertTrue(radio.exists, "Missing native setting segment: \(title)")
+        radio.click()
+    }
+}
+#endif

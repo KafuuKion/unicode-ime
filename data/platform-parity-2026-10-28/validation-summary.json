@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-28",
+  "reference_web_commit": "6272fd1d8460ae26b54b6fac02bd436c32947e76",
+  "core": {
+    "tests": 92,
+    "suites": 14,
+    "passed": true,
+    "cross_platform_conversions": 325775,
+    "matching_digest_groups": 86,
+    "evidence": "core-validation-summary.json"
+  },
+  "web": {
+    "typecheck": true,
+    "tests": 49,
+    "passed": true,
+    "product_source_changed": false
+  },
+  "host_unit": {
+    "tests": 7,
+    "passed": true,
+    "evidence": "macos-unit-release.log",
+    "preview_cache": "Shared/NativeStylePreviews.swift"
+  },
+  "keyboard": {
+    "checks": 94,
+    "wiring_checks": 4,
+    "passed": true,
+    "evidence": "keyboard-validation-summary.json"
+  },
+  "builds": {
+    "macOS": {
+      "passed": true,
+      "evidence": "macos-public-final.log"
+    },
+    "iOS_host_and_keyboard_arm64_simulator_sdk": {
+      "passed": true,
+      "evidence": "ios-public-final.log"
+    },
+    "macOS_local": {
+      "passed": true,
+      "evidence": "macos-build-local-final.log"
+    }
+  },
+  "public_artwork_gate": {
+    "private_files": [],
+    "passed": true,
+    "method": "Fresh macOS App output after archiving local resources and local App; recursive file inspection of both public bundles"
+  },
+  "native_ui": {
+    "method": "Actual window through CUA",
+    "passed_checks": 14,
+    "evidence": "native-ui-observations.json"
+  },
+  "xcuitest": {
+    "implemented_tests": 6,
+    "executed_tests": 0,
+    "status": "blocked",
+    "reason": "Runner SIGKILL before automation connection; repeated with local ad-hoc signing. No system security settings changed.",
+    "evidence": "macos-ui-tests-verified.log"
+  },
+  "limits": [
+    "Not physical iOS keyboard acceptance",
+    "No hardware-keyboard selected-copy/paste acceptance completed",
+    "No VoiceOver or full Tab traversal acceptance",
+    "No native local-edition width sweep",
+    "No claim of pixel-identical native and CSS materials"
+  ],
+  "source_snapshot": "source-snapshot.json",
+  "local_archives": "../maintenance-2026-10-28/native-local-archives.json"
+}

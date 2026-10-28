@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "fsck",
+    "--full",
+    "--no-reflogs",
+    "--no-dangling"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "earlier_failure": {
+    "reason": "Finder .DS_Store in .git/refs",
+    "raw_log": "raw/git-fsck-first.txt",
+    "moved_to": "__deprecated/storage-2026-10-28/git-refs-DS_Store"
+  }
+}

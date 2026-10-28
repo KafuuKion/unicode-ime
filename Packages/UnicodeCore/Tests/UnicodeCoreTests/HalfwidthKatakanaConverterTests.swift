@@ -44,30 +44,32 @@ struct HalfwidthKatakanaConverterTests {
         )
     }
 
-    @Test("Conversion never emits halfwidth spacing voicing marks")
+    @Test("Voicing marks after Katakana combine and standalone spacing marks remain standalone")
     func noSpacingVoicingMarks() {
-        let input = "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポヴヺｶﾞﾊﾟﾞﾟ"
+        let input = "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポヴヺｶﾞﾊﾟ"
         let outputScalars = HalfwidthKatakanaConverter.convert(input).unicodeScalars
 
         #expect(!outputScalars.contains("\u{FF9E}"))
         #expect(!outputScalars.contains("\u{FF9F}"))
         #expect(outputScalars.contains("\u{3099}"))
         #expect(outputScalars.contains("\u{309A}"))
+        #expect(HalfwidthKatakanaConverter.convert("ﾞﾟ") == "ﾞﾟ")
+        #expect(HalfwidthKatakanaConverter.convert("゛゜") == "ﾞﾟ")
     }
 
     @Test("Unrelated text and unsupported Kana are preserved without normalization")
     func preservesUnsupportedText() {
         let input = "ABC e\u{301} 漢字 ひらがな ヵヶヮヰヱヿㇰ 😀"
-        let expected = "ABC e\u{301} 漢字 ﾋﾗｶ\u{3099}ﾅ ヵヶヮヰヱヿㇰ 😀"
+        let expected = input
 
         #expect(HalfwidthKatakanaConverter.convert(input) == expected)
         #expect(HalfwidthKatakanaConverter.convert("").isEmpty)
     }
 
-    @Test("Hiragana converts to halfwidth Katakana with combining voicing marks")
+    @Test("Width conversion preserves Hiragana")
     func hiraganaConversion() {
         let input = "あいうえお がぎぐげご ぱぴぷぺぽ ゔ ぁぃぅぇぉっゃゅょ"
-        let expected = "ｱｲｳｴｵ ｶ\u{3099}ｷ\u{3099}ｸ\u{3099}ｹ\u{3099}ｺ\u{3099} ﾊ\u{309A}ﾋ\u{309A}ﾌ\u{309A}ﾍ\u{309A}ﾎ\u{309A} ｳ\u{3099} ｧｨｩｪｫｯｬｭｮ"
+        let expected = input
 
         #expect(HalfwidthKatakanaConverter.convert(input) == expected)
     }

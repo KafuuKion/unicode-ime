@@ -24,6 +24,7 @@ enum HostClipboard {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
 #endif
+        HostNotices.shared.show("Copied")
     }
 }
 
@@ -42,6 +43,7 @@ struct HostCommandContext {
     let canCopyResult: Bool
     let copyResult: () -> Void
     let pasteAndReplaceInput: () -> Void
+    let importTextFile: () -> Void
 }
 
 private struct HostCommandContextKey: FocusedValueKey {
@@ -59,17 +61,21 @@ struct HostCommands: Commands {
     @FocusedValue(\.hostCommandContext) private var context
 
     var body: some Commands {
-        CommandGroup(replacing: .pasteboard) {
+        CommandGroup(after: .newItem) {
+            Button("Import Text File", action: { context?.importTextFile() })
+                .disabled(context == nil)
+        }
+        CommandGroup(after: .pasteboard) {
             Button("Copy Result") {
                 context?.copyResult()
             }
-            .keyboardShortcut("c", modifiers: .command)
+            .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(context?.canCopyResult != true)
 
             Button("Paste and Replace Input") {
                 context?.pasteAndReplaceInput()
             }
-            .keyboardShortcut("v", modifiers: .command)
+            .keyboardShortcut("v", modifiers: [.command, .shift])
             .disabled(context == nil)
         }
     }

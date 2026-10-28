@@ -284,16 +284,8 @@ struct KeyboardGeometry {
 }
 
 enum KeyboardCatalog {
-    static let priorityStyles: [TextStyle] = [
-        .sans, .sansBold, .sansItalic, .sansBoldItalic, .mathBold,
-        .boldItalic, .boldScript, .mathFraktur, .boldFraktur, .monospace,
-        .superscript, .subscript, .smallCaps, .stroked, .doubleStruck,
-        .inverted, .invertedBackwards, .reversed, .reversedBackwards
-    ]
-
-    static let displayStyles: [TextStyle] = priorityStyles + TextStyle.allCases.filter {
-        !priorityStyles.contains($0)
-    }
+    static let styleGroups = TextStyle.hostStyleGroups
+    static let displayStyles = TextStyle.hostDisplayOrder
 
     static func directEntryStyle(_ style: TextStyle) -> TextStyle? {
         switch style {
@@ -305,6 +297,9 @@ enum KeyboardCatalog {
 
 enum SharedKeyboardDefaults {
     static let suiteName = "group.com.kafuukion.Unicode-IME"
+    static let appearance = "host.appearance"
+    static let theme = "host.appTheme"
+    static let blurRadius = "host.blurRadiusPx"
     static let selectedStyle = "host.selectedTextStyle"
     static let favoriteStyles = "host.favoriteTextStyles"
     static let escapeFormat = "host.selectedUnicodeEscapeFormat"
@@ -328,8 +323,11 @@ enum SharedKeyboardDefaults {
 
     static let store: UserDefaults = UserDefaults(suiteName: suiteName) ?? .standard
 
-    static func registerDefaults() {
-        store.register(defaults: [
+    static func registerDefaults(in defaults: UserDefaults = store) {
+        defaults.register(defaults: [
+            appearance: "snowMiku",
+            theme: "system",
+            blurRadius: 14.0,
             selectedStyle: TextStyle.sans.rawValue,
             favoriteStyles: "",
             escapeFormat: UnicodeEscapeFormat.utf16.rawValue,
@@ -350,5 +348,34 @@ enum SharedKeyboardDefaults {
             zalgoSkipWhitespace: false,
             combiningEffect: CombiningEffect.overline.rawValue
         ])
+    }
+}
+
+// Dynamic labels and conversion diagnostics follow the same language as the host.
+enum KeyboardText {
+    static var currentLanguage: String { SharedKeyboardDefaults.store.string(forKey: "host.appLanguage") ?? "system" }
+
+    static func string(_ key: String, language: String? = nil, bundle: Bundle = .main) -> String {
+        let language = language ?? currentLanguage
+        if language == "en" { return key }
+        let localized: Bundle
+        if language != "system", let path = bundle.path(forResource: language, ofType: "lproj"), let selected = Bundle(path: path) { localized = selected }
+        else { localized = bundle }
+        return NSLocalizedString(key, bundle: localized, value: key, comment: "")
+    }
+
+    static func format(_ key: String, _ arguments: CVarArg...) -> String {
+        let locale = currentLanguage == "system" ? Locale.current : Locale(identifier: currentLanguage)
+        return String(format: string(key), locale: locale, arguments: arguments)
+    }
+
+    static func errorDescription(_ error: Error) -> String {
+        guard let error = error as? UnicodeConversionError else { return error.localizedDescription }
+        switch error {
+        case .invalidPercentEncoding(let fragment): return format("Invalid percent escape: %@", fragment)
+        case .invalidUTF8: return string("Percent escapes do not form valid UTF-8.")
+        case .invalidUnicodeEscape(let fragment): return format("Invalid Unicode escape: %@", fragment)
+        case .invalidIDN(let reason): return format("Invalid domain name: %@", string(reason))
+        }
     }
 }

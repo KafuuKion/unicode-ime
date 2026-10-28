@@ -11,7 +11,7 @@ final class DraftModel: ObservableObject {
 
     func replaceText(with newText: String, actionName: String) {
         let previousText = text
-        guard previousText != newText else { return }
+        guard !previousText.utf8.elementsEqual(newText.utf8) else { return }
 
         undoManager.registerUndo(withTarget: self) { target in
             target.replaceText(with: previousText, actionName: actionName)

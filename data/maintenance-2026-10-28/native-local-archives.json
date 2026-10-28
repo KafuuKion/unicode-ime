@@ -1,0 +1,18 @@
+[
+  {
+    "path": "__deprecated/platform-parity-2026-10-28/native-local-resources.zip",
+    "bytes": 319996,
+    "sha256": "2059eb823c51acaa903b1f26bff2f44cf9d126032dc9193595a01d70872d41a4",
+    "members": 3,
+    "uncompressedBytes": 325027,
+    "verified": true
+  },
+  {
+    "path": "__deprecated/platform-parity-2026-10-28/native-local-app.zip",
+    "bytes": 1464426,
+    "sha256": "f8eb93e9f638d2d473b109f56b990483f4072e26ec63744ccf1d3443f8c162fb",
+    "members": 17,
+    "uncompressedBytes": 5880372,
+    "verified": true
+  }
+]

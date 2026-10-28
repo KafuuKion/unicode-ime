@@ -2,9 +2,17 @@ import Foundation
 import UnicodeCore
 
 enum SharedHostSettings {
-    static let store = UserDefaults(
-        suiteName: "group.com.kafuukion.Unicode-IME"
-    ) ?? .standard
+    static let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing") || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? String) == "YES" || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? Bool) == true
+    static let store: UserDefaults = {
+        if isUITesting {
+            let name = "com.kafuukion.Unicode-IME.ui-testing"
+            let store = UserDefaults(suiteName: name)!
+            store.removePersistentDomain(forName: name)
+            store.register(defaults: ["host.appLanguage": "en", "host.appTheme": "light", "host.appearance": "snowMiku", "host.selectedTextStyle": "sans", "host.favoriteTextStyles": ""])
+            return store
+        }
+        return UserDefaults(suiteName: "group.com.kafuukion.Unicode-IME") ?? .standard
+    }()
 }
 
 enum HostLocalization {
@@ -23,7 +31,10 @@ enum HostLocalization {
     }
 
     static func string(_ key: String) -> String {
-        NSLocalizedString(key, bundle: languageBundle, value: key, comment: "")
+        // English is the development language and has no separate en.lproj.
+        // Bundle.main would otherwise choose the system's preferred localization.
+        if currentLanguage == "en" { return key }
+        return NSLocalizedString(key, bundle: languageBundle, value: key, comment: "")
     }
 
     static func format(_ key: String, _ arguments: CVarArg...) -> String {

@@ -32,6 +32,7 @@ final class KeyboardState: ObservableObject {
         }
     }
     @Published private(set) var favoriteStyles: Set<TextStyle>
+    @Published private(set) var favoriteStyleOrder: [TextStyle]
     @Published var activeOperation: KeyboardOperationDescriptor
     @Published private(set) var lastSuccessfulOperation: KeyboardOperationDescriptor?
     @Published private(set) var targetLabel: KeyboardTargetLabel = .sentence
@@ -116,6 +117,7 @@ final class KeyboardState: ObservableObject {
     let proxy: KeyboardDocumentProxy
     var advanceToNextInputMode: () -> Void = {}
 
+    private let stylePreviews = NativeStylePreviews()
     private let defaults: UserDefaults
     private var zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
     private var lastShiftTap: ContinuousClock.Instant?
@@ -132,7 +134,7 @@ final class KeyboardState: ObservableObject {
     }
 
     init(proxy: KeyboardDocumentProxy, defaults: UserDefaults) {
-        SharedKeyboardDefaults.registerDefaults()
+        SharedKeyboardDefaults.registerDefaults(in: defaults)
         self.proxy = proxy
         self.defaults = defaults
         interactionDocumentIdentifier = proxy.documentIdentifier
@@ -140,17 +142,15 @@ final class KeyboardState: ObservableObject {
         let storedLayout = KeyboardLayoutMode(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.layout) ?? ""
         ) ?? .letters
-        let storedStyle = TextStyle(
-            rawValue: defaults.string(forKey: SharedKeyboardDefaults.selectedStyle) ?? ""
-        ) ?? .sans
+        let storedStyle = Self.loadSelectedStyle(from: defaults)
         layout = storedLayout
         selectedPanel = KeyboardPanel(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.selectedPanel) ?? ""
         ) ?? .textStyles
         selectedStyle = storedStyle
-        favoriteStyles = Self.decodeFavorites(
-            defaults.string(forKey: SharedKeyboardDefaults.favoriteStyles) ?? ""
-        )
+        let storedFavoriteOrder = Self.loadFavoriteOrder(from: defaults)
+        favoriteStyleOrder = storedFavoriteOrder
+        favoriteStyles = Set(storedFavoriteOrder)
         activeOperation = .style(storedStyle)
         doubleSpacePeriod = defaults.bool(forKey: SharedKeyboardDefaults.doubleSpacePeriod)
         interleaveCharacter = InterleaveCharacter(
@@ -195,11 +195,26 @@ final class KeyboardState: ObservableObject {
     }
 
     var displayedFavoriteStyles: [TextStyle] {
-        KeyboardCatalog.displayStyles.filter(favoriteStyles.contains)
+        favoriteStyleOrder.filter(KeyboardCatalog.displayStyles.contains)
     }
 
-    var displayedOtherStyles: [TextStyle] {
-        KeyboardCatalog.displayStyles.filter { !favoriteStyles.contains($0) }
+    var displayedStyleGroups: [[TextStyle]] {
+        KeyboardCatalog.styleGroups.map { group in group.filter { !favoriteStyles.contains($0) } }.filter { !$0.isEmpty }
+    }
+
+    var previewSourceText: String? {
+        guard case .plan(let plan) = ReplacementTargetPlanner.plan(for: proxy.context) else { return nil }
+        return plan.sourceText
+    }
+
+    var operationPreview: KeyboardOperationResult? {
+        guard case .plan(let plan) = ReplacementTargetPlanner.plan(for: proxy.context) else { return nil }
+        return activeOperation.perform(on: plan.sourceText, dakutenCategories: dakutenCategories)
+    }
+
+    func stylePreview(_ style: TextStyle, source: String? = nil) -> String? {
+        guard let source = source ?? previewSourceText else { return nil }
+        return stylePreviews.get(source, style: style)
     }
 
     var transformationGroups: [KeyboardTransformationCatalog.Group] {
@@ -220,12 +235,10 @@ final class KeyboardState: ObservableObject {
     }
 
     func reloadSharedSettings() {
-        selectedStyle = TextStyle(
-            rawValue: defaults.string(forKey: SharedKeyboardDefaults.selectedStyle) ?? ""
-        ) ?? .sans
-        favoriteStyles = Self.decodeFavorites(
-            defaults.string(forKey: SharedKeyboardDefaults.favoriteStyles) ?? ""
-        )
+        selectedStyle = Self.loadSelectedStyle(from: defaults)
+        let storedFavoriteOrder = Self.loadFavoriteOrder(from: defaults)
+        favoriteStyleOrder = storedFavoriteOrder
+        favoriteStyles = Set(storedFavoriteOrder)
         interleaveCharacter = InterleaveCharacter(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.interleaveCharacter) ?? ""
         ) ?? .space
@@ -553,14 +566,12 @@ final class KeyboardState: ObservableObject {
     func toggleFavorite(_ style: TextStyle) {
         if favoriteStyles.contains(style) {
             favoriteStyles.remove(style)
+            favoriteStyleOrder.removeAll { $0 == style }
         } else {
             favoriteStyles.insert(style)
+            favoriteStyleOrder.append(style)
         }
-        let encoded = KeyboardCatalog.displayStyles
-            .filter(favoriteStyles.contains)
-            .map(\.rawValue)
-            .joined(separator: ",")
-        defaults.set(encoded, forKey: SharedKeyboardDefaults.favoriteStyles)
+        defaults.set(favoriteStyleOrder.map(\.rawValue).joined(separator: ","), forKey: SharedKeyboardDefaults.favoriteStyles)
     }
 
     func applyActiveOperation() {
@@ -588,6 +599,7 @@ final class KeyboardState: ObservableObject {
                 notice = result.errorMessage
                 return
             }
+            if let warning = result.warningMessages.first { notice = warning }
             if plan.requiresConfirmation {
                 guard let documentIdentifier, proxy.documentIdentifier == documentIdentifier else {
                     notice = "The text field changed. Tap Apply again to preview the current text."
@@ -644,6 +656,11 @@ final class KeyboardState: ObservableObject {
         refreshDocumentContext()
     }
 
+    func copyResult() {
+        guard let result = operationPreview, result.succeeded else { return }
+        _ = proxy.copyText(result.output)
+    }
+
     func copy() {
         if !proxy.copySelection() { notice = "Copy requires text exposed as a selection." }
     }
@@ -655,7 +672,7 @@ final class KeyboardState: ObservableObject {
 
     func showTargetHelp() {
         refreshDocumentContext()
-        notice = "Apply uses Selection, then the sentence at the cursor, then a confirmed Field preview. \(hostContextLimitation)"
+        notice = KeyboardText.format("Apply uses Selection, then the sentence at the cursor, then a confirmed Field preview. %@", KeyboardText.string(hostContextLimitation))
     }
 
     private func updateContextualCapitalization() {
@@ -681,7 +698,23 @@ final class KeyboardState: ObservableObject {
         shiftState = shouldCapitalize ? .shifted : .off
     }
 
-    private static func decodeFavorites(_ rawValue: String) -> Set<TextStyle> {
-        Set(rawValue.split(separator: ",").compactMap { TextStyle(rawValue: String($0)) })
+    private static func loadSelectedStyle(from defaults: UserDefaults) -> TextStyle {
+        let raw = defaults.string(forKey: SharedKeyboardDefaults.selectedStyle) ?? ""
+        let parsed = TextStyle(rawValue: raw)
+        let style = parsed.flatMap { KeyboardCatalog.displayStyles.contains($0) ? $0 : nil } ?? .sans
+        if raw != style.rawValue { defaults.set(style.rawValue, forKey: SharedKeyboardDefaults.selectedStyle) }
+        return style
+    }
+
+    private static func loadFavoriteOrder(from defaults: UserDefaults) -> [TextStyle] {
+        let raw = defaults.string(forKey: SharedKeyboardDefaults.favoriteStyles) ?? ""
+        var seen = Set<TextStyle>()
+        let order = raw.split(separator: ",").compactMap { entry -> TextStyle? in
+            guard let style = TextStyle(rawValue: String(entry)), KeyboardCatalog.displayStyles.contains(style), seen.insert(style).inserted else { return nil }
+            return style
+        }
+        let encoded = order.map(\.rawValue).joined(separator: ",")
+        if raw != encoded { defaults.set(encoded, forKey: SharedKeyboardDefaults.favoriteStyles) }
+        return order
     }
 }

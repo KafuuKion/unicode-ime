@@ -63,6 +63,12 @@ final class KeyboardDocumentProxy {
         }
     }
 
+    func copyText(_ text: String) -> Bool {
+        guard !text.isEmpty else { return false }
+        UIPasteboard.general.string = text
+        return true
+    }
+
     func copySelection() -> Bool {
         guard let selectedText = proxy?.selectedText, !selectedText.isEmpty else { return false }
         UIPasteboard.general.string = selectedText

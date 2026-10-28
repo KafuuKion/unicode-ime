@@ -16,20 +16,15 @@ struct FloatingResultPane<Details: View, Actions: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-
-            ScrollView {
-                details
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                summary.frame(minWidth: 200, maxWidth: .infinity, alignment: .leading)
+                actions.frame(width: 240)
             }
-            .frame(maxHeight: 180)
-
-            Divider()
-
-            actions
+            VStack(alignment: .leading, spacing: 10) {
+                summary
+                actions
+            }
         }
         .padding(16)
         .frame(maxWidth: 760, alignment: .leading)
@@ -39,6 +34,16 @@ struct FloatingResultPane<Details: View, Actions: View>: View {
         .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
     }
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+            ScrollView {
+                details.frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .frame(height: 44)
+        }
+    }
+
 }
 
 struct SectionBottomMarker: View {

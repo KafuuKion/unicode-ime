@@ -4,6 +4,14 @@ import UnicodeCore
 
 struct KeyboardRootView: View {
     @ObservedObject var state: KeyboardState
+    @AppStorage(SharedKeyboardDefaults.appearance, store: SharedKeyboardDefaults.store) private var appearance = "snowMiku"
+    @AppStorage(SharedKeyboardDefaults.theme, store: SharedKeyboardDefaults.store) private var theme = "system"
+    @AppStorage("host.appLanguage", store: SharedKeyboardDefaults.store) private var language = "system"
+    @AppStorage(SharedKeyboardDefaults.blurRadius, store: SharedKeyboardDefaults.store) private var blurRadius = 14.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var systemColorScheme
+
+    private var preferredScheme: ColorScheme? { theme == "dark" ? .dark : theme == "light" ? .light : nil }
 
     var body: some View {
         GeometryReader { proxy in
@@ -23,14 +31,12 @@ struct KeyboardRootView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(uiColor: .systemGray5))
-            .animation(.easeInOut(duration: 0.2), value: state.isUtilityExpanded)
+            .background(KeyboardAmbientBackground())
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: state.isUtilityExpanded)
             .alert(item: $state.fieldConfirmation) { confirmation in
                 Alert(
                     title: Text("Replace Exposed Field Text?"),
-                    message: Text(
-                        "Exposed text:\n\n\(confirmation.plan.sourceText)\n\nResult:\n\n\(confirmation.output)\n\n\(state.hostContextLimitation)"
-                    ),
+                    message: Text(verbatim: KeyboardText.format("Exposed text:\n\n%@\n\nResult:\n\n%@\n\n%@", confirmation.plan.sourceText, confirmation.output, KeyboardText.string(state.hostContextLimitation))),
                     primaryButton: .destructive(Text("Replace")) {
                         state.confirmFieldReplacement()
                     },
@@ -49,6 +55,13 @@ struct KeyboardRootView: View {
                 }
             }
         }
+        .keyboardInk()
+        .environment(\.colorScheme, preferredScheme ?? systemColorScheme)
+        .environment(\.keyboardAppearance, appearance)
+        .environment(\.keyboardBlurRadius, blurRadius)
+        .environment(\.locale, language == "system" ? Locale.current : Locale(identifier: language))
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.36), value: appearance)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.36), value: theme)
     }
 }
 
@@ -69,10 +82,10 @@ private struct KeyboardToolbar: View {
                     .accessibilityHidden(true)
 
                 toolbarButton("Apply", systemImage: "wand.and.stars", action: state.applyActiveOperation)
-                toolbarButton("Current Tool · \(state.activeOperation.title)", systemImage: "slider.horizontal.3") {
+                toolbarButton(KeyboardText.string("Current Tool") + " · " + state.activeOperation.localizedTitle, systemImage: "slider.horizontal.3") {
                     state.isUtilityExpanded = true
                 }
-                toolbarButton("Target · \(state.targetLabel.rawValue)", systemImage: "scope") {
+                toolbarButton(KeyboardText.string("Target") + " · " + KeyboardText.string(state.targetLabel.rawValue), systemImage: "scope") {
                     state.showTargetHelp()
                 }
                 toolbarButton("Favorites", systemImage: "star") {
@@ -89,7 +102,7 @@ private struct KeyboardToolbar: View {
             .padding(.horizontal, 6)
         }
         .frame(height: height)
-        .background(.thinMaterial)
+        .keyboardGlass(cornerRadius: 0)
         .defaultScrollAnchor(.leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Keyboard toolbar")
@@ -102,29 +115,33 @@ private struct KeyboardToolbar: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label(LocalizedStringKey(title), systemImage: systemImage)
                 .font(.caption)
                 .lineLimit(1)
                 .padding(.horizontal, 9)
                 .frame(minHeight: 44)
+                .keyboardGlass(cornerRadius: 22)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.55))
+        .foregroundStyle(.primary)
+        .opacity(enabled ? 1 : 0.45)
         .disabled(!enabled)
-        .accessibilityLabel(title)
+        .accessibilityLabel(KeyboardText.string(title))
         .accessibilityHint(toolbarHint(for: title))
     }
 
     private func toolbarHint(for title: String) -> String {
+        let key: String
         switch title {
-        case "Cut": "Copies and removes the exposed selected text"
-        case "Copy": "Copies the exposed selected text"
-        case "Paste": "Reads and inserts clipboard text only when activated"
-        case "Apply": "Applies the current tool to Selection, Sentence, or confirmed Field text"
-        case "Favorites": "Opens favorite text styles"
-        case "Repeat": "Reapplies the last successful operation to a newly resolved target"
-        default: "Opens \(title)"
+        case "Cut": key = "Copies and removes the exposed selected text"
+        case "Copy": key = "Copies the exposed selected text"
+        case "Paste": key = "Reads and inserts clipboard text only when activated"
+        case "Apply": key = "Applies the current tool to Selection, Sentence, or confirmed Field text"
+        case "Favorites": key = "Opens favorite text styles"
+        case "Repeat": key = "Reapplies the last successful operation to a newly resolved target"
+        default: return KeyboardText.format("Opens %@", title)
         }
+        return KeyboardText.string(key)
     }
 }
 
@@ -136,7 +153,7 @@ private struct UtilityHandle: View {
             Capsule()
                 .fill(.secondary)
                 .frame(width: 34, height: 4)
-            Text(state.activeOperation.title)
+            Text(verbatim: state.activeOperation.localizedTitle)
                 .font(.caption)
                 .lineLimit(1)
             Image(systemName: "chevron.down")
@@ -155,7 +172,7 @@ private struct UtilityHandle: View {
                 }
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Current tool, \(state.activeOperation.title)")
+        .accessibilityLabel(KeyboardText.format("Current tool, %@", state.activeOperation.localizedTitle))
         .accessibilityHint("Double-tap or swipe down to open the utility panel")
         .accessibilityAddTraits(.isButton)
     }
@@ -277,7 +294,7 @@ private struct KeyboardKeyButton: View {
         Button(action: action) {
             Group {
                 switch label {
-                case .text(let text): Text(text)
+                case .text(let text): Text(verbatim: KeyboardText.string(text))
                 case .system(let name): Image(systemName: name)
                 }
             }
@@ -285,19 +302,11 @@ private struct KeyboardKeyButton: View {
             .minimumScaleFactor(0.55)
             .lineLimit(1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(fill)
-            .foregroundStyle(Color.primary)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .shadow(color: .black.opacity(0.22), radius: 0, y: 1)
+            .keyboardGlass(cornerRadius: cornerRadius, selected: selected, special: special)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(selected ? "On" : "")
-    }
-
-    private var fill: Color {
-        if selected { return Color.accentColor.opacity(0.35) }
-        return Color(uiColor: special ? .systemGray3 : .secondarySystemBackground)
+        .accessibilityLabel(KeyboardText.string(accessibilityLabel))
+        .accessibilityValue(KeyboardText.string(selected ? "On" : ""))
     }
 }
 
@@ -346,7 +355,7 @@ private struct SpaceKey: View {
 
     var body: some View {
         KeyboardKeySurface(
-            label: Text(state.pendingAccent == nil ? "space" : "Accent \(state.pendingAccent?.spacing ?? "")"),
+            label: Text(verbatim: state.pendingAccent.map { KeyboardText.format("Accent %@", $0.spacing) } ?? KeyboardText.string("space")),
             special: false,
             cornerRadius: cornerRadius
         )
@@ -371,7 +380,7 @@ private struct SpaceKey: View {
         }
         .accessibilityElement()
         .accessibilityLabel("Space")
-        .accessibilityValue(state.pendingAccent.map { "Pending \($0.rawValue) accent" } ?? "")
+        .accessibilityValue(state.pendingAccent.map { KeyboardText.format("Pending %@ accent", $0.rawValue) } ?? "")
         .accessibilityHint("Tap for space; hold about 350 milliseconds and drag horizontally to move the cursor")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction {
@@ -387,7 +396,7 @@ private struct ReturnKey: View {
 
     var body: some View {
         KeyboardKeySurface(
-            label: Text(state.returnLabel),
+            label: Text(verbatim: KeyboardText.string(state.returnLabel)),
             special: true,
             cornerRadius: cornerRadius
         )
@@ -404,11 +413,11 @@ private struct ReturnKey: View {
                 }
         )
         .accessibilityElement()
-        .accessibilityLabel(state.returnLabel)
+        .accessibilityLabel(KeyboardText.string(state.returnLabel))
         .accessibilityHint(
-            state.returnLabel == "Send"
+            KeyboardText.string(state.returnLabel == "Send"
                 ? "Tap for Return; hold to insert U+2028 as a visual line-break fallback"
-                : "Inserts Return"
+                : "Inserts Return")
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction {
@@ -433,51 +442,108 @@ private struct KeyboardKeySurface<Label: View>: View {
             .minimumScaleFactor(0.6)
             .lineLimit(1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(Color.primary)
-            .background(Color(uiColor: special ? .systemGray3 : .secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .shadow(color: .black.opacity(0.22), radius: 0, y: 1)
+            .keyboardGlass(cornerRadius: cornerRadius, special: special)
     }
 }
 
 private struct UtilityPanel: View {
     @ObservedObject var state: KeyboardState
+    @State private var showsFullResult = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
-            UtilityHeader(state: state)
-            TabView(selection: $state.selectedPanel) {
-                TextStylesUtilityPage(state: state)
-                    .tag(KeyboardPanel.textStyles)
-                TransformationsUtilityPage(state: state)
-                    .tag(KeyboardPanel.transformations)
-                UnicodeEscapesUtilityPage(state: state)
-                    .tag(KeyboardPanel.unicodeEscapes)
+            UtilityHeader(state: state, showCatalog: { showsFullResult = false })
+            if let result = state.operationPreview {
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showsFullResult.toggle() }
+                        } label: {
+                            Label(LocalizedStringKey(showsFullResult ? "Hide Full Result" : "Show Full Result"), systemImage: showsFullResult ? "chevron.up" : "arrow.up.left.and.arrow.down.right")
+                                .font(.caption2)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(KeyboardText.string(showsFullResult ? "Expanded" : "Collapsed"))
+                        if let error = result.errorMessage {
+                            Text(verbatim: error).font(.caption2).foregroundStyle(.red)
+                        }
+                        if let warning = result.warningMessages.first {
+                            Text(verbatim: warning).font(.caption2).foregroundStyle(.orange).lineLimit(2)
+                            if result.warningMessages.count > 1 { Text("\(result.warningMessages.count) warnings").font(.caption2).foregroundStyle(.secondary) }
+                        }
+                        Text(verbatim: result.output.isEmpty ? "∅" : result.output)
+                            .font(.caption).lineLimit(2).textSelection(.enabled)
+                        if state.activeOperation == .transformation(.tag) {
+                            Text("\(UnicodeTransformer.tagScalarCount(result.output)) invisible tag scalars").font(.caption2).foregroundStyle(.secondary)
+                            Text("Tag characters are invisible in most apps.").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(action: state.copyResult) {
+                        Label("Copy Result", systemImage: "doc.on.doc").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    }
+                    .keyboardGlass(cornerRadius: 22)
+                    .disabled(!result.succeeded || result.output.isEmpty)
+                    Button("Apply", action: state.applyActiveOperation)
+                        .buttonStyle(.borderedProminent)
+                        .frame(minHeight: 44)
+                        .disabled(!result.succeeded)
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 5)
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .accessibilityLabel("Utility pages")
-            Text(state.hostContextLimitation)
+            if showsFullResult, let result = state.operationPreview {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let error = result.errorMessage { Text(verbatim: error).foregroundStyle(.red) }
+                        ForEach(Array(result.warningMessages.enumerated()), id: \.offset) { _, message in
+                            Text(verbatim: message).font(.caption).foregroundStyle(.orange)
+                        }
+                        Text(verbatim: result.output).font(.body).textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                }
+                .keyboardGlass(cornerRadius: 14)
+                .padding(.horizontal, 8)
+                .accessibilityLabel("Full Result")
+            } else {
+                TabView(selection: $state.selectedPanel) {
+                    TextStylesUtilityPage(state: state)
+                        .tag(KeyboardPanel.textStyles)
+                    TransformationsUtilityPage(state: state)
+                        .tag(KeyboardPanel.transformations)
+                    UnicodeEscapesUtilityPage(state: state)
+                        .tag(KeyboardPanel.unicodeEscapes)
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .accessibilityLabel("Utility pages")
+            }
+            Text(LocalizedStringKey(state.hostContextLimitation))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
         }
-        .background(Color(uiColor: .secondarySystemBackground))
+        .keyboardGlass(cornerRadius: 18)
     }
 }
 
 private struct UtilityHeader: View {
     @ObservedObject var state: KeyboardState
+    let showCatalog: () -> Void
 
     var body: some View {
         HStack {
             ForEach(KeyboardPanel.allCases) { panel in
-                Button(panel.title) { state.selectedPanel = panel }
+                Button(LocalizedStringKey(panel.title)) { state.selectedPanel = panel; showCatalog() }
                     .font(.caption.weight(state.selectedPanel == panel ? .semibold : .regular))
                     .foregroundStyle(state.selectedPanel == panel ? Color.accentColor : Color.secondary)
                     .frame(minHeight: 44)
-                    .accessibilityValue(state.selectedPanel == panel ? "Selected" : "")
+                    .accessibilityValue(KeyboardText.string(state.selectedPanel == panel ? "Selected" : ""))
             }
             Spacer(minLength: 4)
             Button {
@@ -504,18 +570,27 @@ private struct UtilityHeader: View {
 
 private struct TextStylesUtilityPage: View {
     @ObservedObject var state: KeyboardState
+    @Environment(\.keyboardAppearance) private var appearance
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let previewSource = state.previewSourceText
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 4, pinnedViews: [.sectionHeaders]) {
                 if !state.displayedFavoriteStyles.isEmpty {
                     Section("Favorites") {
-                        ForEach(state.displayedFavoriteStyles) { style in styleRow(style) }
+                        ForEach(state.displayedFavoriteStyles) { style in styleRow(style, source: previewSource) }
                     }
                 }
-                Section("Styles") {
-                    ForEach(state.displayedOtherStyles) { style in styleRow(style) }
+                ForEach(Array(state.displayedStyleGroups.enumerated()), id: \.offset) { _, styles in
+                    VStack(spacing: 0) {
+                        ForEach(styles) { style in styleRow(style, source: previewSource) }
+                    }
+                    .keyboardGlass(cornerRadius: 14)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
                 }
+                Section("Appearance") { KeyboardAppearanceSettings() }
                 Section("Typing") {
                     Toggle("Double-space period", isOn: $state.doubleSpacePeriod)
                         .frame(minHeight: 44)
@@ -527,14 +602,20 @@ private struct TextStylesUtilityPage: View {
         }
     }
 
-    private func styleRow(_ style: TextStyle) -> some View {
+    private func styleRow(_ style: TextStyle, source: String?) -> some View {
         HStack(spacing: 4) {
             Button {
                 state.selectOperation(.style(style))
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(style.title)
+                    Text(LocalizedStringKey(style.title))
                         .font(.body)
+                    if let preview = state.stylePreview(style, source: source), !preview.isEmpty {
+                        Text(verbatim: preview)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                     if style == .invertedBackwards || style == .reversedBackwards {
                         Text("Utility only · reorders complete text")
                             .font(.caption2)
@@ -545,16 +626,17 @@ private struct TextStylesUtilityPage: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(state.activeOperation == .style(style) ? "Current tool" : "")
+            .accessibilityValue(KeyboardText.string(state.activeOperation == .style(style) ? "Current tool" : ""))
 
             Button {
                 state.toggleFavorite(style)
             } label: {
                 Image(systemName: state.favoriteStyles.contains(style) ? "star.fill" : "star")
+                    .foregroundStyle(state.favoriteStyles.contains(style) ? KeyboardPalette.pink(appearance: appearance, dark: scheme == .dark) : Color.secondary)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.favoriteStyles.contains(style) ? "Remove \(style.title) from favorites" : "Add \(style.title) to favorites")
+            .accessibilityLabel(KeyboardText.format(state.favoriteStyles.contains(style) ? "Remove %@ from favorites" : "Add %@ to favorites", KeyboardText.string(style.title)))
         }
         .padding(.leading, 12)
         .background(
@@ -572,7 +654,7 @@ private struct TransformationsUtilityPage: View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
                 ForEach(state.transformationGroups) { group in
-                    Section(group.title) {
+                    Section(LocalizedStringKey(group.title)) {
                         if group.title == "Dakuten/handakuten" { dakutenSettings }
                         if group.title == "Interleave" { interleaveSettings }
                         if group.title == "Zalgo and fixed overlays" { combiningSettings }
@@ -592,7 +674,7 @@ private struct TransformationsUtilityPage: View {
             state.selectOperation(operation)
         } label: {
             HStack {
-                Text(operation.title)
+                Text(verbatim: operation.localizedTitle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if state.activeOperation == operation {
                     Image(systemName: "checkmark")
@@ -602,7 +684,7 @@ private struct TransformationsUtilityPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(state.activeOperation == operation ? "Current tool" : "")
+        .accessibilityValue(KeyboardText.string(state.activeOperation == operation ? "Current tool" : ""))
     }
 
     private var dakutenSettings: some View {
@@ -620,12 +702,12 @@ private struct TransformationsUtilityPage: View {
         VStack(alignment: .leading, spacing: 4) {
             Picker("Character", selection: $state.interleaveCharacter) {
                 ForEach(InterleaveCharacter.allCases) { item in
-                    Text("\(item.displaySymbol) \(item.title)").tag(item)
+                    Text(verbatim: item.displaySymbol + " " + KeyboardText.string(item.title)).tag(item)
                 }
             }
             Picker("Position", selection: $state.interleavePosition) {
                 ForEach(InterleavePosition.allCases) { item in
-                    Text(item.title).tag(item)
+                    Text(LocalizedStringKey(item.title)).tag(item)
                 }
             }
             if state.interleaveCharacter == .custom {
@@ -644,12 +726,12 @@ private struct TransformationsUtilityPage: View {
             }
             .frame(minHeight: 44)
             Picker("Zalgo placement", selection: $state.zalgoPlacement) {
-                ForEach(ZalgoPlacement.allCases) { item in Text(item.title).tag(item) }
+                ForEach(ZalgoPlacement.allCases) { item in Text(LocalizedStringKey(item.title)).tag(item) }
             }
             Toggle("Skip whitespace", isOn: $state.zalgoSkipWhitespace)
             Picker("Fixed overlay", selection: $state.combiningEffect) {
                 ForEach(CombiningEffect.allCases) { item in
-                    Text("\(item.displaySymbol) \(item.title)").tag(item)
+                    Text(verbatim: item.displaySymbol + " " + KeyboardText.string(item.title)).tag(item)
                 }
             }
         }
@@ -667,7 +749,7 @@ private struct UnicodeEscapesUtilityPage: View {
                     .font(.headline)
                 Picker("Output format", selection: $state.escapeFormat) {
                     ForEach(UnicodeEscapeFormat.allCases) { format in
-                        Text(format.title).tag(format)
+                        Text(LocalizedStringKey(format.title)).tag(format)
                     }
                 }
                 .pickerStyle(.menu)
@@ -678,12 +760,12 @@ private struct UnicodeEscapesUtilityPage: View {
                     .font(.headline)
                 Picker("Decode mode", selection: $state.escapeMode) {
                     ForEach(UnicodeEscapeMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
+                        Text(LocalizedStringKey(mode.title)).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
                 operationButton(.unicodeEscape(.decode(state.escapeMode)))
-                Text("Invalid or incomplete escape sequences remain visible and are reported without replacing the source.")
+                Text("Invalid or incomplete escape sequences remain visible and are reported with the decoded result.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -696,7 +778,7 @@ private struct UnicodeEscapesUtilityPage: View {
             state.selectOperation(operation)
         } label: {
             HStack {
-                Text(operation.title)
+                Text(verbatim: operation.localizedTitle)
                 Spacer()
                 if state.activeOperation == operation { Image(systemName: "checkmark") }
             }
@@ -704,7 +786,7 @@ private struct UnicodeEscapesUtilityPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.bordered)
-        .accessibilityValue(state.activeOperation == operation ? "Current tool" : "")
+        .accessibilityValue(KeyboardText.string(state.activeOperation == operation ? "Current tool" : ""))
     }
 }
 
@@ -714,7 +796,7 @@ private struct NoticeBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: dismiss) {
@@ -724,7 +806,7 @@ private struct NoticeBanner: View {
             .accessibilityLabel("Dismiss message")
         }
         .padding(.leading, 12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .keyboardGlass(cornerRadius: 12)
         .shadow(radius: 4)
         .padding(.horizontal, 8)
         .accessibilityElement(children: .combine)

@@ -143,9 +143,39 @@ public enum UnicodeTransformer {
         DakutenConverter.convert(input, mark: mark, categories: categories)
     }
 
-    /// Converts supported Katakana to idempotent halfwidth bases and combining voicing marks.
+    /// Converts every supported width pair to halfwidth. Voicing marks after Katakana
+    /// use combining marks; standalone spacing marks retain their own width pair.
+    public static func toHalfwidth(_ input: String) -> String {
+        WidthConverter.halfwidth(input)
+    }
+
+    /// Converts every supported width pair to fullwidth and composes voiced Katakana.
+    public static func toFullwidth(_ input: String) -> String {
+        WidthConverter.fullwidth(input)
+    }
+
+    /// Converts fullwidth and halfwidth Katakana to Hiragana without changing other text.
+    public static func toHiragana(_ input: String) -> String {
+        WidthConverter.hiragana(input)
+    }
+
+    /// Converts Hiragana to fullwidth Katakana without changing other text.
+    public static func toKatakana(_ input: String) -> String {
+        WidthConverter.katakana(input)
+    }
+
+    /// Hides printable ASCII as Unicode tag scalars, preserving unsupported text exactly.
+    public static func toTagCharacters(_ input: String) -> String {
+        transform(input, style: .tag)
+    }
+
+    public static func tagScalarCount(_ input: String) -> Int {
+        input.unicodeScalars.filter { (0xE0020...0xE007E).contains($0.value) }.count
+    }
+
+    /// Compatibility alias for the general halfwidth conversion.
     public static func toHalfwidthKatakana(_ input: String) -> String {
-        HalfwidthKatakanaConverter.convert(input)
+        toHalfwidth(input)
     }
 
     private static func appendMappedScalars<S: Sequence>(

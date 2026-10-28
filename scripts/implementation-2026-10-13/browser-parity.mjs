@@ -2,13 +2,22 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const directory=path.join(root,'data/implementation-2026-10-13');
 const chromePath=path.join(directory,'chrome-headless-paste-final/results.json');
 const firefoxPath=path.join(directory,'firefox-headless-paste-final/results.json');
-const chrome=JSON.parse(await fs.readFile(chromePath,'utf8'));
-const firefox=JSON.parse(await fs.readFile(firefoxPath,'utf8'));
+async function evidence(file) {
+  try { return await fs.readFile(file,'utf8'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const member=path.relative(root,file);
+    return execFileSync('unzip',['-p',path.join(root,'__deprecated/storage-2026-10-28/raw-evidence.zip'),member],{encoding:'utf8',maxBuffer:8*1024*1024});
+  }
+}
+const chrome=JSON.parse(await evidence(chromePath));
+const firefox=JSON.parse(await evidence(firefoxPath));
 const normalize=result=>result.checks.map(({name,passed,evidence})=>({name,passed,evidence}));
 assert.deepEqual(normalize(chrome),normalize(firefox));
 const corpus=JSON.parse(await fs.readFile(path.join(directory,'browser-corpus-parity.json'),'utf8'));

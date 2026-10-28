@@ -1,0 +1,11 @@
+__deprecated/before-maintenance-2026-10-28.bundle is okay
+The bundle contains these 7 refs:
+85f1a372952730bb2ef7e06d7ba76182d6f098db refs/codex/turn-diffs/captures/1793162635654/f7efed54-0852-4435-9cf9-a5e26a76b40d/base
+68549123a7644db80ce11337eed180207b9271cc refs/codex/turn-diffs/checkpoints/885fb22aab2acc3a5f9bee0764d523e9/8c487382468a65ce27fed1435bae24a8/1792715361163/a8e833ac-8442-430a-b9f0-bc4c499c2082
+6272fd1d8460ae26b54b6fac02bd436c32947e76 refs/heads/main
+8723cc0d1d6525b601c39a1e39629d37eec826a5 refs/notes/ai
+4af4ad1fd5a73a5cf53ee813c0777697ff1602d4 refs/notes/ai-remote/github-private
+6272fd1d8460ae26b54b6fac02bd436c32947e76 refs/remotes/github-private/main
+6272fd1d8460ae26b54b6fac02bd436c32947e76 HEAD
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1

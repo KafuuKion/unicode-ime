@@ -1,0 +1,21 @@
+{
+  "archives": [
+    {
+      "archive": "__deprecated/storage-2026-10-28/legacy-web-tests.zip",
+      "files": 365,
+      "passed": true
+    },
+    {
+      "archive": "__deprecated/storage-2026-10-28/legacy-ai-logs.zip",
+      "files": 1542,
+      "passed": true
+    },
+    {
+      "archive": "__deprecated/storage-2026-10-28/raw-evidence.zip",
+      "files": 152,
+      "passed": true
+    }
+  ],
+  "files": 2059,
+  "passed": true
+}

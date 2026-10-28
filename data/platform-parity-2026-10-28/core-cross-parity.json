@@ -1,0 +1,753 @@
+{
+  "webBaseline": "6272fd1",
+  "generatedAt": "2026-10-28T04:48:21.349Z",
+  "command": "node data/platform-parity-2026-10-28/core-cross-parity.mjs",
+  "swiftVersion": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0",
+  "nodeVersion": "v24.19.0",
+  "digestFormat": "SHA256 over each UTF-8 output, prefixed by its UInt32 little-endian byte length; order follows the generated fixture",
+  "comparisons": 325775,
+  "allMatched": true,
+  "coverage": [
+    {
+      "group": "bmp-single-scalars",
+      "inputs": 63488,
+      "operations": 5
+    },
+    {
+      "group": "supplementary-small-kana",
+      "inputs": 8,
+      "operations": 5
+    },
+    {
+      "group": "kana-voicing-context",
+      "inputs": 1584,
+      "operations": 5
+    },
+    {
+      "group": "mixed-text",
+      "inputs": 9,
+      "operations": 38
+    },
+    {
+      "group": "printable-ascii",
+      "inputs": 1,
+      "operations": 33
+    }
+  ],
+  "results": [
+    {
+      "group": "bmp-single-scalars",
+      "operation": "halfwidth",
+      "count": 63488,
+      "sha256": "9409690d5b19871b1ba7f76adb1d2f0fe20138e9ba5be3aacf32d2a12e92b20f",
+      "swiftSHA256": "9409690d5b19871b1ba7f76adb1d2f0fe20138e9ba5be3aacf32d2a12e92b20f",
+      "matches": true
+    },
+    {
+      "group": "bmp-single-scalars",
+      "operation": "fullwidth",
+      "count": 63488,
+      "sha256": "1cd7065c45930bdcb5a50beb366e9657a3743594ed4a9f385078bf347713ce2e",
+      "swiftSHA256": "1cd7065c45930bdcb5a50beb366e9657a3743594ed4a9f385078bf347713ce2e",
+      "matches": true
+    },
+    {
+      "group": "bmp-single-scalars",
+      "operation": "hiragana",
+      "count": 63488,
+      "sha256": "3af2c909ab86cf3bba22f02b53b4fcb6523bccc4c09bcd1332ccbabca4081f55",
+      "swiftSHA256": "3af2c909ab86cf3bba22f02b53b4fcb6523bccc4c09bcd1332ccbabca4081f55",
+      "matches": true
+    },
+    {
+      "group": "bmp-single-scalars",
+      "operation": "katakana",
+      "count": 63488,
+      "sha256": "5cd997cd29b69b422d971062a0978c8917f50b1f408f1e989b9a052e8eeb12a0",
+      "swiftSHA256": "5cd997cd29b69b422d971062a0978c8917f50b1f408f1e989b9a052e8eeb12a0",
+      "matches": true
+    },
+    {
+      "group": "bmp-single-scalars",
+      "operation": "tag",
+      "count": 63488,
+      "sha256": "68ac3f12c6f570194fa453be2d4181e374b2600221d16fa553c047e382ed78f5",
+      "swiftSHA256": "68ac3f12c6f570194fa453be2d4181e374b2600221d16fa553c047e382ed78f5",
+      "matches": true
+    },
+    {
+      "group": "supplementary-small-kana",
+      "operation": "halfwidth",
+      "count": 8,
+      "sha256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "swiftSHA256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "matches": true
+    },
+    {
+      "group": "supplementary-small-kana",
+      "operation": "fullwidth",
+      "count": 8,
+      "sha256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "swiftSHA256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "matches": true
+    },
+    {
+      "group": "supplementary-small-kana",
+      "operation": "hiragana",
+      "count": 8,
+      "sha256": "54ba19bb9a29be42faf229a963c32064b02885316e39f086d574b0b5a7b30390",
+      "swiftSHA256": "54ba19bb9a29be42faf229a963c32064b02885316e39f086d574b0b5a7b30390",
+      "matches": true
+    },
+    {
+      "group": "supplementary-small-kana",
+      "operation": "katakana",
+      "count": 8,
+      "sha256": "6a1d57c2a309770d2c79c89d681f0ba59ed6654ddfb75b63aa71d479bd8062e8",
+      "swiftSHA256": "6a1d57c2a309770d2c79c89d681f0ba59ed6654ddfb75b63aa71d479bd8062e8",
+      "matches": true
+    },
+    {
+      "group": "supplementary-small-kana",
+      "operation": "tag",
+      "count": 8,
+      "sha256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "swiftSHA256": "5ff0977efdb158a2e526eac0f521f694369023e436d3db9ece16d02e7e55b6bc",
+      "matches": true
+    },
+    {
+      "group": "kana-voicing-context",
+      "operation": "halfwidth",
+      "count": 1584,
+      "sha256": "92b277c787fc89e648eb69ce810fa2281480c348e7c2bad60d65d19fe3dfca23",
+      "swiftSHA256": "92b277c787fc89e648eb69ce810fa2281480c348e7c2bad60d65d19fe3dfca23",
+      "matches": true
+    },
+    {
+      "group": "kana-voicing-context",
+      "operation": "fullwidth",
+      "count": 1584,
+      "sha256": "b3ebbde6f1504555972ab97b6bfef7246853b85f68731cabeef1dfb4fe9d2804",
+      "swiftSHA256": "b3ebbde6f1504555972ab97b6bfef7246853b85f68731cabeef1dfb4fe9d2804",
+      "matches": true
+    },
+    {
+      "group": "kana-voicing-context",
+      "operation": "hiragana",
+      "count": 1584,
+      "sha256": "5dee190deed0f1b777d372d81e13cccf53508c4a00fd2196efca881e84a050d8",
+      "swiftSHA256": "5dee190deed0f1b777d372d81e13cccf53508c4a00fd2196efca881e84a050d8",
+      "matches": true
+    },
+    {
+      "group": "kana-voicing-context",
+      "operation": "katakana",
+      "count": 1584,
+      "sha256": "b06ab6e1369699bb7f4d59931248ab2041654c6b3555085d014999346a19a018",
+      "swiftSHA256": "b06ab6e1369699bb7f4d59931248ab2041654c6b3555085d014999346a19a018",
+      "matches": true
+    },
+    {
+      "group": "kana-voicing-context",
+      "operation": "tag",
+      "count": 1584,
+      "sha256": "681873963744a614732e284db06306071df7d0ea33395555a0fa57b364b56ae1",
+      "swiftSHA256": "681873963744a614732e284db06306071df7d0ea33395555a0fa57b364b56ae1",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "halfwidth",
+      "count": 9,
+      "sha256": "5008d85f3be0fd0f80006ed0058e3ae88d83dd694f6279f9a4a55fb6498aec1b",
+      "swiftSHA256": "5008d85f3be0fd0f80006ed0058e3ae88d83dd694f6279f9a4a55fb6498aec1b",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "fullwidth",
+      "count": 9,
+      "sha256": "7f497e45961a3a242a31a521bdb03a6a184c68475ceba53050c21e1cf20d8533",
+      "swiftSHA256": "7f497e45961a3a242a31a521bdb03a6a184c68475ceba53050c21e1cf20d8533",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "hiragana",
+      "count": 9,
+      "sha256": "75769db936ea525cbefbd2c1a826d60a9d4bff227ec19d18ad1e9ae320c8a685",
+      "swiftSHA256": "75769db936ea525cbefbd2c1a826d60a9d4bff227ec19d18ad1e9ae320c8a685",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "katakana",
+      "count": 9,
+      "sha256": "de584e9b54113a234346307234516a71c7f6d3ffad8fee88302fc3f9cb9da668",
+      "swiftSHA256": "de584e9b54113a234346307234516a71c7f6d3ffad8fee88302fc3f9cb9da668",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "tag",
+      "count": 9,
+      "sha256": "2c3bfe336da98779cfed189e1355ea13e9970363f2f1d85a5b3120b7008e81a9",
+      "swiftSHA256": "2c3bfe336da98779cfed189e1355ea13e9970363f2f1d85a5b3120b7008e81a9",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "sans",
+      "count": 9,
+      "sha256": "b0dbfcb56c7fb0114af5313e2e96a14a558bfaa267664a80a3cd23d2e3fa6a9f",
+      "swiftSHA256": "b0dbfcb56c7fb0114af5313e2e96a14a558bfaa267664a80a3cd23d2e3fa6a9f",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "sansBold",
+      "count": 9,
+      "sha256": "dd8fee3c96051c433a4be12690a1bf3b25a405238ebcb3d9538bc121a9c2623f",
+      "swiftSHA256": "dd8fee3c96051c433a4be12690a1bf3b25a405238ebcb3d9538bc121a9c2623f",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "sansItalic",
+      "count": 9,
+      "sha256": "a2d2beaea06ae9dc71ed07ebdd6e976286d6049fab97f3d824575604e426c96d",
+      "swiftSHA256": "a2d2beaea06ae9dc71ed07ebdd6e976286d6049fab97f3d824575604e426c96d",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "sansBoldItalic",
+      "count": 9,
+      "sha256": "a0ab0bf1406b22f909ac8c980402f1989deb9ec75147476bbc269a5ed30c383f",
+      "swiftSHA256": "a0ab0bf1406b22f909ac8c980402f1989deb9ec75147476bbc269a5ed30c383f",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "mathBold",
+      "count": 9,
+      "sha256": "50f3bb46180e2aca846212738445aac9182c08eb1b47c02461a5d586e475c107",
+      "swiftSHA256": "50f3bb46180e2aca846212738445aac9182c08eb1b47c02461a5d586e475c107",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "boldItalic",
+      "count": 9,
+      "sha256": "f445f71f637d2c6a705f2a027fb1f2de2809078e407d01e8855b329424343fb3",
+      "swiftSHA256": "f445f71f637d2c6a705f2a027fb1f2de2809078e407d01e8855b329424343fb3",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "boldScript",
+      "count": 9,
+      "sha256": "72731a5182bf91a8e2da433a62c7d27b57c929ff59bf61d423725e6c85cbac8c",
+      "swiftSHA256": "72731a5182bf91a8e2da433a62c7d27b57c929ff59bf61d423725e6c85cbac8c",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "mathFraktur",
+      "count": 9,
+      "sha256": "a6ced9ac33b1ce262c406f664a48241823633c770906f0e9122e9995180346bc",
+      "swiftSHA256": "a6ced9ac33b1ce262c406f664a48241823633c770906f0e9122e9995180346bc",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "boldFraktur",
+      "count": 9,
+      "sha256": "cfb232d96fd3b68c251ead6ebf251e2fbd0a030e78d22b85f0b1ffe80d3049bb",
+      "swiftSHA256": "cfb232d96fd3b68c251ead6ebf251e2fbd0a030e78d22b85f0b1ffe80d3049bb",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "monospace",
+      "count": 9,
+      "sha256": "ce7d529a18bab43e301318bc31815e965237627ff4841a91cd721f2b8e3a5a40",
+      "swiftSHA256": "ce7d529a18bab43e301318bc31815e965237627ff4841a91cd721f2b8e3a5a40",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "superscript",
+      "count": 9,
+      "sha256": "823a9ce70c620c0fc9991d6461aab773dbba80c378d18fdfe858106df54e6626",
+      "swiftSHA256": "823a9ce70c620c0fc9991d6461aab773dbba80c378d18fdfe858106df54e6626",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "subscript",
+      "count": 9,
+      "sha256": "244ac9d9ba2caa5f210a1ac7f5a19cb203e6022dc3236c8f7c5221a67949e2ce",
+      "swiftSHA256": "244ac9d9ba2caa5f210a1ac7f5a19cb203e6022dc3236c8f7c5221a67949e2ce",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "smallCaps",
+      "count": 9,
+      "sha256": "2dcbb9673798e82d3fcdca7a92d26684981376232e8f285daf541776ed332518",
+      "swiftSHA256": "2dcbb9673798e82d3fcdca7a92d26684981376232e8f285daf541776ed332518",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "stroked",
+      "count": 9,
+      "sha256": "3208b9d51edafbb751ec371faf4006ee98a3f506754b6a1f8054eff9e3e3c128",
+      "swiftSHA256": "3208b9d51edafbb751ec371faf4006ee98a3f506754b6a1f8054eff9e3e3c128",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "doubleStruck",
+      "count": 9,
+      "sha256": "01b2b3c6a1c0cd461ca8f0b4cb0a35347f2c5a87154d784e12eb4d8054af5e72",
+      "swiftSHA256": "01b2b3c6a1c0cd461ca8f0b4cb0a35347f2c5a87154d784e12eb4d8054af5e72",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "inverted",
+      "count": 9,
+      "sha256": "f8b01da509e6df61e7f69401d9d17ea56db8c915818be5ad54bc4c17b3340002",
+      "swiftSHA256": "f8b01da509e6df61e7f69401d9d17ea56db8c915818be5ad54bc4c17b3340002",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "invertedBackwards",
+      "count": 9,
+      "sha256": "c0e85306f14c705ad657431b8d334b9af238d2d6cbb82cb399f62c19f62c9a4b",
+      "swiftSHA256": "c0e85306f14c705ad657431b8d334b9af238d2d6cbb82cb399f62c19f62c9a4b",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "reversed",
+      "count": 9,
+      "sha256": "16a5140a6416768d4064b4adc8abe35b1218fb9fa398215fcbde0afcdea41fed",
+      "swiftSHA256": "16a5140a6416768d4064b4adc8abe35b1218fb9fa398215fcbde0afcdea41fed",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "reversedBackwards",
+      "count": 9,
+      "sha256": "d5ab3ee993db4d2fbd11fa79203c32040930f08b282626eb013b35967498bc46",
+      "swiftSHA256": "d5ab3ee993db4d2fbd11fa79203c32040930f08b282626eb013b35967498bc46",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "circled",
+      "count": 9,
+      "sha256": "77fc5b01bda729b21dc88be9d01b220b3391f10af2ff6fee625128c77ce32a2e",
+      "swiftSHA256": "77fc5b01bda729b21dc88be9d01b220b3391f10af2ff6fee625128c77ce32a2e",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "negativeCircled",
+      "count": 9,
+      "sha256": "e22b20daa2baf6b0d8fb643f28756edf79f21837a2fa70b418e08ea94be443d0",
+      "swiftSHA256": "e22b20daa2baf6b0d8fb643f28756edf79f21837a2fa70b418e08ea94be443d0",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "parenthesized",
+      "count": 9,
+      "sha256": "e4aba716202420ffa9ac8b763e4c1c42387c63985360dfb1b706e7f506a441f5",
+      "swiftSHA256": "e4aba716202420ffa9ac8b763e4c1c42387c63985360dfb1b706e7f506a441f5",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "regionalIndicator",
+      "count": 9,
+      "sha256": "d2c34491d9921e3ded2ab2b9d030981bbdfe45858f185d4183609bd0538521e1",
+      "swiftSHA256": "d2c34491d9921e3ded2ab2b9d030981bbdfe45858f185d4183609bd0538521e1",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "squared",
+      "count": 9,
+      "sha256": "f5f446eadb26d7af6afb5db910981b82cd9dee8fa285c49a0aca3dc736844570",
+      "swiftSHA256": "f5f446eadb26d7af6afb5db910981b82cd9dee8fa285c49a0aca3dc736844570",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "negativeSquared",
+      "count": 9,
+      "sha256": "25bfe33be59120493274d68b17761828a5064d2454c7692a18efe8462f4e87a4",
+      "swiftSHA256": "25bfe33be59120493274d68b17761828a5064d2454c7692a18efe8462f4e87a4",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "acute",
+      "count": 9,
+      "sha256": "1bcd0147d470255107d8548e839a024f50629a88fd9668ca59fcf72d2eb88d8f",
+      "swiftSHA256": "1bcd0147d470255107d8548e839a024f50629a88fd9668ca59fcf72d2eb88d8f",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "cjkThai",
+      "count": 9,
+      "sha256": "9dee95110d0531de3a83f2437a6b9bcae9a90a3d495a692bb1e4b2977812a911",
+      "swiftSHA256": "9dee95110d0531de3a83f2437a6b9bcae9a90a3d495a692bb1e4b2977812a911",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "curvy1",
+      "count": 9,
+      "sha256": "fdaf8ba7fac671e19b79e431f33cd03c397f84f6039a6e1a0b734f10421a621c",
+      "swiftSHA256": "fdaf8ba7fac671e19b79e431f33cd03c397f84f6039a6e1a0b734f10421a621c",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "curvy2",
+      "count": 9,
+      "sha256": "314b09052e547664bd20d63a2464aa00fcc5c6eb28524378aedc16680ee5b513",
+      "swiftSHA256": "314b09052e547664bd20d63a2464aa00fcc5c6eb28524378aedc16680ee5b513",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "curvy3",
+      "count": 9,
+      "sha256": "d494d10379a1368a29c804749c37aa4da704a4bf5502cde9e3b7b4c3bd7cc863",
+      "swiftSHA256": "d494d10379a1368a29c804749c37aa4da704a4bf5502cde9e3b7b4c3bd7cc863",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "fauxCyrillic",
+      "count": 9,
+      "sha256": "ba9c4b023b4f2f2b47c0769b49b36b201d6b9f3983f301a25b4ad48d93baa2c7",
+      "swiftSHA256": "ba9c4b023b4f2f2b47c0769b49b36b201d6b9f3983f301a25b4ad48d93baa2c7",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "fauxEthiopic",
+      "count": 9,
+      "sha256": "270482377b8e95cc089332a78ac3a13316dd6457d7297052474ce30ba7cd64b1",
+      "swiftSHA256": "270482377b8e95cc089332a78ac3a13316dd6457d7297052474ce30ba7cd64b1",
+      "matches": true
+    },
+    {
+      "group": "mixed-text",
+      "operation": "rockDots",
+      "count": 9,
+      "sha256": "89c97627ba6f8d886eeb65ed278bc04783daed5ddf0d6c76159bc9dc56b82096",
+      "swiftSHA256": "89c97627ba6f8d886eeb65ed278bc04783daed5ddf0d6c76159bc9dc56b82096",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "sans",
+      "count": 1,
+      "sha256": "d191b22fc897bb5896121808188c83c002e5c2c24634cf6179aeb7fa42434da1",
+      "swiftSHA256": "d191b22fc897bb5896121808188c83c002e5c2c24634cf6179aeb7fa42434da1",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "sansBold",
+      "count": 1,
+      "sha256": "c7b54b273886382b7df0dca567fff252e056c4fd51a7437186296a3a6a3c0c05",
+      "swiftSHA256": "c7b54b273886382b7df0dca567fff252e056c4fd51a7437186296a3a6a3c0c05",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "sansItalic",
+      "count": 1,
+      "sha256": "d14cfbffe36509abd45f38b38bf790b0b001261226bf0540e5ca4d90e9372a8c",
+      "swiftSHA256": "d14cfbffe36509abd45f38b38bf790b0b001261226bf0540e5ca4d90e9372a8c",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "sansBoldItalic",
+      "count": 1,
+      "sha256": "1158a99bf5a154aaa8895fe749c75833fe48393f951e3f90d024f6eb6a8bbc15",
+      "swiftSHA256": "1158a99bf5a154aaa8895fe749c75833fe48393f951e3f90d024f6eb6a8bbc15",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "mathBold",
+      "count": 1,
+      "sha256": "5fc1ae667f5db2e7bc7068d1bc51d76ae3cee15a725d7a2be4c109e67960058d",
+      "swiftSHA256": "5fc1ae667f5db2e7bc7068d1bc51d76ae3cee15a725d7a2be4c109e67960058d",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "boldItalic",
+      "count": 1,
+      "sha256": "bf98a3e6332750727b488841223c1fa5e80471d7e2fcde844b95291d0b8adc44",
+      "swiftSHA256": "bf98a3e6332750727b488841223c1fa5e80471d7e2fcde844b95291d0b8adc44",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "boldScript",
+      "count": 1,
+      "sha256": "533e0671618f56feebb2dd72ec6d1ccffae3436b23f2536f0693b14a6c94c2d2",
+      "swiftSHA256": "533e0671618f56feebb2dd72ec6d1ccffae3436b23f2536f0693b14a6c94c2d2",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "mathFraktur",
+      "count": 1,
+      "sha256": "5725513f65b3473b35a8b34b278f32286405b36f72657bde7bee1020e530c002",
+      "swiftSHA256": "5725513f65b3473b35a8b34b278f32286405b36f72657bde7bee1020e530c002",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "boldFraktur",
+      "count": 1,
+      "sha256": "41246220f9659a7164ba161ca789c3e1a122925698ed856e061b144e745f6688",
+      "swiftSHA256": "41246220f9659a7164ba161ca789c3e1a122925698ed856e061b144e745f6688",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "monospace",
+      "count": 1,
+      "sha256": "7106d1b6f26721aa4302ccfe5bd74685353c4eca00b0582d57c5b15c9cb57033",
+      "swiftSHA256": "7106d1b6f26721aa4302ccfe5bd74685353c4eca00b0582d57c5b15c9cb57033",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "superscript",
+      "count": 1,
+      "sha256": "7468772a2aad7672c7725bd42a60d179ebf2fe6ea243e75a6def165380506212",
+      "swiftSHA256": "7468772a2aad7672c7725bd42a60d179ebf2fe6ea243e75a6def165380506212",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "subscript",
+      "count": 1,
+      "sha256": "2a854fe4b28c3baa7f761a045fa62885fcfad44a536b047696de14574e070027",
+      "swiftSHA256": "2a854fe4b28c3baa7f761a045fa62885fcfad44a536b047696de14574e070027",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "smallCaps",
+      "count": 1,
+      "sha256": "50484ae98d9dce80fe174dc775426d1a0c1c31472db55fc489bda01111b92f86",
+      "swiftSHA256": "50484ae98d9dce80fe174dc775426d1a0c1c31472db55fc489bda01111b92f86",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "stroked",
+      "count": 1,
+      "sha256": "293ba62e36ba46965b3a71099233787737ff5bca5ff176534e3c34eb4effba90",
+      "swiftSHA256": "293ba62e36ba46965b3a71099233787737ff5bca5ff176534e3c34eb4effba90",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "doubleStruck",
+      "count": 1,
+      "sha256": "7a0be9b0368f443419483d607fbfd4d69bdd9783c833f4177410d7d4faa55131",
+      "swiftSHA256": "7a0be9b0368f443419483d607fbfd4d69bdd9783c833f4177410d7d4faa55131",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "inverted",
+      "count": 1,
+      "sha256": "ad3ab9f968cac0228359867a5de5735d5f1350f07018b2cafb50c309d3419cdb",
+      "swiftSHA256": "ad3ab9f968cac0228359867a5de5735d5f1350f07018b2cafb50c309d3419cdb",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "invertedBackwards",
+      "count": 1,
+      "sha256": "d0daf7ebe67d77330a4586b6564d5be72a490768cc3171801cc809a0684c19b6",
+      "swiftSHA256": "d0daf7ebe67d77330a4586b6564d5be72a490768cc3171801cc809a0684c19b6",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "reversed",
+      "count": 1,
+      "sha256": "518a2b9c8e2382381c642268a8fdf644c5811d8cf2ff2d0cf8504be3fe777287",
+      "swiftSHA256": "518a2b9c8e2382381c642268a8fdf644c5811d8cf2ff2d0cf8504be3fe777287",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "reversedBackwards",
+      "count": 1,
+      "sha256": "e794d7cf640b5e26bcc6f6bac09552c21fe8ee255fb86a5dce421da770fb0b0c",
+      "swiftSHA256": "e794d7cf640b5e26bcc6f6bac09552c21fe8ee255fb86a5dce421da770fb0b0c",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "circled",
+      "count": 1,
+      "sha256": "7979066196105d648ab3550236a1ebb518b85a697c91eafbe816d94d25a47972",
+      "swiftSHA256": "7979066196105d648ab3550236a1ebb518b85a697c91eafbe816d94d25a47972",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "negativeCircled",
+      "count": 1,
+      "sha256": "860ada90c58cc73ccb179590caf00943534be214fb9507d6c3d686fce9355e8b",
+      "swiftSHA256": "860ada90c58cc73ccb179590caf00943534be214fb9507d6c3d686fce9355e8b",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "parenthesized",
+      "count": 1,
+      "sha256": "9ab1ce8f8914c8d203f003631a8ed8743580519cdad998dea5767794a4e9c968",
+      "swiftSHA256": "9ab1ce8f8914c8d203f003631a8ed8743580519cdad998dea5767794a4e9c968",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "regionalIndicator",
+      "count": 1,
+      "sha256": "b4cdfa0806196834777b7d3709ec95d1acd7f8a308b0078e16a5da0b86c69def",
+      "swiftSHA256": "b4cdfa0806196834777b7d3709ec95d1acd7f8a308b0078e16a5da0b86c69def",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "squared",
+      "count": 1,
+      "sha256": "8bd0583a80b91483a9ce59c064bb4097bb722688cf79d064a60aa8e67ed5963d",
+      "swiftSHA256": "8bd0583a80b91483a9ce59c064bb4097bb722688cf79d064a60aa8e67ed5963d",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "negativeSquared",
+      "count": 1,
+      "sha256": "4509a7bd236fd79dac69102f69416045f78d00b88d5e318d93ef146e538af781",
+      "swiftSHA256": "4509a7bd236fd79dac69102f69416045f78d00b88d5e318d93ef146e538af781",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "acute",
+      "count": 1,
+      "sha256": "f3fe1b274f2cd2e8f5beb2a6bebbd5bd4d3cde93194d5d58ed2f58e23eed9f6e",
+      "swiftSHA256": "f3fe1b274f2cd2e8f5beb2a6bebbd5bd4d3cde93194d5d58ed2f58e23eed9f6e",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "cjkThai",
+      "count": 1,
+      "sha256": "20948547a5624e7b1b9aa75284004415856f02c96d2de773eed01c1a4059c80f",
+      "swiftSHA256": "20948547a5624e7b1b9aa75284004415856f02c96d2de773eed01c1a4059c80f",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "curvy1",
+      "count": 1,
+      "sha256": "f961eab782ba37dec890e4c3a23b0dcfc5324264b1f546ac413d74e0e3135356",
+      "swiftSHA256": "f961eab782ba37dec890e4c3a23b0dcfc5324264b1f546ac413d74e0e3135356",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "curvy2",
+      "count": 1,
+      "sha256": "fc55bfe5e8b2f7a6127f556a3f3ee5346dd2003568d328847b6c948e1a7911b2",
+      "swiftSHA256": "fc55bfe5e8b2f7a6127f556a3f3ee5346dd2003568d328847b6c948e1a7911b2",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "curvy3",
+      "count": 1,
+      "sha256": "9a3c717d18a5caa866be319728dd134fa87ed0a47039ae34a45c2ef8e7589209",
+      "swiftSHA256": "9a3c717d18a5caa866be319728dd134fa87ed0a47039ae34a45c2ef8e7589209",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "fauxCyrillic",
+      "count": 1,
+      "sha256": "e45cd48ac4ea644b44ef7bdc6325fee7ef0e3b68d165e231949da96f24fe2909",
+      "swiftSHA256": "e45cd48ac4ea644b44ef7bdc6325fee7ef0e3b68d165e231949da96f24fe2909",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "fauxEthiopic",
+      "count": 1,
+      "sha256": "6ec4b0fc22043da0b54ac8d060cf0d0db5611c105aaab3530fd8385385e4f2df",
+      "swiftSHA256": "6ec4b0fc22043da0b54ac8d060cf0d0db5611c105aaab3530fd8385385e4f2df",
+      "matches": true
+    },
+    {
+      "group": "printable-ascii",
+      "operation": "rockDots",
+      "count": 1,
+      "sha256": "2dde466a549b718fb9ed9e591c65eec0aacba228666dd561b84146d1f761c8a1",
+      "swiftSHA256": "2dde466a549b718fb9ed9e591c65eec0aacba228666dd561b84146d1f761c8a1",
+      "matches": true
+    }
+  ],
+  "sourceHashes": {
+    "Packages/UnicodeCore/Sources/UnicodeCore/BrailleMappings.swift": "1a9b81832edf9be7f8533fe8bfb29d8565f110f882cd172e0f2149a06f6499ee",
+    "Packages/UnicodeCore/Sources/UnicodeCore/CombiningEffect.swift": "3358993e73a889f99c91db438246a47912d5799273614c7e4d06a3cdf137d81e",
+    "Packages/UnicodeCore/Sources/UnicodeCore/CombiningEffectMappings.swift": "fc667101a24685b874bf0cc5ee5385bd7fac7712a23c3925bc079db1120234c9",
+    "Packages/UnicodeCore/Sources/UnicodeCore/DakutenConverter.swift": "2ee62db6d5052b390640c3b394e956bd6a0adb9cf425a956e06d3c30d08ad9a9",
+    "Packages/UnicodeCore/Sources/UnicodeCore/FractionMappings.swift": "be2506fb348e77b869f574eecb009b1547b865b85834af7bfd02bba56f073f85",
+    "Packages/UnicodeCore/Sources/UnicodeCore/FractionStyle.swift": "52f33d01a1365fa88e00a8f5f3758a5672a233c87dbbfb5379b9e038459a6a9f",
+    "Packages/UnicodeCore/Sources/UnicodeCore/HalfwidthKatakanaConverter.swift": "8229a4acce2597ff88aafbcc95b96ab974c94d5b0251aba986835825b79be374",
+    "Packages/UnicodeCore/Sources/UnicodeCore/IDNConverter.swift": "820ff57a8c69e965fed260b237098a8ad48d39d7325ae158faf5604699f9787c",
+    "Packages/UnicodeCore/Sources/UnicodeCore/InterleaveMappings.swift": "4b714810234f9952d4969f6ca7dc1205174ce3eb08929c1071d9d6adf49cc6db",
+    "Packages/UnicodeCore/Sources/UnicodeCore/InterleaveStyle.swift": "76faf782fe1e6ec6dbc579c940aca07d06be37b27a9df335476e3b46ba442a9e",
+    "Packages/UnicodeCore/Sources/UnicodeCore/MacOptionKeyMap.swift": "de4d78763da5b4dd314877a7af394dc1fce7581e65d1ce9455a9bea6db497988",
+    "Packages/UnicodeCore/Sources/UnicodeCore/PercentEncodingConverter.swift": "2680fd447544fdd3b2279a962c83dae89a7db8504b3bba1357add953b955a0d7",
+    "Packages/UnicodeCore/Sources/UnicodeCore/Punycode.swift": "ea9b62d5312cfb6f314625b9c2b23c5ad6afa037cc83b0cde7c7ec8a9f9a720d",
+    "Packages/UnicodeCore/Sources/UnicodeCore/ReplacementTargetPlanner.swift": "6403c311311b7e5787c112ba39e16b586ccc3dd95807d84a6d38be8d51877dc1",
+    "Packages/UnicodeCore/Sources/UnicodeCore/TextStyle.swift": "dd09da847d07e217b13b5499199c4a06c49aac1090e576228eca335749fcdeeb",
+    "Packages/UnicodeCore/Sources/UnicodeCore/TextStyleMappings.swift": "22a923ff1ca94c55daa445f58a6b359806ea91edafb6b05e7a20cd93ca4c0e1a",
+    "Packages/UnicodeCore/Sources/UnicodeCore/UnicodeConversionError.swift": "929712dd11d647817ca502b335dc314b731f93d88933a9671b4f9f42afdeed87",
+    "Packages/UnicodeCore/Sources/UnicodeCore/UnicodeEscapeConverter.swift": "b6993c78a884ea72d7651811e30ae67dcb9f9e6a5c39fad51b6ef81c4eb335fe",
+    "Packages/UnicodeCore/Sources/UnicodeCore/UnicodeTransformer.swift": "648c78ebc16321776ac8552ad289825f539b539a2e859da5ed70bc4ca98e7e7b",
+    "Packages/UnicodeCore/Sources/UnicodeCore/WidthConverter.swift": "daf042a5eb036f8c6ac16072c87522bdbbfa84e925f66cfa4cfe15c954203b04",
+    "Web/src/core/width.ts": "e276e01e204a90a0aeb4ac52b7d899247dd65d07c7ab0947585fb7a93ecfcb23",
+    "Web/src/core/tag.ts": "5f07f35606ff71b19248666311efa2f965d5d8f4e1485853420f28fe41ee12c8",
+    "Web/src/core/textStyles.ts": "787f58ebd74aaeb81c7a5134065e29cc78917039c99ff068d9c9a4014ff65591",
+    "Web/src/core/unicode.ts": "dbfdfd3304601ab1b891c776242f98d02b312b9ce20de3b2919554c035e708c4"
+  }
+}
