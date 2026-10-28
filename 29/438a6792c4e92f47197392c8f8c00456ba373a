@@ -1,0 +1,231 @@
+"Unicode IME Keyboard/KeyboardOperations.swift"
+  s_4e3704fce5f96a::t_b18806ad787008 71-79,94,172,182,188
+  s_4e3704fce5f96a::t_33f10615c52f21 103,105,108
+  s_4e3704fce5f96a::t_45025a43c0ef46 8-11,27-31,134-142,220-224,256-257
+data/platform-parity-2026-10-28/core-parity-runner.swift
+  s_4e3704fce5f96a::t_b0a4eed1029ec3 1-37
+Packages/UnicodeCore/Tests/UnicodeCoreTests/HalfwidthKatakanaConverterTests.swift
+  s_4e3704fce5f96a::t_f91ae71614b068 47,49,56-57,63,69,72
+Packages/UnicodeCore/Tests/UnicodeCoreTests/WidthConverterTests.swift
+  s_4e3704fce5f96a::t_f91ae71614b068 1-102
+"Unicode IME Keyboard/KeyboardDocumentProxy.swift"
+  s_4e3704fce5f96a::t_c270f35e28cf2d 66-71
+docs/platform-parity-2026-10-28.md
+  s_4e3704fce5f96a::t_fdcdad315b1d52 1-27,29-38
+  s_4e3704fce5f96a::t_b9beb352b6875d 28,39-48
+"Unicode IME/ContentView.swift"
+  s_4e3704fce5f96a::t_8f000b5de1c2e8 16,95
+  s_4e3704fce5f96a::t_983740516294bc 530-533,535-537,539-542,544-546,548-551,553-555,557,720,730,1528,1895,2085
+  s_4e3704fce5f96a::t_891716b31e128c 687-697,789-790,794,1474,1477,1849,1852,2101,2104
+  s_4e3704fce5f96a::t_1faa13caf21c7c 615,2415-2417
+  s_4e3704fce5f96a::t_2429535a069441 527,534,543,552,999,1005,1071-1072,1721,1726,1745-1746,1996,2000,2033-2034
+  s_4e3704fce5f96a::t_5809e0165d8c44 26-27,78-79,82,85,126-129,196-198,210,212-222,226-232,234-241,243,245-249,1001,1471,1488-1489,1501,1607,1723,1846,1863-1864,1876,1998,2098,2115-2116,2128
+  s_4e3704fce5f96a::t_46be2d7728e7aa 35-36,92-93,662-663,698-712,856-859,881-885,907-909,911,934-937,960-964,986,1194,1197-1204,1281,1283-1285,1351,1464-1467,1517-1521,1541-1545,2007,2010-2011,2014-2019,2022-2025,2086,2089,2162-2166,2168,2193,2206,2223,2337,2351,2360,2392
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 88,427,648,651
+  s_4e3704fce5f96a::t_a31b8d3a03aea5 910,1232,1802,2061
+"Unicode IME Keyboard/KeyboardState.swift"
+  s_4e3704fce5f96a::t_66aa29d49a6936 137
+  s_4e3704fce5f96a::t_b18806ad787008 675
+  s_4e3704fce5f96a::t_6f68d69adc212a 602
+  s_4e3704fce5f96a::t_a27c6f58b13a62 145,151,238-239,701-710,712-713,716-718
+  s_4e3704fce5f96a::t_45025a43c0ef46 201-202,208-212
+  s_4e3704fce5f96a::t_83dfba9d02010d 35,198,203-207,569,572,574,711,714-715
+  s_4e3704fce5f96a::t_c270f35e28cf2d 659-663
+  s_4e3704fce5f96a::t_dbf28014cc841f 215-217
+  s_4e3704fce5f96a::t_33f10615c52f21 120
+docs/PROJECT_MAP.md
+  s_4e3704fce5f96a::t_b9beb352b6875d 7,9,19-20
+data/review-2026-10-13/README.md
+  s_4e3704fce5f96a::t_d0ee26cf5600fe 3-4
+data/platform-parity-2026-10-28/source-snapshot.json
+  s_4e3704fce5f96a::t_78e354d819761a 36
+  s_4e3704fce5f96a::t_e57aaa226511c9 1-35,37-76
+scripts/implementation-2026-10-13/browser-parity.mjs
+  s_4e3704fce5f96a::t_777c78a4d22404 5,11-20
+scripts/prepare-native-local-art.mjs
+  s_4e3704fce5f96a::t_1faa13caf21c7c 1-2,4-9,16-17
+  s_4e3704fce5f96a::t_0ebfea14e4806d 3,10-15
+"Unicode IME/ja.lproj/Localizable.strings"
+  s_4e3704fce5f96a::t_62385b496f4512 375
+  s_4e3704fce5f96a::t_cd8fdb0f1eec7f 353-374
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 376-379
+"Unicode IME/HostInteractions.swift"
+  s_4e3704fce5f96a::t_5809e0165d8c44 68,72,78
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 27
+"Unicode IME/zh-Hans.lproj/Localizable.strings"
+  s_4e3704fce5f96a::t_62385b496f4512 375
+  s_4e3704fce5f96a::t_b547e923b32025 130,161-164
+  s_4e3704fce5f96a::t_cd8fdb0f1eec7f 353-374
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 376-379
+"Unicode IMEUITests/PlatformParityTests.swift"
+  s_4e3704fce5f96a::t_d0ee26cf5600fe 122-124,225
+  s_4e3704fce5f96a::t_41711b7d885a70 194
+  s_4e3704fce5f96a::t_ab3bb72f5cab99 1-121,125-193,195-224,226-246
+data/platform-parity-2026-10-28/native-ui-observations.json
+  s_4e3704fce5f96a::t_e57aaa226511c9 1-93
+docs/platform-core-parity-2026-10-28.md
+  s_4e3704fce5f96a::t_d9f9aa265d7f9a 43-45
+  s_4e3704fce5f96a::t_833adcb7665efa 1-31
+  s_4e3704fce5f96a::t_9d1edf7844b9d1 32-42
+Packages/UnicodeCore/Sources/UnicodeCore/UnicodeTransformer.swift
+  s_4e3704fce5f96a::t_173ac420eeda96 146-176,178
+docs/review-2026-10-13.md
+  s_4e3704fce5f96a::t_d0ee26cf5600fe 3-4
+data/platform-parity-2026-10-28/keyboard-verify.py
+  s_4e3704fce5f96a::t_48ddda2c5685fe 1-53
+docs/implementation-2026-10-13.md
+  s_4e3704fce5f96a::t_d0ee26cf5600fe 3-4
+"Unicode IME Keyboard/KeyboardViews.swift"
+  s_4e3704fce5f96a::t_3f4a0c48fd9316 573-574,635
+  s_4e3704fce5f96a::t_dbf28014cc841f 577,582,587,605,613
+  s_4e3704fce5f96a::t_54fb19e4bd0240 7-11,14,34-35,60-62,105,305,445,457-459,477-478,480-483,489-496,531,585-586,588-591,593,611,614-618,657,809
+  s_4e3704fce5f96a::t_2b9c4e2c82cb9a 118,710,729,752,763,799
+  s_4e3704fce5f96a::t_b4fd9bd8950b46 451-452,460-462,464-467,497-498,508-512
+  s_4e3704fce5f96a::t_33f10615c52f21 469-471,475-476,499-507,768
+  s_4e3704fce5f96a::t_23d4e8e0218055 12,58-59
+  s_4e3704fce5f96a::t_6f68d69adc212a 472-474
+  s_4e3704fce5f96a::t_c270f35e28cf2d 456,463,484-488,513-522,537,542
+  s_4e3704fce5f96a::t_b18806ad787008 39,85,129,134,136-142,144,156,175,297,308-309,358,383,399,416,639,677,687,705,734,781
+  s_4e3704fce5f96a::t_d7c86c62021973 123,126-127
+  s_4e3704fce5f96a::t_88a72492a3bd4f 63-64,88,479,524
+scripts/generate-native-art.mjs
+  s_4e3704fce5f96a::t_5de2ba13f03215 2-9
+"Unicode IMETests/HostStylePreviewsTests.swift"
+  s_4e3704fce5f96a::t_8449f8250f27ce 2-13,15-23,25-33,35-44,46-51,53-61,63-81
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 1
+Shared/SnowBalloon.swift
+  s_4e3704fce5f96a::t_8e051f3fb33ea5 1-11,13-14,19-21,50-79
+  s_4e3704fce5f96a::t_6fa013dc5075f3 12,15-18,23-28,30,37-49
+data/platform-parity-2026-10-28/core-validation-summary.json
+  s_4e3704fce5f96a::t_39724af6a09d67 1-9
+Packages/UnicodeCore/Sources/UnicodeCore/WidthConverter.swift
+  s_4e3704fce5f96a::t_8473771f65bffa 1-143
+"Unicode IME.xcodeproj/project.pbxproj"
+  s_4e3704fce5f96a::t_8e051f3fb33ea5 105-109,149,187,257
+data/platform-parity-2026-10-28/keyboard-validation-summary.json
+  s_4e3704fce5f96a::t_49f70f2f79c873 1-3,5-7,9-15,17,23-32,35-36,38-45,47,50-57,72-73,75-78
+  s_4e3704fce5f96a::t_48ddda2c5685fe 4,8,16,18-22,33-34,37,46,48-49,58-71,74
+"Unicode IME Keyboard/ja.lproj/Localizable.strings"
+  s_4e3704fce5f96a::t_6f68d69adc212a 2
+  s_4e3704fce5f96a::t_e9bf636711a2c8 130
+  s_4e3704fce5f96a::t_c6688e42f1a17d 1,4,6-14,16-18,43,45-47,49,53,59,81,85,91-94,106,110,117,124-126,128-129,131,134,157,164,166-169,179-180,182,186-193,196,204,209,214-215,217,222,235,248-249,252,254-258,267,276-277,296,302
+  s_4e3704fce5f96a::t_e028ab52b0186e 3,5,15,19-42,44,48,50-52,54-58,60-80,82-84,86-90,95-105,107-109,111-116,118-123,127,132-133,135-156,158-163,165,172-178,181,183-185,194-195,197-203,205-208,210-213,216,218-221,223-234,236-247,250-251,253,259-266,268-275,278-295,297-301,303
+docs/maintenance-2026-10-28.md
+  s_4e3704fce5f96a::t_fdcdad315b1d52 1-14,16-40
+  s_4e3704fce5f96a::t_c4a70125ddd740 15
+data/platform-parity-2026-10-28/core-localization-audit.json
+  s_4e3704fce5f96a::t_301c7a8d6e4721 1-8,10-14,16
+  s_4e3704fce5f96a::t_2db6795fa4c67a 9,15
+"Unicode IME/HostNotices.swift"
+  s_4e3704fce5f96a::t_f63c8fd12fb23e 1-32
+data/maintenance-2026-10-28/archive-manifest.json
+  s_4e3704fce5f96a::t_e38e16011a015f 1-1834,1839-9559,9564-10481,10486-10488
+docs/platform-keyboard-parity-2026-10-28.md
+  s_4e3704fce5f96a::t_e9bf636711a2c8 9-10
+  s_4e3704fce5f96a::t_d587abaa04d96f 1-6,8,11-12,14-16,18-19
+  s_4e3704fce5f96a::t_48ddda2c5685fe 7,13,17
+data/maintenance-2026-10-28/storage-audit.json
+  s_4e3704fce5f96a::t_1a8d932073497c 54,56-60
+  s_4e3704fce5f96a::t_021161f7511c78 1-9,11-53,55,72
+  s_4e3704fce5f96a::t_c4a70125ddd740 61-69
+  s_4e3704fce5f96a::t_78e354d819761a 10,70-71
+Shared/NativeStylePreviews.swift
+  s_4e3704fce5f96a::t_33f10615c52f21 1-12,14-52
+data/platform-parity-2026-10-28/core-cross-parity.json
+  s_4e3704fce5f96a::t_1ee557d4d5d787 1-753
+"Unicode IME Keyboard/KeyboardVisuals.swift"
+  s_4e3704fce5f96a::t_d7c86c62021973 156-161,164-167,180
+  s_4e3704fce5f96a::t_b4fd9bd8950b46 40-41,66
+  s_4e3704fce5f96a::t_b286d1dbf3c0ca 39,168-179
+  s_4e3704fce5f96a::t_9b9f44aa74a084 1-22,25,31-38,42-65,67-72,74-95,98-154
+  s_4e3704fce5f96a::t_3f4a0c48fd9316 23-24,26-30,73,96,162-163
+  s_4e3704fce5f96a::t_91b67fa32034a9 97
+  s_4e3704fce5f96a::t_88a72492a3bd4f 155
+data/platform-parity-2026-10-28/core-cross-parity.mjs
+  s_4e3704fce5f96a::t_b0a4eed1029ec3 1-77
+data/platform-parity-2026-10-28/keyboard-regression.py
+  s_4e3704fce5f96a::t_66aa29d49a6936 66-71
+  s_4e3704fce5f96a::t_6d669434b24900 297-300
+  s_4e3704fce5f96a::t_a27c6f58b13a62 64-65,384-397
+Shared/SnowArtwork.swift
+  s_4e3704fce5f96a::t_6fa013dc5075f3 16
+  s_4e3704fce5f96a::t_8e051f3fb33ea5 1-4,11-14,18,23-35
+Packages/UnicodeCore/Sources/UnicodeCore/TextStyle.swift
+  s_4e3704fce5f96a::t_173ac420eeda96 41-52
+"Unicode IME/HostSnowScenery.swift"
+  s_4e3704fce5f96a::t_2429535a069441 13-16,19-23,32
+  s_4e3704fce5f96a::t_91474ee2ef6edf 8,24-30,74-106,119,123,133
+  s_4e3704fce5f96a::t_6fa013dc5075f3 129
+  s_4e3704fce5f96a::t_983740516294bc 1-6,9-12,33-57,107,112-118,120-122,124-128,130-132,134-138
+"Unicode IME Keyboard/KeyboardModels.swift"
+  s_4e3704fce5f96a::t_45025a43c0ef46 287-288,300-302,328-330
+  s_4e3704fce5f96a::t_66aa29d49a6936 326-327
+  s_4e3704fce5f96a::t_b18806ad787008 353-381
+"Unicode IME/HostVisuals.swift"
+  s_4e3704fce5f96a::t_5809e0165d8c44 212-215,217-219,223-238,240-256,259-260
+  s_4e3704fce5f96a::t_891716b31e128c 112
+  s_4e3704fce5f96a::t_91474ee2ef6edf 42-48,90,95-96,105-107,110
+  s_4e3704fce5f96a::t_a27c6f58b13a62 216,239,257-258
+  s_4e3704fce5f96a::t_a31b8d3a03aea5 10-26,28-32,37-38,58-60,64-71,73-77,87-89,91-94,97-104,108-109,111,113-118
+docs/implementation-2026-10-13-browsers.md
+  s_4e3704fce5f96a::t_d0ee26cf5600fe 3-4
+data/maintenance-2026-10-28/bundle-verification.txt
+  s_4e3704fce5f96a::t_4ee4e4ce161851 1-11
+.gitignore
+  s_4e3704fce5f96a::t_777c78a4d22404 17-20
+  s_4e3704fce5f96a::t_1faa13caf21c7c 21-23
+data/platform-parity-2026-10-28/keyboard-state-regression-output.txt
+  s_4e3704fce5f96a::t_9a1d2dabcea457 12-73
+  s_4e3704fce5f96a::t_074503fcb3281d 1-6
+data/maintenance-2026-10-28/archive-integrity-final.json
+  s_4e3704fce5f96a::t_79cffb0bfad777 1-21
+"Unicode IME/HostLocalization.swift"
+  s_4e3704fce5f96a::t_0ebfea14e4806d 5
+  s_4e3704fce5f96a::t_cd8fdb0f1eec7f 34-37
+  s_4e3704fce5f96a::t_8f000b5de1c2e8 6-15
+PROJECT_STATUS.md
+  s_4e3704fce5f96a::t_b9beb352b6875d 3-15
+Packages/UnicodeCore/Sources/UnicodeCore/HalfwidthKatakanaConverter.swift
+  s_4e3704fce5f96a::t_c9566a0620d6cb 1,4
+data/platform-parity-2026-10-28/validation-summary.json
+  s_4e3704fce5f96a::t_e57aaa226511c9 1-70
+data/maintenance-2026-10-28/git-fsck.json
+  s_4e3704fce5f96a::t_1a8d932073497c 1-17
+"Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings"
+  s_4e3704fce5f96a::t_49f70f2f79c873 54-56,82-84,87-89,104,111-112,152,163,173,200,223,227,265-266,270,279,282,285-286
+  s_4e3704fce5f96a::t_c6688e42f1a17d 1,4,6-14,16-18,43,45-47,49,53,59,81,85,91-94,106,110,117,124-126,128-129,131,134,157,164,166-169,179-180,182,186-193,196,204,209,214-215,217,222,235,248-249,252,254-258,267,276-277,296,302
+  s_4e3704fce5f96a::t_6f68d69adc212a 2
+  s_4e3704fce5f96a::t_e028ab52b0186e 3,5,15,19-42,44,48,50-52,57-58,60-80,86,90,95-103,105,107-109,113-116,118-123,127,132-133,135-151,153-156,158-162,165,172,174-178,181,183-185,194-195,197-199,201-203,205-208,210-213,216,218-221,224-226,228-234,236-247,250-251,253,259-264,268-269,271-275,278,280-281,283-284,287-295,297-301,303
+  s_4e3704fce5f96a::t_e9bf636711a2c8 130
+"Unicode IME/DraftModel.swift"
+  s_4e3704fce5f96a::t_8e051f3fb33ea5 14
+scripts/maintenance/verify-archives.py
+  s_4e3704fce5f96a::t_bccb7b97e05f9a 1-23
+scripts/maintenance/archive-local-data.py
+  s_4e3704fce5f96a::t_214fc736793818 90-93
+  s_4e3704fce5f96a::t_c566f2352042e4 1-89,94-99
+data/platform-parity-2026-10-28/keyboard-l10n-update.py
+  s_4e3704fce5f96a::t_6f68d69adc212a 7
+data/maintenance-2026-10-28/native-local-archives.json
+  s_4e3704fce5f96a::t_dda2db15aacbed 1-18
+docs/visual-restoration-2026-10-23.md
+  s_4e3704fce5f96a::t_777c78a4d22404 7
+"Unicode IME/HostLocalArtwork.swift"
+  s_4e3704fce5f96a::t_1faa13caf21c7c 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "29438a6792c4e92f47197392c8f8c00456ba373a",
+  "prompts": {},
+  "sessions": {
+    "s_4e3704fce5f96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a180d2-5eda-7ae2-a7bd-d4bc9337ce5a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
