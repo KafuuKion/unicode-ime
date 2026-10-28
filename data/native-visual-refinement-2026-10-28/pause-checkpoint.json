@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-28",
+  "status": "paused_at_user_request",
+  "baseline_commit": "fed5d8b",
+  "user_request": "Save current progress, make a phase commit, and suspend development.",
+  "implemented_candidates": [
+    "Explicit circular icon controls, capsule text controls and capsule segmented controls",
+    "Canonical Web card-balloon viewport, enlarged drawing canvas and inner rotation",
+    "Native public backdrop implementations for macOS and iOS, host-side wiring",
+    "Hidden high-frequency native blur acceptance fixture"
+  ],
+  "verification": {
+    "current_sources_swift_parse": {
+      "passed": true
+    },
+    "macOS_intermediate_whole_project_build": {
+      "passed": true,
+      "log": "macos-build-first.log",
+      "limit": "Intermediate build, before final balloon source updates; not proof that the paused source tree was rebuilt"
+    },
+    "component_sdk_typechecks": {
+      "macOS": true,
+      "iOS_simulator": true,
+      "components": [
+        "NativeBackdropBlur",
+        "HostGlassControls"
+      ],
+      "limit": "Typechecks do not establish visible blur"
+    },
+    "balloon_geometry": {
+      "cases": 567,
+      "passed": true,
+      "evidence": "balloon-bounds.json",
+      "limit": "Actual window overlay and scroll clipping not accepted yet"
+    },
+    "actual_blur": {
+      "status": "failed_visible_acceptance_at_14",
+      "radius": 14,
+      "evidence": "probe-14-before-pause.png",
+      "observation": "Card, Control and Floating panes still show sharp high-frequency background stripe edges; the current CALayer candidate has not produced the intended visible backdrop blur.",
+      "zero_and_42_comparison": "not_run"
+    },
+    "independent_probe_shutdown": {
+      "quit_requested": true,
+      "subsequent_app_inventory_match_count": 0
+    },
+    "active_subagents": 0,
+    "inflight_builds": 0
+  },
+  "remaining": [
+    "Fix actual SwiftUI backdrop sampling; do not equate installed CIFilter or successful typecheck with a working screen effect",
+    "Compare 0/14/42 in the same window, including foreground sharpness",
+    "Finish keyboard integration: KeyboardGlassModifier still uses the old opacity material",
+    "Wire compact leading card overhang=12; current HostCatalog uses default 24",
+    "Recheck circle/pill controls and balloon edges in real normal App, narrow layout and scrolling",
+    "Rebuild final macOS/iOS source tree, keep public artwork gate, prepare a reviewed .app"
+  ],
+  "tool_observation": {
+    "cua_probe_open_reported_wall_seconds": 11810.4752,
+    "cause": "unknown; do not infer application performance from this tool duration alone"
+  },
+  "artifact_status": {
+    "temporary_public_app": "/private/tmp/unicode-ime-native-parity-20261028/Build/Products/Debug/Unicode IME.app",
+    "temporary_probe_app": "/private/tmp/Unicode-IME-Glass-Probe-20261028.app",
+    "release_status": "Intermediate unaccepted builds; no new accepted deliverable produced"
+  },
+  "source_sha256": {
+    "Shared/NativeBackdropBlur.swift": "d3402a13fa70bc88b5c6d39dd9a7e83772aafbdbfdc2ab3a09c3257c53aa66cb",
+    "Shared/SnowBalloon.swift": "71a51bc2810101e107ea53def9f581e37940b5e485b4d69f1dd3ea6e51eca42e",
+    "Unicode IME/HostGlassControls.swift": "ffe9fede1abc9453b818f42418ce7653cb2af138ddd27a9b3db45bf3b42509b0",
+    "Unicode IME/HostGlassProbe.swift": "11ef74e3647a8f75328a2b071014889bda0bd61799a92840abcba384b02904f9",
+    "Unicode IME/HostVisuals.swift": "24538066365dddac4f632ac33dd24f1f30067edc2a58e4ed8aed1a31bca9ba16",
+    "Unicode IME/HostSnowScenery.swift": "f7b29c359b57343c581ececff834d3cf7533d55344e1fdb4e213e15090997b4d",
+    "Unicode IME/ContentView.swift": "10fabd7f74b3090211868220f5dbcf59ca9fc074c426515f72ed6b4337e6c9cf",
+    "Unicode IME/FloatingResultPane.swift": "cfd07452c93d08d85208001ac9e088552fb77ab5d87b69f1fd67ca1f3d0a9131",
+    "Unicode IME/Unicode_IMEApp.swift": "76f8adacdaeac7e2fc21ee0979747cfdea7c6843403166617939daaffd616696"
+  },
+  "screenshot_sha256": "5171eadb85c4f50a8ace7b49aa3e48a5c7ff6de8e56230ba8f24d9afce41b43b",
+  "remote_changed": false
+}

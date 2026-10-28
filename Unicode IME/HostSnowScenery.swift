@@ -117,6 +117,7 @@ struct HostSnowScenery: View {
 
 struct HostCardBalloon: View {
     let leading: Bool
+    var overhang: CGFloat = 24
     @AppStorage("host.appearance", store: SharedHostSettings.store) private var appearance = "snowMiku"
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -125,12 +126,13 @@ struct HostCardBalloon: View {
     @State private var angle = Double.random(in: -20...20)
     var body: some View {
         if appearance == "snowMiku" && !reduceTransparency && contrast != .increased {
-            Canvas { context, size in
-                SnowBalloon.draw(in: context, shape: shape, tone: tone, center: CGPoint(x: size.width / 2, y: size.height / 2), width: size.width * 0.88, dark: true, card: true)
+            let layout = SnowBalloon.CardLayout()
+            Canvas { context, _ in
+                SnowBalloon.drawCard(in: context, shape: shape, tone: tone, angle: angle, layout: layout)
             }
-            .frame(width: 74, height: 74)
-            .rotationEffect(.degrees(angle))
-            .offset(x: leading ? -12 : 12, y: -24)
+            .frame(width: layout.canvasSide, height: layout.canvasSide)
+            .frame(width: layout.side, height: layout.side)
+            .offset(x: leading ? -overhang : overhang, y: -24)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

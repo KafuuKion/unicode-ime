@@ -187,7 +187,7 @@ struct ContentView: View {
             Button { isSettingsPresented = true } label: {
                 Image(systemName: "gearshape").frame(width: 48, height: 48)
             }
-            .buttonStyle(.glass).accessibilityLabel("Settings").accessibilityIdentifier("settings")
+            .buttonStyle(HostGlassButtonStyle(shape: .circle)).accessibilityLabel("Settings").accessibilityIdentifier("settings")
         }
         .padding(.horizontal, 16).padding(.bottom, 10)
     }
@@ -200,9 +200,9 @@ struct ContentView: View {
                     ForEach(FeatureSection.allCases) { section in navigationButton(section, expanded: navigationExpanded) }
                     Spacer()
                     Button { isSettingsPresented = true } label: {
-                        Image(systemName: "gearshape").frame(maxWidth: .infinity, minHeight: 44)
+                        Image(systemName: "gearshape").frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.glass).accessibilityLabel("Settings").accessibilityIdentifier("settings")
+                    .buttonStyle(HostGlassButtonStyle(shape: .circle)).accessibilityLabel("Settings").accessibilityIdentifier("settings")
                 }
                 .padding(10).frame(width: navigationExpanded ? 220 : 72)
                 .hostGlassCard(cornerRadius: 28).padding(8)
@@ -236,11 +236,11 @@ struct ContentView: View {
             .padding(.vertical, 4)
             .background {
                 if activeSection == section {
-                    RoundedRectangle(cornerRadius: 22).fill(HostVisuals.brandAccent.opacity(0.16))
+                    Capsule().fill(HostVisuals.brandAccent.opacity(0.16))
                         .matchedGeometryEffect(id: "selected-section", in: navigationGeometry)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 22))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
@@ -564,6 +564,7 @@ private struct FeatureSectionView: View {
                 } label: {
                     Label("Scroll to Bottom", systemImage: "arrow.down.to.line")
                 }
+                .buttonStyle(HostGlassButtonStyle(shape: .circle))
                 .accessibilityIdentifier("scroll-to-bottom")
             }
 
@@ -575,6 +576,7 @@ private struct FeatureSectionView: View {
                     Label("Undo", systemImage: "arrow.uturn.backward")
                 }
                 .disabled(!draft.undoManager.canUndo)
+                .buttonStyle(HostGlassButtonStyle(shape: .circle))
                 .accessibilityIdentifier("undo")
 
                 Button {
@@ -584,6 +586,7 @@ private struct FeatureSectionView: View {
                     Label("Redo", systemImage: "arrow.uturn.forward")
                 }
                 .disabled(!draft.undoManager.canRedo)
+                .buttonStyle(HostGlassButtonStyle(shape: .circle))
                 .accessibilityIdentifier("redo")
 
             }
@@ -644,14 +647,17 @@ private struct InputEditor: View {
 
     @ViewBuilder
     private func importButtons(expanded: Bool) -> some View {
-        Button("Read Clipboard", systemImage: "doc.on.clipboard") {
+        Button {
             guard let clipboardText = HostClipboard.readText() else { HostNotices.shared.show("No text on clipboard"); return }
             textSelection = nil
             draft.replaceText(with: clipboardText, actionName: HostLocalization.string("Read Clipboard"))
             HostNotices.shared.show("Pasted")
+        } label: {
+            Label("Read Clipboard", systemImage: "doc.on.clipboard").labelStyle(.iconOnly)
         }
-        .frame(maxWidth: expanded ? .infinity : nil, minHeight: 44)
-        .buttonStyle(.glass)
+        .buttonStyle(HostGlassButtonStyle(shape: .circle))
+        .accessibilityLabel("Read Clipboard")
+        .help("Read Clipboard")
         .accessibilityIdentifier("read-clipboard")
 
     }
@@ -691,16 +697,15 @@ struct HostSettingsView: View {
                     Text("Settings").font(.headline)
                     Spacer()
                     Button { dismiss() } label: { Label("Close", systemImage: "xmark").labelStyle(.iconOnly).frame(width: 44, height: 44) }
-                        .buttonStyle(.glass).accessibilityLabel("Close").accessibilityIdentifier("close-settings")
+                        .buttonStyle(HostGlassButtonStyle(shape: .circle)).accessibilityLabel("Close").accessibilityIdentifier("close-settings")
                 }
                 .padding(.horizontal, 20).padding(.top, 12)
                 HostCatalog {
                 Section("Appearance") {
-                    Picker("Interface Style", selection: $appearance) {
-                        Text(HostLocalization.string("Liquid Glass")).tag("liquidGlass")
-                        Text("雪ミク").tag("snowMiku")
+                    Text("Interface Style").font(.subheadline)
+                    HostSegmentedControl(values: ["liquidGlass", "snowMiku"], selection: $appearance) { value in
+                        value == "snowMiku" ? "雪ミク" : HostLocalization.string("Liquid Glass")
                     }
-                    .pickerStyle(.segmented)
                     .accessibilityIdentifier("appearance-style")
                     HStack {
                         Text("Blur Amount")
@@ -711,12 +716,9 @@ struct HostSettingsView: View {
                     .accessibilityIdentifier("blur-amount")
                 }
                 Section("Theme") {
-                    Picker("Theme", selection: $appTheme) {
-                        Text(HostLocalization.string("System")).tag("system")
-                        Text(HostLocalization.string("Light")).tag("light")
-                        Text(HostLocalization.string("Dark")).tag("dark")
+                    HostSegmentedControl(values: ["system", "light", "dark"], selection: $appTheme) { value in
+                        HostLocalization.string(value == "system" ? "System" : value == "light" ? "Light" : "Dark")
                     }
-                    .pickerStyle(.segmented)
                     .accessibilityIdentifier("theme-preference")
                 }
 
@@ -1372,12 +1374,7 @@ private struct TransformationsPanel: View {
                     )
                         .accessibilityIdentifier("zalgo-count")
 
-                    Picker("Placement", selection: $zalgoPlacement) {
-                        ForEach(ZalgoPlacement.allCases) { placement in
-                            Text(placement.hostLocalizedTitle).tag(placement)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    HostSegmentedControl(values: Array(ZalgoPlacement.allCases), selection: $zalgoPlacement) { $0.hostLocalizedTitle }
                     .accessibilityIdentifier("zalgo-placement")
 
                     Toggle("Skip whitespace", isOn: $zalgoSkipsWhitespace)
@@ -1386,6 +1383,7 @@ private struct TransformationsPanel: View {
                     Button("Regenerate", systemImage: "arrow.clockwise") {
                         zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
                     }
+                    .buttonStyle(HostGlassButtonStyle(shape: .capsule))
                     .accessibilityIdentifier("zalgo-regenerate")
                 }
 
@@ -1814,13 +1812,7 @@ private struct UnicodeEscapesPanel: View {
                 .listSectionSeparator(.hidden)
 
                 Section("Conversion") {
-                    Picker("Operation", selection: $selectedOperation) {
-                        ForEach(UnicodeEscapeOperation.allCases) { operation in
-                            Label(operation.title, systemImage: operation.symbolName)
-                                .tag(operation)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    HostSegmentedControl(values: Array(UnicodeEscapeOperation.allCases), selection: $selectedOperation) { $0.title }
                     .accessibilityIdentifier("unicode-escape-operation")
 
                     if selectedOperation == .encode {

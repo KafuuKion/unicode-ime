@@ -11,7 +11,15 @@ import SwiftUI
 struct Unicode_IMEApp: App {
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEVisualProbe") as? Bool) == true {
+                HostGlassProbe()
+            } else {
+                ContentView()
+            }
+            #else
             ContentView()
+            #endif
         }
         .commands {
             HostCommands()

@@ -9,6 +9,67 @@ enum SnowBalloon {
     }
     private static let figures = HostSnowArtwork.balloons.map { Figure(body: path($0.body), highlight: path($0.highlight), knot: path($0.knot)) }
 
+    /// Web card backgrounds contain a 1000×1400 SVG inside a square 74pt element.
+    /// The extra transparent Canvas area accommodates the element's rotation without changing its layout size.
+    struct CardLayout {
+        let side: CGFloat
+        let drawingOutset: CGFloat
+        init(side: CGFloat = 74, drawingOutset: CGFloat = 16) {
+            self.side = side
+            self.drawingOutset = drawingOutset
+        }
+        var canvasSide: CGFloat { side + 2 * drawingOutset }
+        var svgScale: CGFloat { side / 1400 }
+        var svgFrame: CGRect { CGRect(x: drawingOutset + side / 7, y: drawingOutset, width: side * 5 / 7, height: side) }
+        var figureCenter: CGPoint { CGPoint(x: drawingOutset + side / 2, y: drawingOutset + 500 * svgScale) }
+        // Keep the CSS's literal 35.714% origin; it differs from 500/1400 by 0.00021pt at 74pt.
+        var rotationOrigin: CGPoint { CGPoint(x: drawingOutset + side / 2, y: drawingOutset + side * 0.35714) }
+        func rotation(_ angle: Double) -> CGAffineTransform {
+            let radians = angle * .pi / 180, c = CGFloat(cos(radians)), s = CGFloat(sin(radians))
+            let pivot = rotationOrigin
+            return CGAffineTransform(a: c, b: s, c: -s, d: c, tx: pivot.x - c * pivot.x + s * pivot.y, ty: pivot.y - s * pivot.x - c * pivot.y)
+        }
+        func rotatedSVGFrame(_ angle: Double) -> CGRect { svgFrame.applying(rotation(angle)) }
+    }
+
+    static func drawCard(in context: GraphicsContext, shape index: Int, tone: Int, angle: Double, layout: CardLayout = CardLayout()) {
+        let index = abs(index) % figures.count
+        let art = HostSnowArtwork.balloons[index]
+        var layer = context
+        layer.concatenate(layout.rotation(angle))
+        // SVG clips to its intrinsic viewport before CSS rotates its containing element.
+        layer.clip(to: Path(layout.svgFrame))
+        draw(in: layer, shape: index, tone: tone, center: layout.figureCenter, width: 300 * layout.svgScale * art.scale, dark: false, copies: 3, card: true)
+    }
+
+    /// Conservative bounds including all strokes, clipped by the same SVG viewport as the Web asset.
+    /// Used by geometry verification without depending on a window or screenshot scale.
+    static func cardPaintBounds(for art: HostSnowArtwork.Balloon, angle: Double, layout: CardLayout = CardLayout()) -> CGRect {
+        let bounds = paintBounds(for: art)
+        let k = layout.svgScale * art.scale
+        let front = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: layout.figureCenter.x - k * art.cx, ty: layout.figureCenter.y - k * art.cy)
+        return bounds.applying(front).intersection(layout.svgFrame).applying(layout.rotation(angle))
+    }
+
+    static func paintBounds(for art: HostSnowArtwork.Balloon) -> CGRect {
+        func stroke(_ source: String, width: CGFloat, cap: CGLineCap = .butt, join: CGLineJoin = .miter) -> CGRect {
+            path(source).cgPath.copy(strokingWithWidth: width, lineCap: cap, lineJoin: join, miterLimit: 10).boundingBoxOfPath
+        }
+        let body = path(art.body).boundingRect
+        var bounds = stroke(art.body, width: 3.5)
+        bounds = bounds.union(stroke(art.knot, width: 1.5))
+        if !art.evenodd {
+            bounds = bounds.union(stroke(art.highlight, width: 4.5, cap: .round))
+            bounds = bounds.union(CGRect(x: art.gleam.cx - art.gleam.rx, y: art.gleam.cy - art.gleam.ry, width: art.gleam.rx * 2, height: art.gleam.ry * 2))
+            if let curl = art.curl { bounds = bounds.union(stroke(curl, width: 6, cap: .round, join: .round)) }
+            if let shade = art.shade { bounds = bounds.union(stroke(shade, width: 3, cap: .round)) }
+        } else {
+            // All gloss in the sweet assets is clipped to the even-odd body.
+            bounds = bounds.union(body)
+        }
+        return bounds
+    }
+
     static func draw(in context: GraphicsContext, shape index: Int, tone: Int, center: CGPoint, width: CGFloat, dark: Bool, copies: Int = 3, card: Bool = false) {
         let index = abs(index) % figures.count
         let art = HostSnowArtwork.balloons[index], figure = figures[index]

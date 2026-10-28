@@ -59,6 +59,7 @@ private struct HostGlassCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("host.blurRadiusPx", store: SharedHostSettings.store) private var blurRadius = 14.0
     let cornerRadius: CGFloat
+    let blurScale: CGFloat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
@@ -66,21 +67,21 @@ private struct HostGlassCardModifier: ViewModifier {
                 if reduceTransparency || contrast == .increased {
                     shape.fill(HostVisuals.opaqueCardBackground)
                 } else {
-                    shape.fill(.ultraThinMaterial).opacity(min(1, max(0, blurRadius) / 42))
+                    NativeBackdropBlur(radius: CGFloat(min(42, max(0, blurRadius))) * blurScale, cornerRadius: cornerRadius)
                     shape.fill(HostVisuals.opaqueCardBackground.opacity(scheme == .dark ? 0.28 : 0.34))
                     shape.fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.08 : 0.34), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
             }
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.35 : 0.92), HostVisuals.brandAccent.opacity(0.12), .white.opacity(0.24)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: contrast == .increased ? 2 : 1)
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.20 : 0.07), radius: 16, y: 6)
             }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.20 : 0.07), radius: 16, y: 6)
     }
 }
 
 extension View {
-    func hostGlassCard(cornerRadius: CGFloat = 20) -> some View {
-        modifier(HostGlassCardModifier(cornerRadius: cornerRadius))
+    func hostGlassCard(cornerRadius: CGFloat = 20, blurScale: CGFloat = 0.8) -> some View {
+        modifier(HostGlassCardModifier(cornerRadius: cornerRadius, blurScale: blurScale))
     }
 }
 
@@ -111,10 +112,13 @@ struct HostCatalog<Content: View>: View {
                 }
                 Color.clear.frame(height: 1).id("native-catalog-bottom")
             }
-            .padding(20)
+            .padding(.horizontal, 24)
+            .padding(.top, 28)
+            .padding(.bottom, 20)
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
+        .scrollClipDisabled()
         .foregroundStyle(HostVisuals.ink)
     }
 }
@@ -198,11 +202,10 @@ struct HostResultActionRow: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .buttonStyle(.glass)
-        .tint(tint)
+        .buttonStyle(HostGlassButtonStyle(shape: .circle, tint: tint))
         .disabled(!isEnabled)
         .accessibilityLabel(Text(title))
         .accessibilityIdentifier(accessibilityIdentifier)
@@ -231,7 +234,7 @@ private struct HostResultOverlay<Expanded: View>: ViewModifier {
                             Button { isPresented = false } label: {
                                 Label("Close", systemImage: "xmark").labelStyle(.iconOnly).frame(width: 44, height: 44)
                             }
-                            .buttonStyle(.glass)
+                            .buttonStyle(HostGlassButtonStyle(shape: .circle))
                             .keyboardShortcut(.cancelAction)
                             .accessibilityLabel("Close")
                             .accessibilityIdentifier("close-full-result")
@@ -240,12 +243,12 @@ private struct HostResultOverlay<Expanded: View>: ViewModifier {
                     }
                     .padding(12)
                     .frame(maxWidth: 760)
-                    .hostGlassCard(cornerRadius: 26)
+                    .hostGlassCard(cornerRadius: 26, blurScale: 1)
                     .matchedGeometryEffect(id: "result-pane", in: namespace, isSource: true)
                     .padding(20)
                     .accessibilityAddTraits(.isModal)
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(10)
             }
         }

@@ -18,3 +18,5 @@
 产品源码的原基准为`f57a37729d1cc759d995df68b2439d6e86c6ab71`；进一步改动前的基线commit为`4e8792822dcdfdfc6cadc1c78dfe0091c1c6944d`。当前状态以根目录PROJECT_STATUS.md为准。
 
 2026-10-28新增入口：[跨平台对齐](platform-parity-2026-10-28.md)、[数据清理与恢复](maintenance-2026-10-28.md)。当前功能和观感基准为Web提交`6272fd1`，历史原基准只用于追溯。
+
+当前暂停入口：[原生观感修正](native-visual-refinement-2026-10-28.md)、`data/native-visual-refinement-2026-10-28/pause-checkpoint.json`。模糊仍未通过实际窗口验收，其他恢复事项见该记录。
