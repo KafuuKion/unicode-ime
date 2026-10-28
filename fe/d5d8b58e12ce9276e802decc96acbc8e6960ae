@@ -1,0 +1,25 @@
+docs/maintenance-2026-10-28.md
+  s_4e3704fce5f96a::t_e93b8d74150bd8 41-44
+data/maintenance-2026-10-28/storage-audit.json
+  s_4e3704fce5f96a::t_e93b8d74150bd8 71-87
+PROJECT_STATUS.md
+  s_4e3704fce5f96a::t_e93b8d74150bd8 9,15
+data/maintenance-2026-10-28/post-commit-ai-archive.json
+  s_4e3704fce5f96a::t_9b5713f87ebf5d 1-2120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "fed5d8b58e12ce9276e802decc96acbc8e6960ae",
+  "prompts": {},
+  "sessions": {
+    "s_4e3704fce5f96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a180d2-5eda-7ae2-a7bd-d4bc9337ce5a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
