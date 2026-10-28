@@ -38,3 +38,7 @@ python3 scripts/maintenance/archive-local-data.py --restore data/visual-restorat
 `scripts/implementation-2026-10-13/browser-parity.mjs`已支持原路径缺失时直接从归档读取两份浏览器原始结果，无需解包。视觉恢复说明中的Claude基线引用已更新。旧报告中的其他原始文件路径可按本清单定位，已跟踪的摘要和图像链接保持可用。
 
 重新生成Web测试输出使用`cd Web && npm test`。本轮已重建并通过49项测试，旧profile和手写原型不会随测试重建。归档脚本拒绝覆盖已有压缩包，也拒绝用新盘点覆盖已验证的恢复清单。
+
+本轮代码提交后，工具将原活跃辅助日志标为已结束，且明确对应提交`29438a6`。另有12,497,938字节已迁入`session-closed-ai-logs.zip`（2,487,508字节），逐文件SHA256通过；恢复映射为`data/maintenance-2026-10-28/post-commit-ai-archive.json`。当前活跃目录继续保留。
+
+最终项目目录约86MiB（含本地恢复归档），约186MiB为清理前四舍五入测量。本轮编译、单元测试及失败Runner的诊断包位于系统临时目录`unicode-ime-*20261028*`，不纳入此目录比较；本项不声称整台电脑的净可用空间增量。

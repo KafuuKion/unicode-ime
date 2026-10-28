@@ -68,5 +68,21 @@
       "path": "data/visual-restoration-2026-10-23/browser-observations.json"
     }
   },
-  "history_largest_scope_correction": "450 KiB was the largest blob across all auxiliary refs; main history largest blob is 204736 bytes."
+  "history_largest_scope_correction": "450 KiB was the largest blob across all auxiliary refs; main history largest blob is 204736 bytes.",
+  "final_project_allocated_bytes": 90247168,
+  "final_git_allocated_bytes": 27426816,
+  "final_git_count_objects": [
+    "count: 0",
+    "size: 0 bytes",
+    "in-pack: 2295",
+    "packs: 2",
+    "size-pack: 25.56 MiB",
+    "prune-packable: 0",
+    "garbage: 0",
+    "size-garbage: 0 bytes"
+  ],
+  "final_fsck_exit": 0,
+  "implementation_commit": "29438a6792c4e92f47197392c8f8c00456ba373a",
+  "post_commit_archive": "data/maintenance-2026-10-28/post-commit-ai-archive.json",
+  "measurement": "du allocated blocks inside project; not whole-machine net free-space change"
 }
