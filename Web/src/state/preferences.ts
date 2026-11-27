@@ -1,5 +1,6 @@
 import type { DakutenCategory } from '../core/dakuten.js';
 import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
+import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS, type InterleavePosition } from '../core/interleave.js';
 import { TEXT_STYLES, type TextStyleId } from '../core/textStyles.js';
 import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
@@ -26,6 +27,9 @@ export interface Preferences {
   zalgoSkipWhitespace: boolean;
   selectedOverlay: string;
   dakutenCategories: DakutenCategory[];
+  hanFrom: HanRegion;
+  hanTo: HanRegion;
+  hanRegionalTerms: boolean;
   fileLimitMiB: number;
   blurRadiusPx: number;
 }
@@ -34,7 +38,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   locale:'en', theme:'system', appearance:'snowMiku', autoUpdate:true, selectedStyle:'sans', favoriteStyles:[], escapeFormat:'utf16', escapeMode:'common',
   interleaveCharacter:'space', interleaveCustom:'', interleavePosition:'betweenAll',
   zalgoCount:3, zalgoPlacement:'both', zalgoSkipWhitespace:false, selectedOverlay:'overline',
-  dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'], fileLimitMiB:1,
+  dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'],
+  hanFrom:'cn', hanTo:'tw', hanRegionalTerms:false, fileLimitMiB:1,
   blurRadiusPx:14,
 };
 
@@ -43,6 +48,7 @@ const STYLE_IDS=TEXT_STYLES.map(style=>style.id);
 const INTERLEAVE_IDS=INTERLEAVE_CHARACTERS.map(character=>character.id);
 const OVERLAY_IDS=COMBINING_EFFECTS.map(effect=>effect.id);
 const DAKUTEN_CATEGORIES:readonly DakutenCategory[]=['lettersKanaHanNumbers','punctuationAndSymbols','emoji','whitespace'];
+export const HAN_REGIONS: readonly HanRegion[] = ['cn', 'tw', 'hk', 'jp', 'kr'];
 function choice<T extends string>(value:unknown,allowed:readonly T[],fallback:T):T{return typeof value==='string'&&allowed.includes(value as T)?value as T:fallback;}
 function choices<T extends string>(value:unknown,allowed:readonly T[],fallback:readonly T[]):T[]{return Array.isArray(value)?[...new Set(value.filter((entry):entry is T=>typeof entry==='string'&&allowed.includes(entry as T)))]:[...fallback];}
 function boolean(value:unknown,fallback:boolean):boolean{return typeof value==='boolean'?value:fallback;}
@@ -50,6 +56,8 @@ function boundedNumber(value:unknown,minimum:number,maximum:number,fallback:numb
 export function normalizePreferences(value:unknown,browserLocale:LocaleId):Preferences{
   const stored=value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
   const defaults=DEFAULT_PREFERENCES;
+  const hanFrom=choice(stored.hanFrom,HAN_REGIONS,defaults.hanFrom);
+  const hanTo=choice(stored.hanTo,HAN_REGIONS,defaults.hanTo);
   return {
     locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
     theme:choice(stored.theme,['system','light','dark'],defaults.theme),
@@ -67,6 +75,9 @@ export function normalizePreferences(value:unknown,browserLocale:LocaleId):Prefe
     zalgoSkipWhitespace:boolean(stored.zalgoSkipWhitespace,defaults.zalgoSkipWhitespace),
     selectedOverlay:choice(stored.selectedOverlay,OVERLAY_IDS,defaults.selectedOverlay),
     dakutenCategories:choices(stored.dakutenCategories,DAKUTEN_CATEGORIES,defaults.dakutenCategories),
+    hanFrom,
+    hanTo,
+    hanRegionalTerms:boolean(stored.hanRegionalTerms,defaults.hanRegionalTerms) && supportsRegionalTerms(hanFrom,hanTo),
     fileLimitMiB:boundedNumber(stored.fileLimitMiB,1,100,defaults.fileLimitMiB),
     blurRadiusPx:Math.round(boundedNumber(stored.blurRadiusPx,0,42,defaults.blurRadiusPx)),
   };

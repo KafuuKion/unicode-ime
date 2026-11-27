@@ -301,3 +301,13 @@
 "iOS may expose only part of a field and can block custom keyboards in secure, phone, or app-restricted fields." = "iOSが提供する入力欄のテキストは一部に限られる場合があります。セキュリティ・電話・アプリ側の制限がある入力欄ではカスタムキーボードを使えません。";
 "space" = "スペース";
 "雪ミク" = "雪ミク";
+"CJK Han Character Conversion" = "CJK漢字の相互変換";
+"Convert Han Characters" = "漢字を変換";
+"Source Region" = "変換元";
+"Target Region" = "変換先";
+"Convert Regional Terms" = "地域ごとの用語も変換";
+"Simplified Chinese (Mainland China)" = "中国大陸（簡体字）";
+"Traditional Chinese (Taiwan)" = "台湾（繁体字）";
+"Traditional Chinese (Hong Kong)" = "香港（繁体字）";
+"Japanese Kanji" = "日本の漢字";
+"Korean Hanja" = "韓国の漢字";

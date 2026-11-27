@@ -58,18 +58,22 @@ internal enum WidthConverter {
     }
 
     static func fullwidth(_ input: String) -> String {
-        convertKana(input, convert: { String(toWide[$0] ?? $0) }, joins: isNarrowKana)
+        convertKana(input, convert: { String(toWide[$0] ?? $0) }, joins: { scalar, _ in isNarrowKana(scalar) })
     }
 
     static func hiragana(_ input: String) -> String {
         func convert(_ scalar: Unicode.Scalar) -> String {
             hiraganaScalar(isNarrowKana(scalar) ? toWide[scalar] ?? scalar : scalar)
         }
-        return convertKana(input, convert: convert, joins: { Array(convert($0).unicodeScalars) != [$0] })
+        return convertKana(input, convert: convert, joins: changesScalar)
     }
 
     static func katakana(_ input: String) -> String {
-        convertKana(input, convert: katakanaScalar, joins: { Array(katakanaScalar($0).unicodeScalars) != [$0] })
+        convertKana(input, convert: katakanaScalar, joins: changesScalar)
+    }
+
+    private static func changesScalar(_ scalar: Unicode.Scalar, _ replacement: String) -> Bool {
+        !replacement.unicodeScalars.elementsEqual(CollectionOfOne(scalar))
     }
 
     private static func isNarrowKana(_ scalar: Unicode.Scalar) -> Bool {
@@ -95,7 +99,7 @@ internal enum WidthConverter {
     private static func convertKana(
         _ input: String,
         convert: (Unicode.Scalar) -> String,
-        joins: (Unicode.Scalar) -> Bool
+        joins: (Unicode.Scalar, String) -> Bool
     ) -> String {
         let scalars = Array(input.unicodeScalars)
         var result = ""
@@ -103,13 +107,14 @@ internal enum WidthConverter {
         var index = 0
         while index < scalars.count {
             let scalar = scalars[index]
-            if joins(scalar), index + 1 < scalars.count,
+            let replacement = convert(scalar)
+            if joins(scalar, replacement), index + 1 < scalars.count,
                let mark = voicing(scalars[index + 1]),
                isNarrowKana(scalar) || mark == scalars[index + 1] {
-                result += (convert(scalar) + String(mark)).precomposedStringWithCanonicalMapping
+                result += (replacement + String(mark)).precomposedStringWithCanonicalMapping
                 index += 2
             } else {
-                result += convert(scalar)
+                result += replacement
                 index += 1
             }
         }

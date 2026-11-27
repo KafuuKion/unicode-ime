@@ -8,8 +8,27 @@ import { decodePunycode, encodePunycode } from '../src/core/punycode.js';
 test('percent conversion preserves ASCII and strictly decodes UTF-8 runs',()=>{
   assert.equal(encodePercent('ASCII % + é你😀'),'ASCII % + %C3%A9%E4%BD%A0%F0%9F%98%80');
   assert.equal(decodePercent('left=%41, word=%c3%a9, han=%E4%BD%A0'),'left=A, word=é, han=你');
+  assert.equal(decodePercent('%EF%BB%BF%41/%EF%BB%BF'), '\uFEFFA/\uFEFF');
+  assert.equal(decodePercent(encodePercent('\uFEFF A\uFEFF B')), '\uFEFF A\uFEFF B');
+  assert.throws(() => decodePercent('%A😀'), /Invalid percent escape: %A😀/);
   assert.throws(()=>decodePercent('%G0'),/Invalid percent escape/);
   assert.throws(()=>decodePercent('%C3%28'),/valid UTF-8/);
+});
+
+test('malformed fixed-width escapes preserve whole supplementary scalars in issue details', () => {
+  const input = '\\uABC😀 \\u1😀BC \\u0041';
+  assert.deepEqual(decodeEscapes(input, 'common'), {
+    output: '\\uABC😀 \\u1😀BC A',
+    issues: [
+      {code: 'invalidUnicodeEscape', detail: '\\uABC😀'},
+      {code: 'invalidUnicodeEscape', detail: '\\u1😀BC'},
+    ],
+  });
+});
+
+test('Punycode supports long inputs without relying on JavaScript argument limits', () => {
+  const input = 'é'.repeat(150_000);
+  assert.equal(decodePunycode(encodePunycode(input)), input);
 });
 
 test('all escape formats encode and common/broad modes decode',()=>{

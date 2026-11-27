@@ -10,22 +10,14 @@ internal enum IDNConverter {
     static func encode(_ input: String) throws -> String {
         let prepared = try prepare(input)
         let asciiDomain = try platformASCIIHost(for: prepared.body)
-        let labels = try validatedASCIILabels(asciiDomain, expectedCount: prepared.labels.count)
-        return labels.joined(separator: ".") + (prepared.hasTrailingRootDot ? "." : "")
+        _ = try validatedUnicodeLabels(asciiDomain, expectedCount: prepared.labels.count)
+        return asciiDomain + (prepared.hasTrailingRootDot ? "." : "")
     }
 
     static func decode(_ input: String) throws -> String {
         let prepared = try prepare(input)
         let asciiDomain = try platformASCIIHost(for: prepared.body)
-        let labels = try validatedASCIILabels(asciiDomain, expectedCount: prepared.labels.count)
-
-        let decodedLabels = try labels.map { label in
-            if label.hasPrefix(acePrefix) {
-                return try decodedALabel(label)
-            }
-            return label
-        }
-
+        let decodedLabels = try validatedUnicodeLabels(asciiDomain, expectedCount: prepared.labels.count)
         return decodedLabels.joined(separator: ".") + (prepared.hasTrailingRootDot ? "." : "")
     }
 
@@ -108,7 +100,7 @@ internal enum IDNConverter {
         return asciiDomain
     }
 
-    private static func validatedASCIILabels(
+    private static func validatedUnicodeLabels(
         _ domain: String,
         expectedCount: Int
     ) throws -> [String] {
@@ -161,7 +153,7 @@ internal enum IDNConverter {
             }
         }
 
-        return labels
+        return unicodeLabels
     }
 
     private static func decodedALabel(_ label: String) throws -> String {

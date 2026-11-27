@@ -11,7 +11,7 @@ let package = Package(
         )
     ],
     targets: [
-        .target(name: "UnicodeCore"),
+        .target(name: "UnicodeCore", resources: [.copy("Resources/HanConversion")]),
         .testTarget(
             name: "UnicodeCoreTests",
             dependencies: ["UnicodeCore"]

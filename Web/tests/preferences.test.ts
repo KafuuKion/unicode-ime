@@ -23,6 +23,19 @@ test('styles that moved to Transformations leave the stored selection and favori
   assert.deepEqual(preferences.favoriteStyles,['sans']);
 });
 
+test('Han preferences retain regional terms only for supported directions',()=>{
+  const restored = normalizePreferences({hanFrom:'tw',hanTo:'cn',hanRegionalTerms:true},'en');
+  assert.equal(restored.hanFrom,'tw');
+  assert.equal(restored.hanTo,'cn');
+  assert.equal(restored.hanRegionalTerms,true);
+
+  const unsupported = normalizePreferences({hanFrom:'jp',hanTo:'kr',hanRegionalTerms:true},'en');
+  assert.equal(unsupported.hanFrom,'jp');
+  assert.equal(unsupported.hanTo,'kr');
+  assert.equal(unsupported.hanRegionalTerms,false);
+  assert.deepEqual(normalizePreferences({hanFrom:'unknown',hanTo:null,hanRegionalTerms:'true'},'en'),DEFAULT_PREFERENCES);
+});
+
 test('numeric preferences stay within UI limits',()=>{
   assert.equal(normalizePreferences({zalgoCount:99,fileLimitMiB:101,blurRadiusPx:99},'en').zalgoCount,15);
   assert.equal(normalizePreferences({zalgoCount:-1,fileLimitMiB:-4,blurRadiusPx:-9},'en').fileLimitMiB,1);

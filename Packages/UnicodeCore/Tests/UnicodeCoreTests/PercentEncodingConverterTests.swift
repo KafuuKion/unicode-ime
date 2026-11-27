@@ -25,6 +25,9 @@ struct PercentEncodingConverterTests {
         )
         #expect(try PercentEncodingConverter.decode("plain ASCII and 文字") == "plain ASCII and 文字")
         #expect(try PercentEncodingConverter.decode("").isEmpty)
+        #expect(try PercentEncodingConverter.decode("%EF%BB%BF%41/%EF%BB%BF") == "\u{FEFF}A/\u{FEFF}")
+        let withBOM = "\u{FEFF} A\u{FEFF} B"
+        #expect(try PercentEncodingConverter.decode(PercentEncodingConverter.encode(withBOM)) == withBOM)
     }
 
     @Test("Incomplete and nonhex percent escapes throw their visible fragment")
@@ -40,6 +43,9 @@ struct PercentEncodingConverterTests {
         }
         #expect(throws: UnicodeConversionError.invalidPercentEncoding("%2Z")) {
             try PercentEncodingConverter.decode("%41%2Z")
+        }
+        #expect(throws: UnicodeConversionError.invalidPercentEncoding("%A😀")) {
+            try PercentEncodingConverter.decode("%A😀")
         }
     }
 

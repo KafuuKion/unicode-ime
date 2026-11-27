@@ -583,7 +583,7 @@ dialog::backdrop { display: none; }
 .disclosure.open { grid-template-rows: 1fr; }
 .disclosure-inner { min-block-size: 0; overflow: hidden; }
 .controls {
-  margin: 8px 14px 16px;
+  margin: 16px 14px;
   padding: 4px 16px;
   border-radius: var(--radius-m);
   background: var(--tray);
@@ -617,8 +617,15 @@ dialog::backdrop { display: none; }
 .field-label { flex: 1 1 auto; min-inline-size: 0; font-size: 16px; line-height: 21px; }
 .field.stacked, .field.slider-field { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding-block: 12px; }
 .check-field { cursor: pointer; }
+.check-field:has(:disabled) { cursor: default; color: var(--ink-3); }
+.check-field > :disabled { cursor: default; opacity: .5; }
 .field > select { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 62%; }
 .field > .text-field { flex: 0 1 15rem; min-inline-size: 0; }
+
+@media (max-width: 759px) {
+  .han-region-field { flex-direction: column; align-items: stretch; }
+  .han-region-field > select { max-inline-size: 100%; }
+}
 
 select {
   appearance: none;
@@ -845,6 +852,7 @@ select option { color: CanvasText; background: Canvas; }
 }
 .result-head { grid-area: head; min-inline-size: 0; padding-inline-start: 12px; }
 .result-messages { grid-area: messages; display: grid; gap: 6px; padding: 8px 12px 0; }
+.result-notes { display: grid; gap: 6px; }
 .result-output { grid-area: output; }
 .result-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
 
@@ -976,22 +984,10 @@ select option { color: CanvasText; background: Canvas; }
 .field-title { font-size: 16px; line-height: 21px; }
 .field-detail { color: var(--ink-2); font-size: 13px; line-height: 18px; }
 .switch-field { cursor: pointer; padding-block: 10px; }
-/* A full-bleed row like the list rows: the highlight reaches the group's edges and follows its corners;
-   the separator stays inset, drawn as a pseudo-element so it sits above the highlight. */
-.settings-group > .field.action-field {
-  position: relative;
-  inline-size: calc(100% + 32px);
-  margin-inline: -16px;
-  padding: 10px 16px;
-  border-block-start: 0;
-  color: var(--ink);
-  transition: background-color 180ms ease;
-}
-.settings-group > .action-field:last-child { margin-block-end: -2px; padding-block-end: 12px; border-end-start-radius: var(--radius-m); border-end-end-radius: var(--radius-m); }
-.settings-group > .action-field:first-child { margin-block-start: -2px; padding-block-start: 12px; border-start-start-radius: var(--radius-m); border-start-end-radius: var(--radius-m); }
-.settings-group > * + .action-field::before { content: ""; position: absolute; inset: 0 16px auto; block-size: 1px; background: var(--hairline); }
-.action-field:focus-visible { outline-offset: -2px; }
-.action-field .icon { color: var(--tint); }
+.settings-actions { display: flex; gap: 8px; padding-block: 12px; }
+.settings-actions .pill-button { min-inline-size: 0; padding-inline: clamp(10px, 3vw, 18px); overflow-wrap: anywhere; }
+.settings-actions .pill-button:disabled { opacity: .55; }
+.settings-group > .settings-action-status { border: 0; padding-block-end: 12px; color: var(--ink-2); font-size: 13px; line-height: 18px; }
 .settings-footnote { padding: 0 8px; color: var(--ink-3); font-size: 12px; line-height: 17px; }
 
 /* Notices float over the reading column, just above the dock. */
@@ -1062,14 +1058,13 @@ select option { color: CanvasText; background: Canvas; }
   .style-row:not(.selected):hover { background: var(--fill-hover); }
   .star:hover .icon { color: var(--pink); }
   .star:hover { background: var(--fill-hover); }
-  .settings-group > .action-field:hover { background: var(--fill-hover); }
   .segment:hover:not([aria-pressed="true"]) { color: var(--ink); }
   .settings-trigger:hover { background: linear-gradient(var(--hover-veil), var(--hover-veil)), var(--glass-sheen), var(--glass-tint); }
 }
 :is(.icon-button, .action-button, .pill-button, .nav-item, .settings-trigger):active:not(:disabled) { scale: .94; }
 :is(.action-button, .pill-button, .close-button, .read-clipboard):active:not(:disabled):not(.action-copy, .prominent) { background: linear-gradient(var(--fill-press), var(--fill-press)), var(--bead); }
 :is(.action-copy, .pill-button.prominent):active:not(:disabled) { filter: brightness(.94); }
-.row:not(.selected, .style-row) > .row-main:active, .style-row:not(.selected):has(> .row-main:active), .settings-group > .action-field:active { background: var(--fill-press); }
+.row:not(.selected, .style-row) > .row-main:active, .style-row:not(.selected):has(> .row-main:active) { background: var(--fill-press); }
 
 /* Phone: a large title under a floating toolbar, the dock above the navigation capsule at the bottom. */
 @media (max-width: 759px) {
@@ -1405,7 +1400,7 @@ select option { color: CanvasText; background: Canvas; }
   .row, .row.selected, .transformation-row.selected > .row-main { background: Canvas; }
   .text-field, .number-field, select { background: Field; color: FieldText; }
   .icon-button, .action-button, .pill-button { background: ButtonFace; color: ButtonText; box-shadow: none; }
-  .nav-item, .settings-trigger, .segment, .nav-item .icon, .settings-trigger .icon, .action-field .icon, .action-clear .icon { color: ButtonText; }
+  .nav-item, .settings-trigger, .segment, .nav-item .icon, .settings-trigger .icon, .action-clear .icon { color: ButtonText; }
   .toolbar .icon-button:disabled { color: GrayText; opacity: 1; }
   .icon { forced-color-adjust: auto; }
   .nav-item[aria-current="page"], .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }

@@ -149,3 +149,7 @@ Fade her by the measure that shrinks her, never by a width breakpoint. Where the
 Have the service worker fetch everything it caches with `cache: 'no-cache'`. Without it, a server that sends no `Cache-Control` let the browser treat the previous build's files as fresh, and an update sealed them into the new version's cache: a preview kept showing the removed wash and column after a rebuild.
 
 Give the manifest the default design's Light canvas, `#fff8f0`, as both its background and theme colour. This supersedes the dark `#141b1b` relaunch fallback in "Dark resume startup background" and the `#35c7c3` theme colour. With Snow Miku as the default, those Liquid Glass colours put a dark splash before a first launch's cream page. The manifest holds one colour pair and cannot follow a saved preference, so a launch restoring Dark or Liquid Glass can show the cream canvas briefly before its own page renders; the user accepted that trade-off on 2026-10-26. The inline startup background still restores the saved design and theme.
+
+## Card title balloons (2026-11-26)
+
+The Snow Miku editor and titled catalog groups each display one balloon beside the title. This supersedes alternating group corners and the editor’s trailing balloon. Each balloon keeps the existing leading placement, size, artwork and random tilt. The Results dock retains its original placement and compact visibility.

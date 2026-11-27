@@ -1,5 +1,8 @@
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
+import { deepStrictEqual } from 'node:assert';
+import { pathToFileURL } from 'node:url';
 
 // `npm run build` writes the public site to dist/. `npm run build:local` writes a personal edition to
 // dist-local/: the same site plus licensed character art, which stays outside Git and is never deployed.
@@ -10,8 +13,11 @@ const deploymentVersion=(process.env.CF_PAGES_COMMIT_SHA??process.env.GITHUB_SHA
 const serviceWorkerSource=await readFile('public/service-worker.js','utf8');
 const marker='__BUILD_VERSION__';
 const designMarker='/* __DESIGN_ASSETS__ */{}';
-if(!serviceWorkerSource.includes(marker))throw new Error(`Missing ${marker} in public/service-worker.js`);
-if(!serviceWorkerSource.includes(designMarker))throw new Error(`Missing ${designMarker} in public/service-worker.js`);
+const hanMarker='/* __HAN_FILES__ */[]';
+const shellMarker='/* __SHELL_ASSETS__ */[]';
+for (const required of [marker, designMarker, hanMarker, shellMarker]) {
+  if (!serviceWorkerSource.includes(required)) throw new Error(`Missing ${required} in public/service-worker.js`);
+}
 let html=await readFile('index.html','utf8');
 if(local){
   const tag='<html lang="en">';
@@ -20,11 +26,28 @@ if(local){
 }
 const files=async dir=>(await readdir(dir,{recursive:true,withFileTypes:true})).filter(entry=>entry.isFile()).map(entry=>join(entry.parentPath,entry.name));
 const url=path=>`./${relative(out,path).split('\\').join('/')}`;
+const hanSource = '../Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion';
+const routes = JSON.parse(await readFile(join(hanSource, 'routes.json'), 'utf8'));
+const { default: webRoutes } = await import(pathToFileURL(join(out, 'assets/core/hanConversionRoutes.js')).href);
+deepStrictEqual(webRoutes, routes, 'Web and Swift Han routes differ. Run scripts/generate-han-conversion.py.');
+const { stageFiles } = routes;
+const hanDestination = join(out, 'assets/core/han');
+const shellFiles = {
+  'styles.css': 'src/styles.css',
+  'manifest.webmanifest': 'public/manifest.webmanifest',
+  'icon.svg': 'public/icon.svg',
+  'OpenCC-LICENSE.txt': join(hanSource, 'OpenCC-LICENSE.txt'),
+};
+await mkdir(hanDestination, { recursive: true });
 await Promise.all([
   writeFile(`${out}/index.html`,html),
-  cp('src/styles.css', `${out}/styles.css`),
-  cp('public/manifest.webmanifest', `${out}/manifest.webmanifest`),
-  cp('public/icon.svg', `${out}/icon.svg`),
+  ...Object.entries(shellFiles).map(([name, source]) => cp(source, join(out, name))),
+  ...Object.entries(stageFiles).map(async ([id, name]) => {
+    const bytes = await readFile(join(hanSource, `${id}.json`));
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    if (name !== `${id}-${hash}.json`) throw new Error(`Han dictionary is out of date: ${id}`);
+    await writeFile(join(hanDestination, name), bytes);
+  }),
   // Designs may carry files besides their modules, such as SVG artwork.
   ...(await files('src/designs')).filter(path=>extname(path)!=='.ts').map(path=>cp(path,join(out,'assets',relative('src',path)))),
 ]);
@@ -44,15 +67,16 @@ if(local){
 const isDesign=path=>path.startsWith('./assets/designs/');
 const designs={};
 for(const id of await readdir(`${out}/assets/designs`))designs[id]=(await files(`${out}/assets/designs/${id}`)).map(url).sort();
-const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion).replace(designMarker,JSON.stringify(designs));
+const hanFiles = Object.values(stageFiles).map(name => url(join(hanDestination, name))).sort();
+const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
+const shellModules=emitted.filter(path=>!isDesign(path)).sort();
+const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), ...shellModules];
+const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion)
+  .replace(designMarker,JSON.stringify(designs)).replace(hanMarker,JSON.stringify(hanFiles))
+  .replace(shellMarker,JSON.stringify(shellAssets));
 if(serviceWorker.includes(marker))throw new Error(`Failed to replace ${marker} in service worker build output`);
 await writeFile(`${out}/service-worker.js`,serviceWorker);
-const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
-const missing=emitted.filter(path=>!isDesign(path)&&!serviceWorker.includes(`'${path}'`));
-if(missing.length)throw new Error(`Service worker SHELL is missing: ${missing.join(', ')}`);
-const precachedDesigns=emitted.filter(path=>isDesign(path)&&serviceWorker.includes(`'${path}'`));
-if(precachedDesigns.length)throw new Error(`Designs load on demand and must stay out of SHELL: ${precachedDesigns.join(', ')}`);
-for(const path of emitted.filter(path=>!isDesign(path))){
+for(const path of shellModules){
   const source=await readFile(join(out,path),'utf8');
   if(/(?:from|import)\s*['"][^'"]*\/designs\//.test(source))throw new Error(`${path} imports a design statically; use import()`);
 }

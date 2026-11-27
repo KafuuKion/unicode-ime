@@ -1,9 +1,12 @@
+import { isHanReady, prepareHanConversion, restoreHanConversion } from '../core/han.js';
 import type { TransformationId } from '../core/operations.js';
 import { loadPreferences, type Preferences } from './preferences.js';
 
 export type SectionId = 'styles'|'transformations'|'escapes';
 export interface Selection { readonly start: number; readonly end: number; readonly revision: number; }
 interface Snapshot { readonly text: string; readonly action: string; }
+export type HanDictionaryStatus = 'unloaded'|'checking'|'loading'|'failed';
+interface HanRequest { readonly route: string; status: 'checking'|'loading'|'failed'; }
 
 export class AppModel {
   draft = 'Hello · 你好 · こんにちは · 안녕하세요 · 👋';
@@ -16,6 +19,50 @@ export class AppModel {
   readonly preferences: Preferences = loadPreferences();
   private past: Snapshot[] = [];
   private future: Snapshot[] = [];
+  private hanRequest: HanRequest | null = null;
+
+  private get hanRoute(): string {
+    const { hanFrom, hanTo, hanRegionalTerms } = this.preferences;
+    return `${hanFrom}>${hanTo}:${hanRegionalTerms}`;
+  }
+
+  get hanDictionaryStatus(): HanDictionaryStatus | null {
+    const { hanFrom, hanTo, hanRegionalTerms } = this.preferences;
+    if (isHanReady(hanFrom, hanTo, hanRegionalTerms)) return null;
+    return this.hanRequest?.route === this.hanRoute ? this.hanRequest.status : 'unloaded';
+  }
+
+  private get usesHan(): boolean {
+    return this.activeSection === 'transformations' && this.selectedTransformation === 'hanConvert';
+  }
+
+  restoreHanDictionary(afterBulkDownload = false): Promise<void> | null {
+    if (afterBulkDownload) this.hanRequest = null;
+    if (!this.usesHan || this.hanDictionaryStatus !== 'unloaded') return null;
+    const { hanFrom, hanTo, hanRegionalTerms } = this.preferences;
+    const request: HanRequest = { route: this.hanRoute, status: 'checking' };
+    this.hanRequest = request;
+    const finish = (): void => {
+      if (this.hanRequest === request) this.hanRequest = null;
+    };
+    return restoreHanConversion(hanFrom, hanTo, hanRegionalTerms).then(finish, finish);
+  }
+
+  /** Starts loading from an explicit Han action, independently of preview calculation. */
+  prepareHanDictionary(): Promise<void> | null {
+    if (!this.usesHan) return null;
+    const status = this.hanDictionaryStatus;
+    if (!status || status === 'loading') return null;
+
+    const { hanFrom, hanTo, hanRegionalTerms } = this.preferences;
+    const request: HanRequest = { route: this.hanRoute, status: 'loading' };
+    this.hanRequest = request;
+    return prepareHanConversion(hanFrom, hanTo, hanRegionalTerms).then(() => {
+      if (this.hanRequest === request) this.hanRequest = null;
+    }, () => {
+      if (this.hanRequest === request) request.status = 'failed';
+    });
+  }
 
   static randomSeed(): bigint {
     const values = crypto.getRandomValues(new Uint32Array(2));

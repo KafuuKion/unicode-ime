@@ -1,0 +1,31 @@
+{
+  "workingTreeFilesBeforeAuditReport": 335,
+  "byRoot": {
+    ".githooks": 1,
+    ".gitignore": 1,
+    ".kiro": 11,
+    "PROJECT_STATUS.md": 1,
+    "Packages": 54,
+    "Shared": 4,
+    "Unicode IME": 18,
+    "Unicode IME Keyboard": 11,
+    "Unicode IME.xcodeproj": 2,
+    "Unicode IMETests": 2,
+    "Unicode IMEUITests": 3,
+    "Web": 53,
+    "data": 131,
+    "docs": 17,
+    "scripts": 25,
+    "semantic-review": 1
+  },
+  "syntaxChecks": {
+    "JSON": 78,
+    "Python AST": 14,
+    "XML": 2,
+    "bash": 4,
+    "node": 15,
+    "plutil": 8,
+    "swiftc": 5
+  },
+  "syntaxFailures": []
+}

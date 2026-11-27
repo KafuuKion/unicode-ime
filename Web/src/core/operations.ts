@@ -5,11 +5,12 @@ import { decodeIDN, encodeIDN } from './idn.js';
 import { interleave, type InterleavePosition } from './interleave.js';
 import { decodePercent, encodePercent } from './percent.js';
 import { transformFraction, type FractionStyle } from './fractions.js';
+import { convertHan, type HanRegion } from './han.js';
 import { toTagCharacters } from './tag.js';
 import { toFullwidth, toHalfwidth, toHiragana, toKatakana } from './width.js';
 
-export type TransformationId = 'dakuten'|'handakuten'|'halfwidth'|'fullwidth'|'hiragana'|'katakana'|'interleave'|'zalgo'|'fixedOverlay'|'percentEncode'|'percentDecode'|'fractionSuperSubscript'|'fractionPlainSlash'|'fractionNumerator'|'fractionDenominator'|'fractionVulgar'|'idnEncode'|'idnDecode'|'brailleEncode'|'brailleDecode'|'tag';
-export type TransformationGroupId = 'kanaMarks'|'width'|'interleave'|'overlays'|'percent'|'fractions'|'idn'|'braille'|'tag';
+export type TransformationId = 'dakuten'|'handakuten'|'halfwidth'|'fullwidth'|'hiragana'|'katakana'|'hanConvert'|'interleave'|'zalgo'|'fixedOverlay'|'percentEncode'|'percentDecode'|'fractionSuperSubscript'|'fractionPlainSlash'|'fractionNumerator'|'fractionDenominator'|'fractionVulgar'|'idnEncode'|'idnDecode'|'brailleEncode'|'brailleDecode'|'tag';
+export type TransformationGroupId = 'kanaMarks'|'width'|'han'|'interleave'|'overlays'|'percent'|'fractions'|'idn'|'braille'|'tag';
 export interface TransformationDescriptor { readonly id: TransformationId; readonly group: TransformationGroupId; }
 
 export const TRANSFORMATIONS: readonly TransformationDescriptor[] = [
@@ -19,6 +20,7 @@ export const TRANSFORMATIONS: readonly TransformationDescriptor[] = [
   {id:'fullwidth',group:'width'},
   {id:'hiragana',group:'width'},
   {id:'katakana',group:'width'},
+  {id:'hanConvert',group:'han'},
   {id:'interleave',group:'interleave'},
   {id:'zalgo',group:'overlays'},
   {id:'fixedOverlay',group:'overlays'},
@@ -45,6 +47,9 @@ export interface OperationOptions {
   readonly zalgoSeed: bigint;
   readonly overlayMarks: string;
   readonly dakutenCategories: ReadonlySet<DakutenCategory>;
+  readonly hanFrom: HanRegion;
+  readonly hanTo: HanRegion;
+  readonly hanRegionalTerms: boolean;
 }
 
 const fractionStyles: Partial<Record<TransformationId, FractionStyle>> = {
@@ -62,6 +67,7 @@ export function applyTransformation(input: string, id: TransformationId, options
     case 'fullwidth': return toFullwidth(input);
     case 'hiragana': return toHiragana(input);
     case 'katakana': return toKatakana(input);
+    case 'hanConvert': return convertHan(input,options.hanFrom,options.hanTo,options.hanRegionalTerms);
     case 'interleave': return interleave(input,options.interleaveSeparator,options.interleavePosition);
     case 'zalgo': return applyZalgo(input,options.zalgoCount,options.zalgoPlacement,options.zalgoSkipWhitespace,options.zalgoSeed);
     case 'fixedOverlay': return applyCombiningEffect(input,options.overlayMarks);

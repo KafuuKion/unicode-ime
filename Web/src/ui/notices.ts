@@ -94,15 +94,14 @@ export class UpdateController {
   }
 
   async check(manual: boolean): Promise<void> {
-    const ui = this.host.text.ui;
     if (manual) {
       this.manualRequested = true;
-      this.host.toast(ui.checkingUpdate);
+      this.host.toast(this.host.text.ui.checkingUpdate);
     }
     const registration = this.registration;
     if (!registration) {
       this.manualRequested = false;
-      if (manual) this.host.toast(ui.updateCheckFailed, true);
+      if (manual) this.host.toast(this.host.text.ui.updateCheckFailed, true);
       return;
     }
     try {
@@ -110,11 +109,11 @@ export class UpdateController {
       if (registration.waiting && (this.host.preferences.autoUpdate || this.manualRequested)) this.offer(registration.waiting);
       else if (!registration.installing) {
         this.manualRequested = false;
-        if (manual) this.host.toast(ui.updateCurrent);
+        if (manual) this.host.toast(this.host.text.ui.updateCurrent);
       }
     } catch {
       this.manualRequested = false;
-      if (manual) this.host.toast(ui.updateCheckFailed, true);
+      if (manual) this.host.toast(this.host.text.ui.updateCheckFailed, true);
     }
   }
 

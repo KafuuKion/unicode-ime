@@ -35,6 +35,14 @@ struct BrailleTransformerTests {
         #expect(UnicodeTransformer.decodeBraille("⠬ ⠙⠢⠎⠑") == "ing dense")
     }
 
+    @Test("Braille decodes long punctuation runs with the same contextual rules")
+    func decodeLongPunctuationRuns() {
+        let punctuation = String(repeating: "⠖", count: 16_384)
+        let decoded = String(repeating: "!", count: 16_384)
+        #expect(UnicodeTransformer.decodeBraille(punctuation) == decoded)
+        #expect(UnicodeTransformer.decodeBraille("⠃\(punctuation)⠉ \(punctuation)⠃") == "b\(decoded)c \(decoded)but")
+    }
+
     @Test("Braille round trips supported common English text")
     func supportedRoundTrip() {
         let input = "The quick brown fox said, \"I have 2 books!\""

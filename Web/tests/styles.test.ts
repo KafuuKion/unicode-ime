@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HOST_STYLE_ORDER, STYLE_GROUPS, styleTable, TEXT_STYLES, transformTextStyle } from '../src/core/textStyles.js';
+import { StylePreviews } from '../src/ui/result.js';
 
 const representative: Readonly<Record<string,string>> = {
   circled:'Ⓐⓐ0', negativeCircled:'🅐🅐⓿', mathBold:'𝐀𝐚𝟎',
@@ -35,4 +36,24 @@ test('backwards variants preserve graphemes', () => {
 
 test('style conversion preserves unsupported text without normalization',()=>{
   assert.equal(transformTextStyle('漢é👩🏽‍💻','sans'),'漢𝖾́👩🏽‍💻');
+});
+
+test('style previews update when their bounded head or tail changes', () => {
+  const previews = new StylePreviews();
+  const head = 'A'.repeat(239);
+  const tail = 'B'.repeat(239);
+  assert.equal(previews.setSource(head + '👋 middle 👋' + tail), true);
+  assert.equal(previews.get('sans'), transformTextStyle(head, 'sans'));
+  assert.equal(previews.get('invertedBackwards'), transformTextStyle(tail, 'invertedBackwards'));
+  assert.equal(previews.setSource(head + '👋 changed middle 👋' + tail), false);
+
+  assert.equal(previews.setSource('C' + head.slice(1) + '👋 middle 👋' + tail), true);
+  assert.equal(previews.get('sans'), transformTextStyle('C' + head.slice(1), 'sans'));
+  assert.equal(previews.get('invertedBackwards'), transformTextStyle(tail, 'invertedBackwards'));
+  assert.equal(previews.setSource(head + '👋 middle 👋' + tail.slice(1) + 'D'), true);
+  assert.equal(previews.get('invertedBackwards'), transformTextStyle(tail.slice(1) + 'D', 'invertedBackwards'));
+  assert.equal(previews.setSource(''), true);
+  assert.equal(previews.get('sans'), '');
+  assert.equal(previews.get('invertedBackwards'), '');
+  assert.equal(previews.setSource(''), false);
 });

@@ -30,7 +30,7 @@ internal enum Punycode {
         var bias = initialBias
 
         while handledCount < codePoints.count {
-            guard let nextCodePoint = codePoints.filter({ $0 >= codePoint }).min() else {
+            guard let nextCodePoint = codePoints.lazy.filter({ $0 >= codePoint }).min() else {
                 throw invalid("Punycode input cannot be encoded.")
             }
 

@@ -1,0 +1,230 @@
+{
+  "date": "2026-11-26",
+  "web": {
+    "publicBuild": true,
+    "localArtBuild": true,
+    "testsPassed": 72,
+    "typescript": true,
+    "baseline": "Public dist served at start of this request, including bulk-download settings.",
+    "layoutComparison": [
+      {
+        "viewportCssWidth": 1265,
+        "transformGroups": 10,
+        "oneBalloonPerTitle": true,
+        "changedTitleListOrGroupRectangles": 0,
+        "maxHorizontalGapCssPx": 0
+      },
+      {
+        "viewportCssWidth": 390,
+        "transformGroups": 10,
+        "oneBalloonPerTitle": true,
+        "changedTitleListOrGroupRectangles": 0,
+        "maxHorizontalGapCssPx": 0
+      }
+    ],
+    "localArtEditionGroupsChecked": 10,
+    "otherGroups": [
+      "editor",
+      "favorites during add/remove",
+      "styles",
+      "escapes",
+      "result dock, hidden when compact"
+    ],
+    "snowDarkOpacity": 1,
+    "liquidGlassOpacity": 0,
+    "pwaShellUrlsPerEdition": 34,
+    "samePwaShellSetAsBaseline": true,
+    "bundledHanStages": 15,
+    "dictionaryInShell": false,
+    "dictionaryRouteMismatchRejectedInBuild": true,
+    "removedTestOutputExcluded": true
+  },
+  "native": {
+    "swiftCoreTests": 98,
+    "swiftCoreSuites": 15,
+    "hostTests": 9,
+    "keyboardStateTests": 115,
+    "keyboardWiringChecks": 4,
+    "hostTitleAnchorFixtureRuns": 8,
+    "macOSBuildForTesting": true,
+    "iOSHostAndKeyboardSimulatorSDKBuild": true,
+    "rendersCompared": 81,
+    "renderCompositeSha256Before": "2affe4710b5f71ebf0cb05e5637308a88bc34e2d25aa0fe013a51d29a34bd419",
+    "renderCompositeSha256After": "2affe4710b5f71ebf0cb05e5637308a88bc34e2d25aa0fe013a51d29a34bd419"
+  },
+  "parity": {
+    "widthKanaStyleTag": {
+      "comparisons": 325775,
+      "groups": 86,
+      "allMatched": true,
+      "method": "SHA256 over each UTF-8 output, prefixed by its UInt32 little-endian byte length; order follows the generated fixture"
+    },
+    "han": {
+      "distinctWordListAndAdditionalInputs": 100393,
+      "routesAndModes": 31,
+      "wordListMembersAcrossRoutes": 3112183,
+      "mismatchRoutes": [],
+      "method": "Compare per-route UTF-8 output hashes for dictionary keys/values joined by | and five Unicode samples."
+    },
+    "focusedEdgeReview": {
+      "totals": {
+        "brailleEnc": {
+          "tested": 6,
+          "diffs": 2
+        },
+        "brailleDec": {
+          "tested": 4,
+          "diffs": 3
+        },
+        "fraction": {
+          "tested": 6,
+          "diffs": 3
+        },
+        "interleave": {
+          "tested": 2,
+          "diffs": 1
+        },
+        "interleaveWhitespace": {
+          "tested": 4,
+          "diffs": 1
+        },
+        "interleaveWords": {
+          "tested": 5,
+          "diffs": 0
+        },
+        "dakutenWhitespace": {
+          "tested": 4,
+          "diffs": 1
+        },
+        "dakutenSymbol": {
+          "tested": 4,
+          "diffs": 0
+        },
+        "zalgo": {
+          "tested": 1,
+          "diffs": 1
+        },
+        "idnEnc": {
+          "tested": 3306,
+          "diffs": 0
+        },
+        "idnDec": {
+          "tested": 3306,
+          "diffs": 0
+        },
+        "punyEnc": {
+          "tested": 59,
+          "diffs": 0
+        },
+        "punyDec": {
+          "tested": 59,
+          "diffs": 0
+        },
+        "percent": {
+          "tested": 65,
+          "diffs": 0
+        }
+      },
+      "differences": [
+        {
+          "op": "brailleEnc",
+          "input": "é é",
+          "web": "é ⠰⠑́",
+          "swift": "é é"
+        },
+        {
+          "op": "brailleEnc",
+          "input": "1️⃣2️⃣",
+          "web": "⠼⠁️⃣⠼⠃️⃣",
+          "swift": "1️⃣2️⃣"
+        },
+        {
+          "op": "brailleDec",
+          "input": "⠃́",
+          "web": "but́",
+          "swift": "⠃́"
+        },
+        {
+          "op": "brailleDec",
+          "input": "⠃́⠉",
+          "web": "but́can",
+          "swift": "⠃́can"
+        },
+        {
+          "op": "brailleDec",
+          "input": "⠃️⠉",
+          "web": "but️can",
+          "swift": "⠃️can"
+        },
+        {
+          "op": "fraction",
+          "input": " 1/2",
+          "web": " 1/2",
+          "swift": "¹⁄₂"
+        },
+        {
+          "op": "fraction",
+          "input": "﻿1/2",
+          "web": "¹⁄₂",
+          "swift": "﻿1/2"
+        },
+        {
+          "op": "fraction",
+          "input": " 1/2 ́",
+          "web": " 1/2 ́",
+          "swift": "¹⁄₂"
+        },
+        {
+          "op": "interleave",
+          "input": "Café",
+          "option": "é",
+          "web": "Café",
+          "swift": "Caf"
+        },
+        {
+          "op": "interleaveWhitespace",
+          "input": "a ́b",
+          "web": "a ́b",
+          "swift": "a|b"
+        },
+        {
+          "op": "dakutenWhitespace",
+          "input": "a ́b",
+          "web": "a ́b",
+          "swift": "a ゙́b"
+        },
+        {
+          "op": "zalgo",
+          "input": "A B",
+          "web": "̰͔A͙̮ ͓͠B͔̽",
+          "swift": "ͮ̂Ȃ̻ ̺͖B̘̫"
+        }
+      ]
+    }
+  },
+  "performance": {
+    "wallpaperRandomFills32Seeds": {
+      "publicBefore": 11898,
+      "publicAfter": 64,
+      "localBefore": 19391,
+      "localAfter": 96,
+      "matchingScatterOutputs": 64,
+      "localMask": "ornament avoidance, null character outline"
+    },
+    "webBraille8192PunctuationCells": {
+      "statistic": "local Node median of three runs, milliseconds",
+      "before": 4236,
+      "after": 2.04
+    },
+    "webStylePreviewCallsAfterEditing10000Characters": {
+      "previously": 33,
+      "middle": 0,
+      "head": 31,
+      "tail": 2
+    }
+  },
+  "limits": [
+    "Browser acceptance used the local in-app browser, not all browser engines.",
+    "Native geometry and raster comparisons used offscreen fixtures. No physical iOS keyboard, assistive technology, or native window blur acceptance in this audit."
+  ]
+}

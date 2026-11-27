@@ -52,9 +52,10 @@ function parseBackslash(input: string, start: number, mode: EscapeMode): Parsed 
   if (input[start + 2] === '{') {
     return parseDelimited(input, start + 3, '}', 16, mode);
   }
-  const expectedEnd = Math.min(start + 6, input.length);
   let end = start + 2;
-  while (end < expectedEnd && !isEscapeStart(input, end, mode)) end += 1;
+  for (let count = 0; count < 4 && end < input.length && !isEscapeStart(input, end, mode); count += 1) {
+    end += input.codePointAt(end)! > 0xffff ? 2 : 1;
+  }
   const content = input.slice(start + 2, end);
   if (end !== start + 6 || !hex(content)) return { end, scalar: null };
   const first = Number.parseInt(content, 16);

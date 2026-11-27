@@ -98,6 +98,29 @@ extension DakutenCategory {
     var hostLocalizedTitle: String { HostLocalization.string(title) }
 }
 
+extension HanRegion {
+    var hostLocalizedTitle: String {
+        switch self {
+        case .cn: HostLocalization.string("Simplified Chinese (Mainland China)")
+        case .tw: HostLocalization.string("Traditional Chinese (Taiwan)")
+        case .hk: HostLocalization.string("Traditional Chinese (Hong Kong)")
+        case .jp: HostLocalization.string("Japanese Kanji")
+        case .kr: HostLocalization.string("Korean Hanja")
+        }
+    }
+
+    var hostTypesettingLanguage: Locale.Language {
+        let identifier = switch self {
+        case .cn: "zh-Hans-CN"
+        case .tw: "zh-Hant-TW"
+        case .hk: "zh-Hant-HK"
+        case .jp: "ja"
+        case .kr: "ko"
+        }
+        return Locale.Language(identifier: identifier)
+    }
+}
+
 extension UnicodeEscapeMode {
     var hostLocalizedTitle: String { HostLocalization.string(title) }
 }

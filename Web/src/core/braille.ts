@@ -103,7 +103,8 @@ export function decodeBraille(input: string): string {
     numeric=false;
     if (gradeOne && lettersByCell[cell]) { append(lettersByCell[cell]); gradeOne=false; index+=1; continue; }
     if (contractionsByCell[cell]) { append(contractionsByCell[cell]); gradeOne=false; index+=1; continue; }
-    const standalone = !hasWordCell(values,index,-1) && !hasWordCell(values,index,1);
+    // Only word cells need the decision, so punctuation runs are not rescanned for every cell.
+    const standalone = isWordCell(cell) && !hasWordCell(values,index,-1) && !hasWordCell(values,index,1);
     if (standalone && lowerByCell[cell]) { append(lowerByCell[cell]); gradeOne=false; index+=1; continue; }
     if (!standalone && (cell === '⠢' || cell === '⠔')) { append(cell === '⠢' ? 'en' : 'in'); index+=1; continue; }
     const ambiguous = cell === '⠆' ? ';' : cell === '⠦' ? '?' : cell === '⠶' ? '"' : '';

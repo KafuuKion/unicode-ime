@@ -54,6 +54,10 @@ public enum PercentEncodingConverter {
             guard let decoded = String(bytes: bytes, encoding: .utf8) else {
                 throw UnicodeConversionError.invalidUTF8
             }
+            // Some Foundation decoders strip a leading BOM. A percent run represents literal bytes.
+            if bytes.starts(with: [0xEF, 0xBB, 0xBF]), decoded.utf8.count < bytes.count {
+                output.unicodeScalars.append("\u{FEFF}")
+            }
             output.append(decoded)
         }
 

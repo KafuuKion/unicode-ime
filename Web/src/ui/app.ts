@@ -1,5 +1,6 @@
 // Application shell: owns the model, wires navigation, the editor, the catalog, results, and overlays.
 // Views own their nodes and update in place; this class only routes state between them.
+import { downloadAllHanDictionaries } from '../core/han.js';
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
@@ -134,7 +135,11 @@ export class UnicodeImeApp implements CatalogHost {
       setAppearance: appearance => this.applyAppearance(appearance),
       setBlur: radius => document.documentElement.style.setProperty('--blur-radius', `${radius}px`),
       setLocale: locale => { this.model.preferences.locale = locale; this.save(); this.localize(); },
-      checkForUpdate: manual => void this.updates.check(manual),
+      checkForUpdate: manual => this.updates.check(manual),
+      downloadHanDictionaries: async () => {
+        await downloadAllHanDictionaries();
+        await this.restoreHanResult(true);
+      },
       hideUpdate: () => this.updates.setVisible(false),
       changed: () => this.syncOverlays(),
       fallbackFocus: () => this.settingsTrigger,
@@ -156,6 +161,23 @@ export class UnicodeImeApp implements CatalogHost {
   }
 
   save(): void { savePreferences(this.model.preferences); }
+
+  restoreHanResult(afterBulkDownload = false): Promise<void> | null {
+    const pending = this.model.restoreHanDictionary(afterBulkDownload);
+    this.updateWhenHanSettles(pending);
+    return pending;
+  }
+
+  convertHanResult(): void {
+    this.updateWhenHanSettles(this.model.prepareHanDictionary());
+  }
+
+  private updateWhenHanSettles(pending: Promise<void> | null): void {
+    this.update();
+    void pending?.then(() => {
+      if (this.model.activeSection === 'transformations' && this.model.selectedTransformation === 'hanConvert') this.update();
+    });
+  }
 
   openResult(): void { this.full.open(); }
   private build(): void {
@@ -337,8 +359,10 @@ export class UnicodeImeApp implements CatalogHost {
     const result = computeResult(this.model, this.locale);
     this.dockSurface.render(result, this.text, this.model.draft);
     if (this.full.isOpen) this.full.surface.render(result, this.text, this.model.draft);
-    this.undoButton.disabled = !this.model.canUndo;
-    this.redoButton.disabled = !this.model.canRedo;
+    const canUndo = this.model.canUndo;
+    const canRedo = this.model.canRedo;
+    if (this.undoButton.disabled === canUndo) this.undoButton.disabled = !canUndo;
+    if (this.redoButton.disabled === canRedo) this.redoButton.disabled = !canRedo;
     if (this.shownSection !== section) {
       const animate = this.shownSection !== null;
       this.shownSection = section;
@@ -371,7 +395,7 @@ export class UnicodeImeApp implements CatalogHost {
     const same = this.model.activeSection === section;
     this.settings.setOpen(false);
     this.model.activeSection = section;
-    this.update();
+    this.restoreHanResult();
     if (same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   private localize(): void {

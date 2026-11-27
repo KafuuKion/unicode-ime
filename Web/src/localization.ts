@@ -1,3 +1,4 @@
+import type { HanRegion } from './core/han.js';
 import type { TransformationGroupId, TransformationId } from './core/operations.js';
 import type { ConversionError, ConversionErrorCode } from './core/percent.js';
 import type { EscapeIssue } from './core/escapes.js';
@@ -16,12 +17,21 @@ const en = {
     readClipboard:'Read Clipboard', pasteOrDrop:'Paste or drop text', textPasted:'Text pasted.', textDropped:'Text dropped.',
     settings:'Settings', theme:'Theme', themeSystem:'System', themeLight:'Light', themeDark:'Dark', design:'Design', designLiquidGlass:'Liquid Glass', designSnowMiku:'Snow Miku', language:'Language',
     autoUpdate:'Automatically check for PWA updates', autoUpdateDetail:'Check when the app starts or returns online without replacing the draft.',
-    manualUpdate:'Check for updates', manualUpdateDetail:'Check the local app resources now.', checkingUpdate:'Checking for updates…', updateCurrent:'The app is up to date.', updateCheckFailed:'Unable to check for updates.',
+    manualUpdate:'Check for updates', checkingUpdate:'Checking for updates…', updateCurrent:'The app is up to date.', updateCheckFailed:'Unable to check for updates.',
+    downloadAllDictionaries:'Download all dictionaries',downloadingAllDictionaries:'Downloading all Han dictionaries…',
+    downloadAllDictionariesSuccess:'All Han dictionaries are available offline.',
+    downloadAllDictionariesFailed:'Could not save all Han dictionaries for offline use. Check your connection or browser storage and retry.',retryDictionaryDownload:'Retry download',
     updateReady:'A new version is ready', updateReadyDetail:'Updated resources are downloaded and ready to use.', updateNow:'Update now', later:'Later', updating:'Enabling the new version…',
     maximumFileSize:'Maximum file size', blurAmount:'Blur amount', preferencesHelp:'Only preferences, favorites, and language are stored in this browser. Draft text and history remain in memory.',
     undo:'Undo', redo:'Redo', favorites:'Favorites', styles:'Styles', noInput:'No input',
     addFavorite:(name:string)=>`Add ${name} to Favorites`, removeFavorite:(name:string)=>`Remove ${name} from Favorites`,
     selection:'Selection', entireInput:'Entire Input', options:'Options',
+    hanFrom:'Source Region',hanTo:'Target Region',hanRegionalTerms:'Convert Regional Terms',
+    hanDictionaryLoading:'Loading Han dictionaries…',hanDictionaryChecking:'Checking for local Han dictionaries…',hanDictionaryNeeded:'Select Convert to load dictionaries for this direction.',
+    hanDictionaryFailed:'Could not download the Han dictionaries. Check your connection and retry.',
+    hanDictionaryOffline:'The needed Han dictionaries are unavailable offline. Connect to the internet and retry.',
+    hanConvertAction:'Convert',hanDictionaryRetry:'Retry',
+    hanRegions:{cn:'Simplified Chinese (Mainland China)',tw:'Traditional Chinese (Taiwan)',hk:'Traditional Chinese (Hong Kong)',jp:'Japanese Kanji',kr:'Korean Hanja'} satisfies Record<HanRegion,string>,
     dakutenCategories:{lettersKanaHanNumbers:'Letters, Kana, Han, and Numbers',punctuationAndSymbols:'Punctuation and Symbols',emoji:'Emoji',whitespace:'Whitespace'},
     character:'Character', position:'Position', customCharacters:'Custom characters',
     interleavePositions:{betweenAll:'Between All',replaceWhitespace:'Replace Whitespace',wordBoundaries:'Word Boundaries',replaceHyphenMinus:'Replace Hyphen-Minus',removeExisting:'Remove Existing'},
@@ -41,7 +51,7 @@ const en = {
     unsupportedBrowser:'Unsupported Browser', unsupportedBrowserDetail:'Unicode IME requires a current browser with Intl.Segmenter grapheme support.',
   },
   transformationGroups:{
-    kanaMarks:'Dakuten and handakuten',width:'Full-width and half-width',interleave:'Interleave',overlays:'Zalgo and fixed overlays',
+    kanaMarks:'Dakuten and handakuten',width:'Full-width and half-width',han:'CJK Han Character Conversion',interleave:'Interleave',overlays:'Zalgo and fixed overlays',
     percent:'Percent encoding',fractions:'Fractions',idn:'IDN/Punycode',braille:'Six-dot Braille',tag:'Tag characters',
   } satisfies Record<TransformationGroupId,string>,
   transformations:{
@@ -51,6 +61,7 @@ const en = {
     fullwidth:{title:'Full-width',detail:'Convert every character with a full-width form, half-width Katakana included'},
     hiragana:{title:'Hiragana',detail:'Convert Katakana to Hiragana; other text is unchanged'},
     katakana:{title:'Katakana',detail:'Convert Hiragana to Katakana; other text is unchanged'},
+    hanConvert:{title:'Convert Han Characters',detail:'Convert Han characters between Chinese, Japanese, and Korean forms'},
     interleave:{title:'Interleave',detail:'Insert, replace, or remove whitespace and dash characters'},
     zalgo:{title:'Zalgo',detail:'Stable seeded combining marks'},
     fixedOverlay:{title:'Fixed Overlay',detail:'Append one cataloged overlay to every grapheme'},
@@ -127,12 +138,21 @@ const ja: Messages = {
     readClipboard:'クリップボードを読み取る',pasteOrDrop:'テキストを貼り付けるかドロップ',textPasted:'テキストを貼り付けました。',textDropped:'テキストをドロップしました。',
     settings:'設定',theme:'テーマ',themeSystem:'システム',themeLight:'ライト',themeDark:'ダーク',design:'デザイン',designLiquidGlass:'リキッドグラス',designSnowMiku:'雪ミク',language:'言語',
     autoUpdate:'PWA の更新を自動確認',autoUpdateDetail:'起動時やオンライン復帰時に確認し、下書きは置き換えません。',
-    manualUpdate:'更新を確認',manualUpdateDetail:'ローカルアプリのリソースを今すぐ確認します。',checkingUpdate:'更新を確認しています…',updateCurrent:'最新バージョンです。',updateCheckFailed:'更新を確認できませんでした。',
+    manualUpdate:'更新を確認',checkingUpdate:'更新を確認しています…',updateCurrent:'最新バージョンです。',updateCheckFailed:'更新を確認できませんでした。',
+    downloadAllDictionaries:'辞書をすべてダウンロード',downloadingAllDictionaries:'すべての漢字辞書をダウンロードしています…',
+    downloadAllDictionariesSuccess:'すべての漢字辞書をオフラインで利用できます。',
+    downloadAllDictionariesFailed:'漢字辞書をすべて保存できませんでした。接続またはブラウザーの空き容量を確認して再試行してください。',retryDictionaryDownload:'ダウンロードを再試行',
     updateReady:'新しいバージョンを利用できます',updateReadyDetail:'更新済みリソースの準備ができました。',updateNow:'今すぐ更新',later:'後で',updating:'新しいバージョンを有効化しています…',
     maximumFileSize:'最大ファイルサイズ',blurAmount:'ぼかし量',preferencesHelp:'このブラウザに保存されるのは、設定、お気に入り、言語のみです。下書きと履歴はメモリ内に保持されます。',
     undo:'元に戻す',redo:'やり直す',favorites:'お気に入り',styles:'スタイル',noInput:'入力なし',
     addFavorite:(name:string)=>`${name}をお気に入りに追加`,removeFavorite:(name:string)=>`${name}をお気に入りから削除`,
     selection:'選択範囲',entireInput:'入力全体',options:'オプション',
+    hanFrom:'変換元',hanTo:'変換先',hanRegionalTerms:'地域ごとの用語も変換',
+    hanDictionaryLoading:'漢字辞書を読み込んでいます…',hanDictionaryChecking:'ローカルの漢字辞書を確認しています…',hanDictionaryNeeded:'「変換」を選ぶと、選択した変換に必要な辞書を読み込みます。',
+    hanDictionaryFailed:'漢字辞書をダウンロードできませんでした。接続を確認して再試行してください。',
+    hanDictionaryOffline:'必要な漢字辞書をオフラインでは利用できません。インターネットに接続して再試行してください。',
+    hanConvertAction:'変換',hanDictionaryRetry:'再試行',
+    hanRegions:{cn:'中国大陸（簡体字）',tw:'台湾（繁体字）',hk:'香港（繁体字）',jp:'日本の漢字',kr:'韓国の漢字'},
     dakutenCategories:{lettersKanaHanNumbers:'文字、かな、漢字、数字',punctuationAndSymbols:'句読点と記号',emoji:'絵文字',whitespace:'空白'},
     character:'文字',position:'位置',customCharacters:'カスタム文字',
     interleavePositions:{betweenAll:'すべての間',replaceWhitespace:'空白を置換',wordBoundaries:'単語境界',replaceHyphenMinus:'ハイフンマイナスを置換',removeExisting:'既存文字を削除'},
@@ -152,7 +172,7 @@ const ja: Messages = {
     unsupportedBrowser:'未対応のブラウザ',unsupportedBrowserDetail:'Unicode IME には、Intl.Segmenter の書記素サポートを備えた最新のブラウザが必要です。',
   },
   transformationGroups:{
-    kanaMarks:'濁点と半濁点',width:'全角・半角',interleave:'文字の挿入',overlays:'Zalgo と固定重ね合わせ',
+    kanaMarks:'濁点と半濁点',width:'全角・半角',han:'CJK漢字の相互変換',interleave:'文字の挿入',overlays:'Zalgo と固定重ね合わせ',
     percent:'パーセントエンコーディング',fractions:'分数',idn:'IDN/Punycode',braille:'6点点字',tag:'タグ文字',
   },
   transformations:{
@@ -162,6 +182,7 @@ const ja: Messages = {
     fullwidth:{title:'全角',detail:'全角形式のある文字をすべて全角に変換（半角カタカナを含む）'},
     hiragana:{title:'ひらがな',detail:'カタカナをひらがなに変換し、その他はそのまま'},
     katakana:{title:'カタカナ',detail:'ひらがなをカタカナに変換し、その他はそのまま'},
+    hanConvert:{title:'漢字を変換',detail:'中国語・日本語・韓国語の漢字字体を変換'},
     interleave:{title:'文字の挿入',detail:'空白やダッシュ文字を挿入、置換、削除'},
     zalgo:{title:'Zalgo',detail:'シードで固定された結合文字'},
     fixedOverlay:{title:'固定重ね合わせ',detail:'すべての書記素にカタログの重ね合わせを追加'},
@@ -234,12 +255,21 @@ const zhHans: Messages = {
     readClipboard:'读取剪贴板',pasteOrDrop:'可粘贴或拖入文本',textPasted:'已粘贴文本。',textDropped:'已拖入文本。',
     settings:'设置',theme:'主题样式',themeSystem:'系统',themeLight:'浅色',themeDark:'深色',design:'界面风格',designLiquidGlass:'液态玻璃',designSnowMiku:'雪ミク',language:'语言',
     autoUpdate:'自动检查 PWA 更新',autoUpdateDetail:'启动与恢复联网时检查，不会强制刷新草稿。',
-    manualUpdate:'手动检查更新',manualUpdateDetail:'立即检查新的本地资源包。',checkingUpdate:'正在检查更新…',updateCurrent:'当前已是最新版本。',updateCheckFailed:'无法检查更新。',
+    manualUpdate:'手动检查更新',checkingUpdate:'正在检查更新…',updateCurrent:'当前已是最新版本。',updateCheckFailed:'无法检查更新。',
+    downloadAllDictionaries:'下载全部词典',downloadingAllDictionaries:'正在下载全部汉字词典…',
+    downloadAllDictionariesSuccess:'全部汉字词典已下载，可离线使用。',
+    downloadAllDictionariesFailed:'未能保存全部汉字词典。请检查网络或浏览器存储空间后重试。',retryDictionaryDownload:'重试下载',
     updateReady:'新版本已准备好',updateReadyDetail:'更新资源已下载，可立即重新载入使用。',updateNow:'立即更新',later:'稍后',updating:'正在启用新版本…',
     maximumFileSize:'最大文件大小',blurAmount:'模糊量',preferencesHelp:'此浏览器仅存储偏好设置、收藏和语言。草稿文本与历史记录仅保留在内存中。',
     undo:'撤销',redo:'重做',favorites:'收藏',styles:'样式',noInput:'无输入',
     addFavorite:(name:string)=>`将${name}添加到收藏`,removeFavorite:(name:string)=>`从收藏中移除${name}`,
     selection:'所选内容',entireInput:'全部输入',options:'选项',
+    hanFrom:'来源',hanTo:'目标',hanRegionalTerms:'转换地区用词',
+    hanDictionaryLoading:'正在加载汉字词典…',hanDictionaryChecking:'正在检查本地汉字词典…',hanDictionaryNeeded:'点击「转换」加载所选方向的词典。',
+    hanDictionaryFailed:'汉字词典下载失败。请检查网络连接后重试。',
+    hanDictionaryOffline:'离线时无法使用尚未下载的汉字词典。请联网后重试。',
+    hanConvertAction:'转换',hanDictionaryRetry:'重试',
+    hanRegions:{cn:'中国大陆（简体）',tw:'台湾（繁体）',hk:'香港（繁体）',jp:'日本汉字',kr:'韩国汉字'},
     dakutenCategories:{lettersKanaHanNumbers:'字母、假名、汉字和数字',punctuationAndSymbols:'标点和符号',emoji:'表情符号',whitespace:'空白字符'},
     character:'字符',position:'位置',customCharacters:'自定义字符',
     interleavePositions:{betweenAll:'在所有字符之间',replaceWhitespace:'替换空白字符',wordBoundaries:'单词边界',replaceHyphenMinus:'替换连字符减号',removeExisting:'移除现有字符'},
@@ -259,7 +289,7 @@ const zhHans: Messages = {
     unsupportedBrowser:'浏览器不受支持',unsupportedBrowserDetail:'Unicode IME 需要支持 Intl.Segmenter 字素分段的现代浏览器。',
   },
   transformationGroups:{
-    kanaMarks:'浊点和半浊点',width:'全半角',interleave:'字符交错',overlays:'Zalgo 和固定叠加',
+    kanaMarks:'浊点和半浊点',width:'全半角',han:'CJK汉字互转',interleave:'字符交错',overlays:'Zalgo 和固定叠加',
     percent:'百分号编码',fractions:'分数',idn:'IDN/Punycode',braille:'六点盲文',tag:'标签字符',
   },
   transformations:{
@@ -269,6 +299,7 @@ const zhHans: Messages = {
     fullwidth:{title:'全角',detail:'将所有可转为全角的字符转为全角，包括半角片假名'},
     hiragana:{title:'平假名',detail:'将片假名转为平假名，其他字符保持不变'},
     katakana:{title:'片假名',detail:'将平假名转为片假名，其他字符保持不变'},
+    hanConvert:{title:'转换汉字',detail:'在中文、日文、韩文的汉字写法之间转换'},
     interleave:{title:'字符交错',detail:'插入、替换或移除空白与破折号字符'},
     zalgo:{title:'Zalgo',detail:'使用稳定种子的组合标记'},
     fixedOverlay:{title:'固定叠加',detail:'向每个字素附加一种目录叠加效果'},
@@ -352,9 +383,9 @@ export function messages(locale: LocaleId): Messages { return CATALOGS[locale]; 
 export function localeName(locale: LocaleId): string { return CATALOGS[locale].languageName; }
 
 export function conversionErrorMessage(locale: LocaleId,error: ConversionError): string {
-  return CATALOGS[locale].errors[error.code].replace('{detail}',error.detail??'');
+  return CATALOGS[locale].errors[error.code].replace('{detail}',()=>error.detail??'');
 }
 
 export function escapeIssueMessage(locale: LocaleId,issue: EscapeIssue): string {
-  return CATALOGS[locale].issues[issue.code].replace('{detail}',issue.detail);
+  return CATALOGS[locale].issues[issue.code].replace('{detail}',()=>issue.detail);
 }

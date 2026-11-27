@@ -32,7 +32,7 @@ export class LayoutSync {
   }
 
   schedule(): void {
-    cancelAnimationFrame(this.frame);
+    if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.apply();
@@ -59,9 +59,11 @@ export class LayoutSync {
     }
     // iOS Safari can leave fixed layers at stale positions after the keyboard moves; a sub-pixel
     // nudge forces them to repaint against the new visual viewport.
-    this.root.classList.add('refreshing-fixed-layout');
-    void this.shelf.offsetHeight;
-    this.root.classList.remove('refreshing-fixed-layout');
+    if (compact) {
+      this.root.classList.add('refreshing-fixed-layout');
+      void this.shelf.offsetHeight;
+      this.root.classList.remove('refreshing-fixed-layout');
+    }
     this.onLayout();
   }
 }

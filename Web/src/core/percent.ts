@@ -44,11 +44,14 @@ export class ConversionError extends Error {
   }
 }
 
+const percentEncoder = new TextEncoder();
+const percentDecoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+
 export function encodePercent(input: string): string {
   return Array.from(input, scalar => {
     const value = scalar.codePointAt(0) ?? 0;
     if (value <= 0x7f) return scalar;
-    return Array.from(new TextEncoder().encode(scalar), byte => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+    return Array.from(percentEncoder.encode(scalar), byte => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`).join('');
   }).join('');
 }
 
@@ -63,12 +66,18 @@ export function decodePercent(input: string): string {
     const bytes: number[] = [];
     while (input[index] === '%') {
       const fragment = input.slice(index, index + 3);
-      if (!/^%[0-9a-fA-F]{2}$/.test(fragment)) throw new ConversionError('invalidPercentEscape',fragment);
+      if (!/^%[0-9a-fA-F]{2}$/.test(fragment)) {
+        let end = index + 1;
+        for (let count = 0; count < 2 && end < input.length; count += 1) {
+          end += input.codePointAt(end)! > 0xffff ? 2 : 1;
+        }
+        throw new ConversionError('invalidPercentEscape', input.slice(index, end));
+      }
       bytes.push(Number.parseInt(fragment.slice(1), 16));
       index += 3;
     }
     try {
-      output += new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes));
+      output += percentDecoder.decode(Uint8Array.from(bytes));
     } catch {
       throw new ConversionError('invalidPercentUtf8');
     }

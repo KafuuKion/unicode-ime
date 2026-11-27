@@ -4,10 +4,27 @@ import SwiftUI
 enum SnowBalloon {
     private struct Figure {
         let body: Path
+        let bounds: CGRect
+        let normalizedBody: Path
         let highlight: Path
         let knot: Path
+        let curl: Path?
+        let shade: Path?
     }
-    private static let figures = HostSnowArtwork.balloons.map { Figure(body: path($0.body), highlight: path($0.highlight), knot: path($0.knot)) }
+
+    private static let figures = HostSnowArtwork.balloons.map { art in
+        let body = path(art.body)
+        let bounds = body.boundingRect
+        let normalizedBody = bounds.isEmpty ? Path() : body.applying(
+            CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY)
+                .concatenating(CGAffineTransform(scaleX: 1 / bounds.width, y: 1 / bounds.height))
+        )
+        return Figure(
+            body: body, bounds: bounds, normalizedBody: normalizedBody,
+            highlight: path(art.highlight), knot: path(art.knot),
+            curl: art.curl.map { path($0) }, shade: art.shade.map { path($0) }
+        )
+    }
 
     /// Web card backgrounds contain a 1000×1400 SVG inside a square 74pt element.
     /// The extra transparent Canvas area accommodates the element's rotation without changing its layout size.
@@ -73,6 +90,8 @@ enum SnowBalloon {
     static func draw(in context: GraphicsContext, shape index: Int, tone: Int, center: CGPoint, width: CGFloat, dark: Bool, copies: Int = 3, card: Bool = false) {
         let index = abs(index) % figures.count
         let art = HostSnowArtwork.balloons[index], figure = figures[index]
+        let box = figure.bounds
+        guard !box.isEmpty else { return }
         let colors: [UInt32] = (dark || card) ? [0xbbdde3, 0xe6bbcd, 0xe3d9c6] : [0x6faebc, 0xc88fa8, 0xc4b18f]
         func rgb(_ value: UInt32) -> Color { Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255) }
         let color = rgb(colors[abs(tone) % 3])
@@ -81,20 +100,18 @@ enum SnowBalloon {
         layer.translateBy(x: center.x, y: center.y)
         layer.scaleBy(x: width / 300, y: width / 300)
         layer.translateBy(x: -art.cx, y: -art.cy)
-        let box = figure.body.boundingRect
-        let normalized = figure.body.applying(CGAffineTransform(translationX: -box.minX, y: -box.minY).concatenating(CGAffineTransform(scaleX: 1 / box.width, y: 1 / box.height)))
         func paint(_ target: inout GraphicsContext) {
             var fill = target
             fill.translateBy(x: box.minX, y: box.minY)
             fill.scaleBy(x: box.width, y: box.height)
-            fill.fill(normalized, with: .radialGradient(Gradient(stops: [.init(color: .white.opacity(0.12), location: 0), .init(color: color.opacity(0.035), location: 0.28), .init(color: color.opacity(0.13), location: 0.73), .init(color: color.opacity(0.39), location: 1)]), center: CGPoint(x: 0.34, y: 0.25), startRadius: 0, endRadius: 0.78), style: FillStyle(eoFill: art.evenodd))
+            fill.fill(figure.normalizedBody, with: .radialGradient(Gradient(stops: [.init(color: .white.opacity(0.12), location: 0), .init(color: color.opacity(0.035), location: 0.28), .init(color: color.opacity(0.13), location: 0.73), .init(color: color.opacity(0.39), location: 1)]), center: CGPoint(x: 0.34, y: 0.25), startRadius: 0, endRadius: 0.78), style: FillStyle(eoFill: art.evenodd))
             target.stroke(figure.body, with: .linearGradient(Gradient(stops: [.init(color: .white.opacity(0.48), location: 0), .init(color: color.opacity(0.23), location: 0.45), .init(color: color.opacity(0.7), location: 1)]), startPoint: box.origin, endPoint: CGPoint(x: box.maxX, y: box.maxY)), lineWidth: 3.5)
             var gloss = target
             if art.evenodd { gloss.clip(to: figure.body, style: FillStyle(eoFill: true)) }
-            if let curl = art.curl { gloss.stroke(path(curl), with: .color(Color(red: 100 / 255, green: 124 / 255, blue: 128 / 255).opacity(0.06)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)) }
+            if let curl = figure.curl { gloss.stroke(curl, with: .color(Color(red: 100 / 255, green: 124 / 255, blue: 128 / 255).opacity(0.06)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)) }
             gloss.stroke(figure.highlight, with: .color(.white.opacity(0.42)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
             gloss.fill(Path(ellipseIn: CGRect(x: art.gleam.cx - art.gleam.rx, y: art.gleam.cy - art.gleam.ry, width: art.gleam.rx * 2, height: art.gleam.ry * 2)), with: .color(.white.opacity(0.32)))
-            if let shade = art.shade { gloss.stroke(path(shade), with: .color(color.opacity(0.36)), style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
+            if let shade = figure.shade { gloss.stroke(shade, with: .color(color.opacity(0.36)), style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
             target.fill(figure.knot, with: .color(color.opacity(0.35)))
             target.stroke(figure.knot, with: .color(line.opacity(0.2)), lineWidth: 1.5)
         }

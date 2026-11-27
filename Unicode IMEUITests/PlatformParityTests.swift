@@ -128,6 +128,27 @@ final class PlatformParityTests: XCTestCase {
     }
 
     @MainActor
+    func testHanConversionThroughNativeCatalog() {
+        let app = launch(draft: "汉字 · ABC · 🙂")
+        let section = "transformations"
+        selectSection(section, in: app)
+        reveal("transformation-han", section: section, in: app).click()
+        assertOutput("漢字 · ABC · 🙂", identifier: "transformation-result", in: app)
+        element("copy-transformation-result", in: app).click()
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "漢字 · ABC · 🙂")
+
+        let terms = reveal("han-regional-terms", section: section, in: app)
+        XCTAssertTrue(terms.isEnabled)
+        terms.click()
+
+        reveal("han-target", section: section, in: app, fromTop: true).click()
+        app.menuItems["Simplified Chinese (Mainland China)"].click()
+        XCTAssertTrue(terms.exists)
+        XCTAssertFalse(terms.isEnabled)
+        assertOutput("汉字 · ABC · 🙂", identifier: "transformation-result", in: app)
+    }
+
+    @MainActor
     func testTransformationSelectionSurvivesChangingSections() {
         let app = launch(draft: "ABC ｶﾞ")
         selectSection("transformations", in: app)

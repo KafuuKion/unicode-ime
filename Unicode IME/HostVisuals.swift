@@ -85,30 +85,37 @@ extension View {
     }
 }
 
-/// Section layout shared by all three catalogs: one translucent card per family.
+/// One translucent card per section, shared by the feature catalogs and settings.
 struct HostCatalog<Content: View>: View {
     private let content: Content
+    private let tiesBalloonsToTitles: Bool
     @State private var startsLeading = Bool.random()
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    init(tiesBalloonsToTitles: Bool = false, @ViewBuilder content: () -> Content) {
+        self.tiesBalloonsToTitles = tiesBalloonsToTitles
+        self.content = content()
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 Group(sections: content) { sections in
-                ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
-                    VStack(alignment: .leading, spacing: 8) {
-                        section.header.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 8)
-                        VStack(spacing: 0) {
-                            ForEach(subviews: section.content) { row in
-                                row.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
+                        let hasTitledAnchor = tiesBalloonsToTitles && !section.header.isEmpty
+                        let leads = hasTitledAnchor || index.isMultiple(of: 2) == startsLeading
+                        VStack(alignment: .leading, spacing: 8) {
+                            section.header.font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 8)
+                            VStack(spacing: 0) {
+                                ForEach(subviews: section.content) { row in
+                                    row.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                                }
                             }
+                            .hostGlassCard()
+                            .overlay(alignment: leads ? .topLeading : .topTrailing) {
+                                HostCardBalloon(leading: leads)
+                            }
+                            section.footer.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
                         }
-                        .hostGlassCard()
-                        .overlay(alignment: (index.isMultiple(of: 2) == startsLeading) ? .topLeading : .topTrailing) {
-                            HostCardBalloon(leading: index.isMultiple(of: 2) == startsLeading)
-                        }
-                        section.footer.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
                     }
-                }
                 }
                 Color.clear.frame(height: 1).id("native-catalog-bottom")
             }

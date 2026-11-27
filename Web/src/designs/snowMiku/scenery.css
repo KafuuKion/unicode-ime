@@ -75,7 +75,7 @@
   opacity: clamp(calc(.4 - .08 * var(--dark)), calc(1 - (1 - var(--fit)) * (.6 + .08 * var(--dark)) / .3), 1);
 }
 
-/* Card balloons: the skin's front asset, three translucent copies deep, tied to a card's top corner. */
+/* Card balloons: the skin's front asset, three translucent copies deep, beside the leading heading. */
 .card-balloon {
   position: absolute;
   z-index: 1;
@@ -92,14 +92,12 @@
   transition: opacity 360ms ease;
 }
 .card-balloon.leading { inset-inline-start: -24px; }
-.card-balloon.trailing { inset-inline-end: -24px; }
-.group:has(> .card-balloon) { position: relative; }
+:is(.editor, .group):has(> .card-balloon) { position: relative; }
 :root[data-appearance="snow-miku"] .card-balloon { opacity: 1; }
 /* Narrow windows leave the cards 16px from the edge, so leading balloons tuck in to stay whole. */
 @media (max-width: 759px) {
   .result-dock > .card-balloon { display: none; }
   .card-balloon.leading { inset-inline-start: -12px; }
-  .card-balloon.trailing { inset-inline-end: -12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

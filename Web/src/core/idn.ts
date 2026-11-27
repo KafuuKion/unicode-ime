@@ -1,6 +1,5 @@
 import { ConversionError, type ConversionErrorCode } from './percent.js';
 import { decodePunycode, encodePunycode } from './punycode.js';
-import { utf8Length } from './unicode.js';
 
 const ACE = 'xn--';
 const PLATFORM_SUFFIX = '.invalid';
@@ -48,20 +47,20 @@ function decodedALabel(label: string): string {
   return decoded;
 }
 
-function validatedLabels(domain: string, expectedCount: number): readonly string[] {
-  if (utf8Length(domain) > 253) throw invalid('domainTooLong');
+function validatedUnicodeLabels(domain: string, expectedCount: number): readonly string[] {
+  if (domain.length > 253) throw invalid('domainTooLong');
   const labels = domain.split('.');
   if (labels.length !== expectedCount || labels.some(label => !label)) throw invalid('domainInvalidLabelStructure');
   const unicodeLabels: string[] = [];
   for (const label of labels) {
-    if (utf8Length(label) > 63) throw invalid('domainLabelTooLong');
+    if (label.length > 63) throw invalid('domainLabelTooLong');
     if (!/^[a-z0-9-]+$/.test(label)) throw invalid('domainLabelInvalidCharacter');
     if (label.startsWith('-') || label.endsWith('-')) throw invalid('domainLabelHyphenEdge');
     if (label.length >= 4 && label.slice(2, 4) === '--' && !label.startsWith(ACE)) throw invalid('domainReservedHyphen');
     unicodeLabels.push(label.startsWith(ACE) ? decodedALabel(label) : label);
   }
   validateBidiLabels(unicodeLabels);
-  return labels;
+  return unicodeLabels;
 }
 
 const BIDI_L = 0, BIDI_R = 1, BIDI_AL = 2, BIDI_AN = 3, BIDI_EN = 4, BIDI_NSM = 5;
@@ -867,12 +866,13 @@ function validateBidiLabels(labels: readonly string[]): void {
 
 export function encodeIDN(input: string): string {
   const prepared = prepare(input);
-  const labels = validatedLabels(platformASCIIHost(prepared.body), prepared.labels.length);
-  return labels.join('.') + (prepared.trailing ? '.' : '');
+  const domain = platformASCIIHost(prepared.body);
+  validatedUnicodeLabels(domain, prepared.labels.length);
+  return domain + (prepared.trailing ? '.' : '');
 }
 
 export function decodeIDN(input: string): string {
   const prepared = prepare(input);
-  const labels = validatedLabels(platformASCIIHost(prepared.body), prepared.labels.length);
-  return labels.map(label => label.startsWith(ACE) ? decodedALabel(label) : label).join('.') + (prepared.trailing ? '.' : '');
+  const labels = validatedUnicodeLabels(platformASCIIHost(prepared.body), prepared.labels.length);
+  return labels.join('.') + (prepared.trailing ? '.' : '');
 }

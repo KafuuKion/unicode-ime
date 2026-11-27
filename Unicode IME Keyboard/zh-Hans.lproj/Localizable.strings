@@ -301,3 +301,13 @@
 "iOS may expose only part of a field and can block custom keyboards in secure, phone, or app-restricted fields." = "iOS可能仅提供部分输入框文本，并可能在安全、电话或受App限制的输入框中禁用自定义键盘。";
 "space" = "空格";
 "雪ミク" = "雪ミク";
+"CJK Han Character Conversion" = "CJK汉字互转";
+"Convert Han Characters" = "转换汉字";
+"Source Region" = "来源";
+"Target Region" = "目标";
+"Convert Regional Terms" = "转换地区用词";
+"Simplified Chinese (Mainland China)" = "中国大陆（简体）";
+"Traditional Chinese (Taiwan)" = "台湾（繁体）";
+"Traditional Chinese (Hong Kong)" = "香港（繁体）";
+"Japanese Kanji" = "日本汉字";
+"Korean Hanja" = "韩国汉字";

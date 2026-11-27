@@ -452,9 +452,10 @@ private struct UtilityPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let result = state.operationPreview
         VStack(spacing: 0) {
             UtilityHeader(state: state, showCatalog: { showsFullResult = false })
-            if let result = state.operationPreview {
+            if let result {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Button {
@@ -473,7 +474,7 @@ private struct UtilityPanel: View {
                             Text(verbatim: warning).font(.caption2).foregroundStyle(.orange).lineLimit(2)
                             if result.warningMessages.count > 1 { Text("\(result.warningMessages.count) warnings").font(.caption2).foregroundStyle(.secondary) }
                         }
-                        Text(verbatim: result.output.isEmpty ? "∅" : result.output)
+                        previewText(result.output.isEmpty ? "∅" : result.output)
                             .font(.caption).lineLimit(2).textSelection(.enabled)
                         if state.activeOperation == .transformation(.tag) {
                             Text("\(UnicodeTransformer.tagScalarCount(result.output)) invisible tag scalars").font(.caption2).foregroundStyle(.secondary)
@@ -494,14 +495,14 @@ private struct UtilityPanel: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 5)
             }
-            if showsFullResult, let result = state.operationPreview {
+            if showsFullResult, let result {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         if let error = result.errorMessage { Text(verbatim: error).foregroundStyle(.red) }
                         ForEach(Array(result.warningMessages.enumerated()), id: \.offset) { _, message in
                             Text(verbatim: message).font(.caption).foregroundStyle(.orange)
                         }
-                        Text(verbatim: result.output).font(.body).textSelection(.enabled)
+                        previewText(result.output).font(.body).textSelection(.enabled)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
@@ -529,6 +530,14 @@ private struct UtilityPanel: View {
                 .padding(.vertical, 4)
         }
         .keyboardGlass(cornerRadius: 18)
+    }
+
+    private func previewText(_ output: String) -> Text {
+        let text = Text(verbatim: output)
+        if case .transformation(.han(_, let target, _)) = state.activeOperation {
+            return text.typesettingLanguage(target.keyboardTypesettingLanguage)
+        }
+        return text
     }
 }
 
@@ -610,7 +619,7 @@ private struct TextStylesUtilityPage: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(style.title))
                         .font(.body)
-                    if let preview = state.stylePreview(style, source: source), !preview.isEmpty {
+                    if let preview = source.map({ state.stylePreview(style, source: $0) }), !preview.isEmpty {
                         Text(verbatim: preview)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -656,6 +665,7 @@ private struct TransformationsUtilityPage: View {
                 ForEach(state.transformationGroups) { group in
                     Section(LocalizedStringKey(group.title)) {
                         if group.title == "Dakuten/handakuten" { dakutenSettings }
+                        if group.title == KeyboardTransformationCatalog.hanTitle { hanSettings }
                         if group.title == "Interleave" { interleaveSettings }
                         if group.title == "Zalgo and fixed overlays" { combiningSettings }
                         ForEach(Array(group.operations.enumerated()), id: \.offset) { _, operation in
@@ -716,6 +726,26 @@ private struct TransformationsUtilityPage: View {
                     .frame(minHeight: 44)
             }
         }
+    }
+
+    private var hanSettings: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Source Region", selection: $state.hanSourceRegion) {
+                ForEach(HanRegion.allCases, id: \.self) { region in
+                    Text(LocalizedStringKey(region.keyboardTitle)).tag(region)
+                }
+            }
+            .pickerStyle(.menu)
+            Picker("Target Region", selection: $state.hanTargetRegion) {
+                ForEach(HanRegion.allCases, id: \.self) { region in
+                    Text(LocalizedStringKey(region.keyboardTitle)).tag(region)
+                }
+            }
+            .pickerStyle(.menu)
+            Toggle("Convert Regional Terms", isOn: $state.hanRegionalTerms)
+                .disabled(!state.supportsHanRegionalTerms)
+        }
+        .font(.caption)
     }
 
     private var combiningSettings: some View {

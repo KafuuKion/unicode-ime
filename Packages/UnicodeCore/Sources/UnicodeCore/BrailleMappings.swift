@@ -216,7 +216,9 @@ internal enum BrailleCodec {
                 continue
             }
 
-            let standalone = isStandaloneCell(at: index, in: characters)
+            // Only word cells use this decision. Each gap between word cells is
+            // then scanned at most from its two ends.
+            let standalone = isWordCell(cell) && isStandaloneCell(at: index, in: characters)
             if let contraction = lowerWordsignsByCell[cell], standalone {
                 append(contraction, to: &result, capitalizeNext: &capitalizeNext, capitalizeWord: capitalizeWord)
                 gradeOneNext = false

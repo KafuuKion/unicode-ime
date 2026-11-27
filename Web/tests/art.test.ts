@@ -7,10 +7,126 @@ import {
   markup, outlineFrom, parseShapes, reach, scatter, spriteArt, spriteFrame, stageArt, stageOrnamentDiscs, themedPaint,
   type ArtNode, type BalloonShape, type Outline, type Random, type Region, type Sprite,
 } from '../src/designs/snowMiku/art.js';
+import { createSceneryRandom, mountScenery } from '../src/designs/snowMiku/scenery.js';
+import { messages } from '../src/localization.js';
+import { TransformationsView, type CatalogHost } from '../src/ui/catalog.js';
 
 // A seeded mulberry32, standing in for the fresh randomness each launch draws.
 const seeded=(seed:number):Random=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/2**32;};
 const SEEDS=[1,2,3,5,8,13,21,34];
+
+test('scenery randomness consumes every sample once and reuses its buffer across batches', () => {
+  const batches: Uint32Array[] = [];
+  const random = createSceneryRandom(values => {
+    batches.push(values);
+    values.fill(batches.length);
+    values[0] = 0;
+    if (batches.length === 1) values[values.length - 1] = 0xffffffff;
+  });
+  const scale = 2 ** 32;
+  assert.equal(batches.length, 0);
+  assert.equal(random(), 0);
+  const [first] = batches;
+  assert.ok(first && first.length > 1);
+  for (let i = 1; i < first.length - 1; i++) assert.equal(random(), 1 / scale);
+  assert.equal(random(), 1 - 1 / scale);
+  assert.equal(batches.length, 1);
+  assert.equal(random(), 0);
+  assert.equal(random(), 2 / scale);
+  assert.equal(batches.length, 2);
+  assert.equal(batches[1], first);
+});
+
+/** The DOM operations that mounting and decorating the public scene use in this test. */
+class ElementFixture extends EventTarget {
+  readonly children: ElementFixture[] = [];
+  readonly attributes = new Map<string, string>();
+  readonly style = { backgroundImage: '', setProperty() {} };
+  readonly classList = {
+    add: (...names: string[]) => { this.className = [this.className, ...names].filter(Boolean).join(' '); },
+    contains: (name: string) => this.className.split(' ').includes(name),
+  };
+  readonly dataset = {};
+  textContent = '';
+  hidden = false;
+
+  constructor(readonly tag: string, public className = '') { super(); }
+
+  append(...nodes: ElementFixture[]): void {
+    this.children.push(...nodes);
+    if (this.tag === 'head') for (const node of nodes) node.dispatchEvent(new Event('load'));
+  }
+  prepend(...nodes: ElementFixture[]): void { this.children.unshift(...nodes); }
+  setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+
+  private matches(selector: string): boolean {
+    const [host = '', child] = selector.trim().split(':has(> .');
+    return this.classList.contains(host.slice(1))
+      && (!child || this.children.some(node => node.classList.contains(child.slice(0, -1))));
+  }
+  querySelectorAll(selector: string): ElementFixture[] {
+    if (selector.startsWith(':scope > ')) return this.children.filter(node => node.matches(selector.slice(9)));
+    const alternatives = selector.split(',');
+    return this.children.flatMap(node => [
+      ...(alternatives.some(part => node.matches(part)) ? [node] : []), ...node.querySelectorAll(selector),
+    ]);
+  }
+  querySelector(selector: string): ElementFixture | null { return this.querySelectorAll(selector)[0] ?? null; }
+}
+
+test('scenery puts one leading balloon beside each heading through catalog reattachment', async () => {
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      createElement: (tag: string) => new ElementFixture(tag),
+      createElementNS: (_namespace: string, tag: string) => new ElementFixture(tag),
+      head: new ElementFixture('head'),
+      documentElement: new ElementFixture('html'),
+    },
+  });
+  try {
+    const shell = new ElementFixture('main');
+    const editor = new ElementFixture('section', 'editor');
+    const editorCard = new ElementFixture('div', 'editor-card');
+    editor.append(new ElementFixture('h2', 'section-label'), editorCard);
+    const catalog = new ElementFixture('div', 'catalog');
+    const view = new TransformationsView({ text: messages('zh-Hans') } as CatalogHost).root;
+    const transformationGroups = (view as unknown as ElementFixture).querySelectorAll('.group');
+    const headings = transformationGroups.map(group => group.querySelector('.group-heading')?.textContent);
+    assert.ok(headings.includes('字符交错') && headings.includes('百分号编码'));
+    const result = new ElementFixture('section', 'result-dock');
+    const untitled = new ElementFixture('section', 'group');
+    catalog.append(view as unknown as ElementFixture, untitled);
+    shell.append(editor, catalog, result);
+
+    const scenery = await mountScenery(shell as unknown as HTMLElement, seeded(1));
+    scenery.decorate(shell as unknown as HTMLElement);
+    const hosts = [editor, ...transformationGroups, result];
+    const initialBalloons = hosts.map(host => host.querySelector(':scope > .card-balloon'));
+
+    catalog.children.shift();
+    catalog.prepend(view as unknown as ElementFixture);
+    scenery.decorate(view);
+    scenery.decorate(shell as unknown as HTMLElement);
+
+    for (const [index, host] of hosts.entries()) {
+      const balloons = host.querySelectorAll(':scope > .card-balloon');
+      const [balloon] = balloons;
+      assert.equal(balloons.length, 1);
+      assert.equal(balloon, initialBalloons[index]);
+      assert.ok(balloon);
+      assert.ok(balloon.classList.contains('leading'));
+      assert.equal(balloon.attributes.get('aria-hidden'), 'true');
+      assert.ok(balloon.style.backgroundImage);
+    }
+    assert.equal(untitled.querySelector('.card-balloon'), null);
+    assert.equal(editorCard.querySelector('.card-balloon'), null);
+  } finally {
+    if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
+    else Reflect.deleteProperty(globalThis, 'document');
+  }
+});
 
 // SHA-256 of the skin's canonical 1.6.5 front assets, which the card balloons reproduce byte for byte.
 const CANONICAL: Readonly<Record<string,string>> = {

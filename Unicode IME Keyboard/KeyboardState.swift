@@ -88,6 +88,24 @@ final class KeyboardState: ObservableObject {
             synchronizeActiveOperationParameters()
         }
     }
+    @Published var hanSourceRegion: HanRegion {
+        didSet {
+            defaults.set(hanSourceRegion.rawValue, forKey: SharedKeyboardDefaults.hanSourceRegion)
+            refreshHanConversionDirection()
+        }
+    }
+    @Published var hanTargetRegion: HanRegion {
+        didSet {
+            defaults.set(hanTargetRegion.rawValue, forKey: SharedKeyboardDefaults.hanTargetRegion)
+            refreshHanConversionDirection()
+        }
+    }
+    @Published var hanRegionalTerms: Bool {
+        didSet {
+            defaults.set(hanRegionalTerms, forKey: SharedKeyboardDefaults.hanRegionalTerms)
+            synchronizeActiveOperationParameters()
+        }
+    }
     @Published var escapeFormat: UnicodeEscapeFormat {
         didSet {
             defaults.set(escapeFormat.rawValue, forKey: SharedKeyboardDefaults.escapeFormat)
@@ -168,6 +186,12 @@ final class KeyboardState: ObservableObject {
         combiningEffect = CombiningEffect(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.combiningEffect) ?? ""
         ) ?? .overline
+        let hanSource = HanRegion(rawValue: defaults.string(forKey: SharedKeyboardDefaults.hanSourceRegion) ?? "") ?? .cn
+        let hanTarget = HanRegion(rawValue: defaults.string(forKey: SharedKeyboardDefaults.hanTargetRegion) ?? "") ?? .tw
+        hanSourceRegion = hanSource
+        hanTargetRegion = hanTarget
+        hanRegionalTerms = defaults.bool(forKey: SharedKeyboardDefaults.hanRegionalTerms)
+            && HanConverter.supportsRegionalTerms(from: hanSource, to: hanTarget)
         escapeFormat = UnicodeEscapeFormat(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.escapeFormat) ?? ""
         ) ?? .utf16
@@ -208,13 +232,24 @@ final class KeyboardState: ObservableObject {
     }
 
     var operationPreview: KeyboardOperationResult? {
-        guard case .plan(let plan) = ReplacementTargetPlanner.plan(for: proxy.context) else { return nil }
-        return activeOperation.perform(on: plan.sourceText, dakutenCategories: dakutenCategories)
+        guard let source = previewSourceText else { return nil }
+        return activeOperation.perform(on: source, dakutenCategories: dakutenCategories)
     }
 
-    func stylePreview(_ style: TextStyle, source: String? = nil) -> String? {
-        guard let source = source ?? previewSourceText else { return nil }
-        return stylePreviews.get(source, style: style)
+    func stylePreview(_ style: TextStyle, source: String) -> String {
+        stylePreviews.get(source, style: style)
+    }
+
+    var supportsHanRegionalTerms: Bool {
+        HanConverter.supportsRegionalTerms(from: hanSourceRegion, to: hanTargetRegion)
+    }
+
+    var convertsHanRegionalTerms: Bool {
+        hanRegionalTerms && supportsHanRegionalTerms
+    }
+
+    private var hanConversion: KeyboardTransformation {
+        .han(from: hanSourceRegion, to: hanTargetRegion, regionalTerms: convertsHanRegionalTerms)
     }
 
     var transformationGroups: [KeyboardTransformationCatalog.Group] {
@@ -226,7 +261,8 @@ final class KeyboardState: ObservableObject {
             zalgoPlacement: zalgoPlacement,
             zalgoSkipWhitespace: zalgoSkipWhitespace,
             zalgoSeed: zalgoSeed,
-            combiningEffect: combiningEffect
+            combiningEffect: combiningEffect,
+            hanConversion: hanConversion
         )
     }
 
@@ -254,6 +290,10 @@ final class KeyboardState: ObservableObject {
         combiningEffect = CombiningEffect(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.combiningEffect) ?? ""
         ) ?? .overline
+        let storedHanRegionalTerms = defaults.bool(forKey: SharedKeyboardDefaults.hanRegionalTerms)
+        hanSourceRegion = HanRegion(rawValue: defaults.string(forKey: SharedKeyboardDefaults.hanSourceRegion) ?? "") ?? .cn
+        hanTargetRegion = HanRegion(rawValue: defaults.string(forKey: SharedKeyboardDefaults.hanTargetRegion) ?? "") ?? .tw
+        hanRegionalTerms = storedHanRegionalTerms && supportsHanRegionalTerms
         escapeFormat = UnicodeEscapeFormat(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.escapeFormat) ?? ""
         ) ?? .utf16
@@ -271,7 +311,7 @@ final class KeyboardState: ObservableObject {
         cancelTransientInteractionsIfDocumentChanged()
         let context = proxy.context
         if let confirmation = fieldConfirmation,
-           proxy.documentIdentifier != confirmation.documentIdentifier || context != confirmation.context {
+           proxy.documentIdentifier != confirmation.documentIdentifier || !context.matchesExactText(of: confirmation.context) {
             fieldConfirmation = nil
             notice = "The field, text, or cursor changed. Tap Apply again to preview the current text."
         }
@@ -533,6 +573,14 @@ final class KeyboardState: ObservableObject {
         synchronizeActiveOperationParameters()
     }
 
+    private func refreshHanConversionDirection() {
+        if hanRegionalTerms && !supportsHanRegionalTerms {
+            hanRegionalTerms = false
+        } else {
+            synchronizeActiveOperationParameters()
+        }
+    }
+
     private func synchronizeActiveOperationParameters() {
         switch activeOperation {
         case .transformation(.interleave):
@@ -554,6 +602,8 @@ final class KeyboardState: ObservableObject {
             )
         case .transformation(.fixedOverlay):
             activeOperation = .transformation(.fixedOverlay(combiningEffect))
+        case .transformation(.han):
+            activeOperation = .transformation(hanConversion)
         case .unicodeEscape(.encode):
             activeOperation = .unicodeEscape(.encode(escapeFormat))
         case .unicodeEscape(.decode):
@@ -623,7 +673,7 @@ final class KeyboardState: ObservableObject {
         fieldConfirmation = nil
         let context = proxy.context
         guard proxy.documentIdentifier == confirmation.documentIdentifier,
-              context == confirmation.context,
+              context.matchesExactText(of: confirmation.context),
               ReplacementTargetPlanner.plan(for: context) == .plan(confirmation.plan) else {
             notice = "The field, text, or cursor changed. Tap Apply again to preview the current text."
             refreshDocumentContext()
@@ -716,5 +766,19 @@ final class KeyboardState: ObservableObject {
         let encoded = order.map(\.rawValue).joined(separator: ",")
         if raw != encoded { defaults.set(encoded, forKey: SharedKeyboardDefaults.favoriteStyles) }
         return order
+    }
+}
+
+private extension DocumentContext {
+    func matchesExactText(of other: Self) -> Bool {
+        // Conversions such as escape encoding depend on the original scalars.
+        func matches(_ current: String?, _ original: String?) -> Bool {
+            guard let current, let original else { return current == nil && original == nil }
+            return current.utf8.elementsEqual(original.utf8)
+        }
+
+        return matches(selectedText, other.selectedText)
+            && matches(textBeforeCursor, other.textBeforeCursor)
+            && matches(textAfterCursor, other.textAfterCursor)
     }
 }

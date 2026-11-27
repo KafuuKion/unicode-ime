@@ -1,13 +1,14 @@
 // Pure result computation shared by the catalog previews, the results dock, and Full Result.
 import { COMBINING_EFFECTS } from '../core/combining.js';
 import { decodeEscapes, encodeEscapes } from '../core/escapes.js';
+import type { HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS } from '../core/interleave.js';
 import { applyTransformation, type OperationOptions } from '../core/operations.js';
 import { ConversionError } from '../core/percent.js';
 import { tagScalarCount } from '../core/tag.js';
 import { transformTextStyle, type TextStyleId } from '../core/textStyles.js';
 import { conversionErrorMessage, escapeIssueMessage, messages, type LocaleId } from '../localization.js';
-import type { AppModel } from '../state/model.js';
+import type { AppModel, HanDictionaryStatus } from '../state/model.js';
 
 export interface Result {
   readonly output: string;
@@ -17,7 +18,11 @@ export interface Result {
   readonly error: string | null;
   readonly issues: readonly string[];
   readonly tagCount: number | null;
+  readonly lang: string | null;
+  readonly hanDictionaryStatus: HanDictionaryStatus | null;
 }
+
+const hanLanguage: Record<HanRegion, string> = { cn: 'zh-Hans-CN', tw: 'zh-Hant-TW', hk: 'zh-Hant-HK', jp: 'ja-JP', kr: 'ko-KR' };
 
 export function catalogName(catalog: Readonly<Record<string, string>>, id: string): string {
   return catalog[id] ?? id;
@@ -36,13 +41,16 @@ export function operationOptions(model: AppModel): OperationOptions {
     zalgoSeed: model.zalgoSeed,
     overlayMarks: overlay?.marks ?? String.fromCodePoint(0x305),
     dakutenCategories: new Set(prefs.dakutenCategories),
+    hanFrom: prefs.hanFrom,
+    hanTo: prefs.hanTo,
+    hanRegionalTerms: prefs.hanRegionalTerms,
   };
 }
 
 export function computeResult(model: AppModel, locale: LocaleId): Result {
   const ui = messages(locale).ui;
   const target = model.target();
-  const base = { scope: target.kind, error: null, issues: [] as readonly string[], tagCount: null };
+  const base = { scope: target.kind, error: null, issues: [] as readonly string[], tagCount: null, lang: null, hanDictionaryStatus: null };
   if (model.activeSection === 'styles') {
     const id = model.preferences.selectedStyle;
     return { ...base, output: transformTextStyle(target.text, id), operation: messages(locale).styles[id] ?? ui.styleFallback };
@@ -56,9 +64,17 @@ export function computeResult(model: AppModel, locale: LocaleId): Result {
   }
   const id = model.selectedTransformation;
   const operation = messages(locale).transformations[id]?.title ?? ui.transformationFallback;
+  if (id === 'hanConvert') {
+    const hanDictionaryStatus = model.hanDictionaryStatus;
+    if (hanDictionaryStatus) return { ...base, operation, output: '', hanDictionaryStatus };
+  }
   try {
     const output = applyTransformation(target.text, id, operationOptions(model));
-    return { ...base, output, operation, tagCount: id === 'tag' ? tagScalarCount(output) : null };
+    return {
+      ...base, output, operation,
+      tagCount: id === 'tag' ? tagScalarCount(output) : null,
+      lang: id === 'hanConvert' ? hanLanguage[model.preferences.hanTo] : null,
+    };
   } catch (error) {
     const message = error instanceof ConversionError ? conversionErrorMessage(locale, error) : ui.transformationFailed;
     return { ...base, output: target.text, operation, error: message };
@@ -73,34 +89,47 @@ const PREVIEW_UNITS = 240;
  * surrogate pair; a split grapheme cluster can only affect the hidden, overflowing end of the row.
  */
 export class StylePreviews {
-  private source = '';
-  private readonly cache = new Map<TextStyleId, string>();
+  private source: string | null = null;
+  private readonly headCache = new Map<TextStyleId, string>();
+  private readonly tailCache = new Map<TextStyleId, string>();
   private head = '';
   private tail = '';
 
-  get(text: string, id: TextStyleId): string {
-    if (text !== this.source) this.reset(text);
-    const cached = this.cache.get(id);
-    if (cached !== undefined) return cached;
-    const value = transformTextStyle(id.endsWith('Backwards') ? this.tail : this.head, id);
-    this.cache.set(id, value);
-    return value;
+  setSource(text: string): boolean {
+    if (text === this.source) return false;
+    const first = this.source === null;
+    this.source = text;
+    let head = text;
+    let tail = text;
+    if (text.length > PREVIEW_UNITS) {
+      let end = PREVIEW_UNITS;
+      if (isHighSurrogate(text.charCodeAt(end - 1))) end -= 1;
+      let start = text.length - PREVIEW_UNITS;
+      if (isLowSurrogate(text.charCodeAt(start))) start += 1;
+      head = text.slice(0, end);
+      tail = text.slice(start);
+    }
+    const headChanged = head !== this.head;
+    const tailChanged = tail !== this.tail;
+    if (headChanged) {
+      this.head = head;
+      this.headCache.clear();
+    }
+    if (tailChanged) {
+      this.tail = tail;
+      this.tailCache.clear();
+    }
+    return first || headChanged || tailChanged;
   }
 
-  private reset(text: string): void {
-    this.source = text;
-    this.cache.clear();
-    if (text.length <= PREVIEW_UNITS) {
-      this.head = text;
-      this.tail = text;
-      return;
-    }
-    let end = PREVIEW_UNITS;
-    if (isHighSurrogate(text.charCodeAt(end - 1))) end -= 1;
-    let start = text.length - PREVIEW_UNITS;
-    if (isLowSurrogate(text.charCodeAt(start))) start += 1;
-    this.head = text.slice(0, end);
-    this.tail = text.slice(start);
+  get(id: TextStyleId): string {
+    const backwards = id.endsWith('Backwards');
+    const cache = backwards ? this.tailCache : this.headCache;
+    const cached = cache.get(id);
+    if (cached !== undefined) return cached;
+    const value = transformTextStyle(backwards ? this.tail : this.head, id);
+    cache.set(id, value);
+    return value;
   }
 }
 

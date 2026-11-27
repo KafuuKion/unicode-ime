@@ -489,9 +489,13 @@ private enum FeatureSection: String, CaseIterable, Identifiable {
     }
 }
 
-private struct SectionResult: Equatable {
+struct SectionResult: Equatable {
     let output: String
     let canCopy: Bool
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.canCopy == rhs.canCopy && lhs.output.utf8.elementsEqual(rhs.output.utf8)
+    }
 }
 
 private struct SectionResultPreferenceKey: PreferenceKey {
@@ -858,6 +862,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
     case fullwidth
     case hiragana
     case katakana
+    case han
     case tag
 
     var id: Self { self }
@@ -884,6 +889,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .fullwidth: HostLocalization.string("Fullwidth")
         case .hiragana: HostLocalization.string("Hiragana")
         case .katakana: HostLocalization.string("Katakana")
+        case .han: HostLocalization.string("Han Character Conversion")
         case .tag: HostLocalization.string("Tag Characters")
         }
     }
@@ -910,6 +916,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .fullwidth: HostLocalization.string("Convert supported halfwidth characters to fullwidth")
         case .hiragana: HostLocalization.string("Convert Katakana to Hiragana")
         case .katakana: HostLocalization.string("Convert Hiragana to Katakana")
+        case .han: HostLocalization.string("Convert Han characters between Chinese, Japanese, and Korean forms")
         case .tag: HostLocalization.string("Convert printable ASCII to invisible Unicode tag characters")
         }
     }
@@ -936,6 +943,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .fullwidth: "rectangle.expand.vertical"
         case .hiragana: "character.ja"
         case .katakana: "character.ja"
+        case .han: "character"
         case .tag: "eye.slash"
         }
     }
@@ -963,6 +971,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .fullwidth: HostLocalization.string("Convert to Fullwidth")
         case .hiragana: HostLocalization.string("Convert to Hiragana")
         case .katakana: HostLocalization.string("Convert to Katakana")
+        case .han: HostLocalization.string("Convert Han Characters")
         case .tag: HostLocalization.string("Convert to Tag Characters")
         }
     }
@@ -985,7 +994,7 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
              .idnDecode,
              .dakuten,
              .handakuten,
-             .halfwidthKatakana, .fullwidth, .hiragana, .katakana, .tag:
+             .halfwidthKatakana, .fullwidth, .hiragana, .katakana, .han, .tag:
             nil
         }
     }
@@ -1029,6 +1038,16 @@ private struct TransformationsPanel: View {
     private var includesDakutenEmoji = true
     @AppStorage("host.dakuten.whitespace", store: SharedHostSettings.store)
     private var includesDakutenWhitespace = false
+    @AppStorage("host.han.source", store: SharedHostSettings.store)
+    private var hanSource: HanRegion = .cn
+    @AppStorage("host.han.target", store: SharedHostSettings.store)
+    private var hanTarget: HanRegion = .tw
+    @AppStorage("host.han.regionalTerms", store: SharedHostSettings.store)
+    private var convertsRegionalTerms = false
+
+    private var supportsRegionalTerms: Bool {
+        HanConverter.supportsRegionalTerms(from: hanSource, to: hanTarget)
+    }
 
     private static let brailleOperations: [TransformationOperation] = [
         .brailleEncode,
@@ -1202,17 +1221,19 @@ private struct TransformationsPanel: View {
             return TransformationResult(output: UnicodeTransformer.toHiragana(targetText), errorDescription: nil)
         case .katakana:
             return TransformationResult(output: UnicodeTransformer.toKatakana(targetText), errorDescription: nil)
+        case .han:
+            return TransformationResult(
+                output: HanConverter.convert(
+                    targetText,
+                    from: hanSource,
+                    to: hanTarget,
+                    regionalTerms: supportsRegionalTerms && convertsRegionalTerms
+                ),
+                errorDescription: nil
+            )
         case .tag:
             return TransformationResult(output: UnicodeTransformer.toTagCharacters(targetText), errorDescription: nil)
         }
-    }
-
-    private var result: String {
-        transformationResult.output
-    }
-
-    private var resultErrorDescription: String? {
-        transformationResult.errorDescription
     }
 
     private var resultTitle: String {
@@ -1230,8 +1251,9 @@ private struct TransformationsPanel: View {
     }
 
     var body: some View {
+        let conversion = transformationResult
         ScrollViewReader { proxy in
-            HostCatalog {
+            HostCatalog(tiesBalloonsToTitles: true) {
                 Section("Input") {
                 InputEditor(
                     section: section,
@@ -1285,6 +1307,21 @@ private struct TransformationsPanel: View {
                 operationRow(.fullwidth)
                 operationRow(.hiragana)
                 operationRow(.katakana)
+            }
+
+            Section("CJK Han Character Conversion") {
+                operationRow(.han)
+
+                if selectedOperation == .han {
+                    hanRegionPicker("Source Region", selection: $hanSource)
+                        .accessibilityIdentifier("han-source")
+                    hanRegionPicker("Target Region", selection: $hanTarget)
+                        .accessibilityIdentifier("han-target")
+
+                    Toggle("Convert Regional Terms", isOn: $convertsRegionalTerms)
+                        .disabled(!supportsRegionalTerms)
+                        .accessibilityIdentifier("han-regional-terms")
+                }
             }
 
             Section {
@@ -1479,9 +1516,9 @@ private struct TransformationsPanel: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             FloatingResultPane(title: resultTitle) {
-                transformationResultDetails
+                transformationResultDetails(conversion)
             } actions: {
-                resultActionRow(canShowFullResult: true)
+                resultActionRow(conversion, canShowFullResult: true)
             }
             .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isFullResultPresented)
             .opacity(isFullResultPresented ? 0 : 1)
@@ -1491,58 +1528,63 @@ private struct TransformationsPanel: View {
             key: SectionResultPreferenceKey.self,
             value: [
                 .transformations: SectionResult(
-                    output: result,
-                    canCopy: !result.isEmpty && resultErrorDescription == nil
+                    output: conversion.output,
+                    canCopy: !conversion.output.isEmpty && conversion.errorDescription == nil
                 )
             ]
         )
         .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
-            resultPresentation(canShowFullResult: false)
+            resultPresentation(conversion, canShowFullResult: false)
+        }
+        .onChange(of: supportsRegionalTerms, initial: true) { _, isSupported in
+            if !isSupported {
+                convertsRegionalTerms = false
+            }
         }
     }
 
     @ViewBuilder
-    private var transformationResultDetails: some View {
+    private func transformationResultDetails(_ conversion: TransformationResult) -> some View {
         if targetText == nil {
             Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
                 .foregroundStyle(.secondary)
         } else {
-            if let resultErrorDescription {
-                Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
+            if let error = conversion.errorDescription {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
 
-            if selectedOperation == .tag, !result.isEmpty {
-                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(result)))
+            if selectedOperation == .tag, !conversion.output.isEmpty {
+                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(conversion.output)))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Text(result)
+            transformationResultText(conversion.output)
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Transformation result")
                 .accessibilityIdentifier("transformation-result")
-                .accessibilityValue(result)
+                .accessibilityValue(conversion.output)
         }
     }
 
-    private func resultPresentation(canShowFullResult: Bool) -> some View {
+    private func resultPresentation(_ conversion: TransformationResult, canShowFullResult: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(resultTitle).font(.headline)
 
-            if let resultErrorDescription {
-                Label(resultErrorDescription, systemImage: "exclamationmark.triangle.fill")
+            if let error = conversion.errorDescription {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
 
-            if selectedOperation == .tag, !result.isEmpty {
-                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(result)))
+            if selectedOperation == .tag, !conversion.output.isEmpty {
+                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(conversion.output)))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             ScrollView {
-                Text(result)
+                transformationResultText(conversion.output)
                     .font(.body)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -1551,7 +1593,7 @@ private struct TransformationsPanel: View {
 
             Divider()
 
-            resultActionRow(canShowFullResult: canShowFullResult)
+            resultActionRow(conversion, canShowFullResult: canShowFullResult)
         }
         .padding()
         .frame(
@@ -1567,13 +1609,27 @@ private struct TransformationsPanel: View {
         .accessibilityIdentifier("transformation-result-popover")
     }
 
-    private func resultActionRow(canShowFullResult: Bool) -> some View {
+    private func transformationResultText(_ output: String) -> Text {
+        Text(output)
+            .typesettingLanguage(hanTarget.hostTypesettingLanguage, isEnabled: selectedOperation == .han)
+    }
+
+    private func hanRegionPicker(_ title: LocalizedStringKey, selection: Binding<HanRegion>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(HanRegion.allCases, id: \.self) { region in
+                Text(region.hostLocalizedTitle).tag(region)
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    private func resultActionRow(_ conversion: TransformationResult, canShowFullResult: Bool) -> some View {
         HostResultActionRow(
-            canCopy: !result.isEmpty && resultErrorDescription == nil,
-            canReplace: !result.isEmpty && targetText != nil && resultErrorDescription == nil,
+            canCopy: !conversion.output.isEmpty && conversion.errorDescription == nil,
+            canReplace: !conversion.output.isEmpty && targetText != nil && conversion.errorDescription == nil,
             canClear: !draft.text.isEmpty,
             showsFullResultAction: canShowFullResult,
-            canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
+            canShowFullResult: canShowFullResult && !conversion.output.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-transformation-result",
                 replace: "replace-transformation-input",
@@ -1632,7 +1688,7 @@ private struct TransformationsPanel: View {
         }
         .buttonStyle(.plain)
         .popover(isPresented: popoverBinding) {
-            resultPresentation(canShowFullResult: false)
+            resultPresentation(transformationResult, canShowFullResult: false)
                 .presentationCompactAdaptation(.popover)
         }
         .accessibilityLabel(operation.title)
@@ -1650,14 +1706,15 @@ private struct TransformationsPanel: View {
     }
 
     private func replaceInput() {
-        guard targetText != nil, resultErrorDescription == nil else { return }
+        let conversion = transformationResult
+        guard targetText != nil, conversion.errorDescription == nil else { return }
         var updatedText = draft.text
 
         switch editorTarget {
         case .wholeInput:
-            updatedText = result
+            updatedText = conversion.output
         case .selection(let range):
-            updatedText.replaceSubrange(range, with: result)
+            updatedText.replaceSubrange(range, with: conversion.output)
         case .unavailable:
             return
         }
@@ -1676,8 +1733,9 @@ private struct TransformationsPanel: View {
     }
 
     private func copyResult() {
-        guard !result.isEmpty, resultErrorDescription == nil else { return }
-        HostClipboard.writeText(result)
+        let conversion = transformationResult
+        guard !conversion.output.isEmpty, conversion.errorDescription == nil else { return }
+        HostClipboard.writeText(conversion.output)
     }
 }
 
@@ -1773,14 +1831,6 @@ private struct UnicodeEscapesPanel: View {
         }
     }
 
-    private var result: String {
-        conversionResult.output
-    }
-
-    private var issues: [UnicodeConversionError] {
-        conversionResult.issues
-    }
-
     private var resultTitle: String {
         let target: String
         switch editorTarget {
@@ -1796,8 +1846,9 @@ private struct UnicodeEscapesPanel: View {
     }
 
     var body: some View {
+        let conversion = conversionResult
         ScrollViewReader { proxy in
-            HostCatalog {
+            HostCatalog(tiesBalloonsToTitles: true) {
                 Section("Input") {
                     InputEditor(
                     section: section,
@@ -1848,9 +1899,9 @@ private struct UnicodeEscapesPanel: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             FloatingResultPane(title: resultTitle) {
-                unicodeEscapeResultDetails
+                unicodeEscapeResultDetails(conversion)
             } actions: {
-                resultActionRow(canShowFullResult: true)
+                resultActionRow(output: conversion.output, canShowFullResult: true)
             }
             .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isResultPopoverPresented)
             .opacity(isResultPopoverPresented ? 0 : 1)
@@ -1860,50 +1911,50 @@ private struct UnicodeEscapesPanel: View {
             key: SectionResultPreferenceKey.self,
             value: [
                 .unicodeEscapes: SectionResult(
-                    output: result,
-                    canCopy: !result.isEmpty
+                    output: conversion.output,
+                    canCopy: !conversion.output.isEmpty
                 )
             ]
         )
         .hostResultOverlay(isPresented: $isResultPopoverPresented, namespace: resultGeometry) {
-            resultPresentation
+            resultPresentation(conversion)
         }
     }
 
     @ViewBuilder
-    private var unicodeEscapeResultDetails: some View {
+    private func unicodeEscapeResultDetails(_ conversion: UnicodeEscapeDecodingResult) -> some View {
         if targetText == nil {
             Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
                 .foregroundStyle(.secondary)
         } else {
-            issueLabels
+            issueLabels(conversion.issues)
 
-            Text(result)
+            Text(conversion.output)
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Unicode escape result")
                 .accessibilityIdentifier("unicode-escape-result")
-                .accessibilityValue(result)
+                .accessibilityValue(conversion.output)
         }
     }
 
     @ViewBuilder
-    private var issueLabels: some View {
+    private func issueLabels(_ issues: [UnicodeConversionError]) -> some View {
         ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
             Label(issue.hostLocalizedDescription, systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
         }
     }
 
-    private var resultPresentation: some View {
+    private func resultPresentation(_ conversion: UnicodeEscapeDecodingResult) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(resultTitle).font(.headline)
 
-            issueLabels
+            issueLabels(conversion.issues)
 
             ScrollView {
-                Text(result)
+                Text(conversion.output)
                     .font(.body)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -1912,7 +1963,7 @@ private struct UnicodeEscapesPanel: View {
 
             Divider()
 
-            resultActionRow(canShowFullResult: false)
+            resultActionRow(output: conversion.output, canShowFullResult: false)
         }
         .padding()
         .frame(
@@ -1928,13 +1979,13 @@ private struct UnicodeEscapesPanel: View {
         .accessibilityIdentifier("unicode-escape-result-popover")
     }
 
-    private func resultActionRow(canShowFullResult: Bool) -> some View {
+    private func resultActionRow(output: String, canShowFullResult: Bool) -> some View {
         HostResultActionRow(
-            canCopy: !result.isEmpty,
-            canReplace: !result.isEmpty && targetText != nil,
+            canCopy: !output.isEmpty,
+            canReplace: !output.isEmpty && targetText != nil,
             canClear: !draft.text.isEmpty,
             showsFullResultAction: canShowFullResult,
-            canShowFullResult: canShowFullResult && !result.isEmpty && targetText != nil,
+            canShowFullResult: canShowFullResult && !output.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-unicode-escape-result",
                 replace: "replace-unicode-escape-input",
@@ -1950,13 +2001,14 @@ private struct UnicodeEscapesPanel: View {
 
     private func replaceInput() {
         guard targetText != nil else { return }
+        let output = conversionResult.output
         var updatedText = draft.text
 
         switch editorTarget {
         case .wholeInput:
-            updatedText = result
+            updatedText = output
         case .selection(let range):
-            updatedText.replaceSubrange(range, with: result)
+            updatedText.replaceSubrange(range, with: output)
         case .unavailable:
             return
         }
@@ -1973,8 +2025,9 @@ private struct UnicodeEscapesPanel: View {
     }
 
     private func copyResult() {
-        guard !result.isEmpty else { return }
-        HostClipboard.writeText(result)
+        let output = conversionResult.output
+        guard !output.isEmpty else { return }
+        HostClipboard.writeText(output)
     }
 }
 
@@ -2014,7 +2067,8 @@ private struct TextStylesPanel: View {
     private var favoriteStyles: Set<TextStyle> { Set(orderedFavorites) }
     private var displayedFavoriteStyles: [TextStyle] { orderedFavorites }
     private var displayedStyleGroups: [[TextStyle]] {
-        TextStyle.hostStyleGroups.map { $0.filter { !favoriteStyles.contains($0) } }.filter { !$0.isEmpty }
+        let favorites = favoriteStyles
+        return TextStyle.hostStyleGroups.map { $0.filter { !favorites.contains($0) } }.filter { !$0.isEmpty }
     }
 
     private var editorTarget: EditorTarget {
@@ -2049,8 +2103,10 @@ private struct TextStylesPanel: View {
     }
 
     var body: some View {
+        let style = selectedStyle
+        let output = result(for: style)
         ScrollViewReader { proxy in
-            HostCatalog {
+            HostCatalog(tiesBalloonsToTitles: true) {
                 Section("Input") {
                 InputEditor(
                     section: section,
@@ -2100,9 +2156,9 @@ private struct TextStylesPanel: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             FloatingResultPane(title: resultTitle) {
-                resultDetails(for: selectedStyle)
+                resultDetails(for: style, output: output)
             } actions: {
-                resultActionRow(for: selectedStyle, canShowFullResult: true)
+                resultActionRow(for: style, output: output, canShowFullResult: true)
             }
             .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isFullResultPresented)
             .opacity(isFullResultPresented ? 0 : 1)
@@ -2112,13 +2168,13 @@ private struct TextStylesPanel: View {
             key: SectionResultPreferenceKey.self,
             value: [
                 .textStyles: SectionResult(
-                    output: result(for: selectedStyle),
-                    canCopy: !result(for: selectedStyle).isEmpty
+                    output: output,
+                    canCopy: !output.isEmpty
                 )
             ]
         )
         .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
-            resultPopover(for: selectedStyle)
+            resultPopover(for: style, output: output)
         }
     }
 
@@ -2166,9 +2222,7 @@ private struct TextStylesPanel: View {
     }
 
     @ViewBuilder
-    private func resultDetails(for style: TextStyle) -> some View {
-        let output = result(for: style)
-
+    private func resultDetails(for style: TextStyle, output: String) -> some View {
         if targetText == nil {
             Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
                 .foregroundStyle(.secondary)
@@ -2191,10 +2245,8 @@ private struct TextStylesPanel: View {
         }
     }
 
-    private func resultPopover(for style: TextStyle) -> some View {
-        let output = result(for: style)
-
-        return VStack(alignment: .leading, spacing: 16) {
+    private func resultPopover(for style: TextStyle, output: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
             Text(resultTitle).font(.headline)
 
             if targetText == nil {
@@ -2220,7 +2272,7 @@ private struct TextStylesPanel: View {
 
                 Divider()
 
-                resultActionRow(for: style, canShowFullResult: false)
+                resultActionRow(for: style, output: output, canShowFullResult: false)
             }
         }
         .padding()
@@ -2239,11 +2291,10 @@ private struct TextStylesPanel: View {
 
     private func resultActionRow(
         for style: TextStyle,
+        output: String,
         canShowFullResult: Bool
     ) -> some View {
-        let output = result(for: style)
-
-        return HostResultActionRow(
+        HostResultActionRow(
             canCopy: !output.isEmpty,
             canReplace: !output.isEmpty && targetText != nil,
             canClear: !draft.text.isEmpty,

@@ -24,6 +24,8 @@ export class ResultSurface {
   private readonly operation = element('span', 'result-operation');
   private readonly scope = element('span', 'result-scope');
   private readonly messages = element('div', 'result-messages');
+  private readonly notes = element('div', 'result-notes');
+  private readonly dictionaryStatus = element('p', 'result-message');
   private readonly buttons = new Map<ResultAction, ReturnType<typeof actionButton>>();
   private messageKey = '';
 
@@ -34,6 +36,8 @@ export class ResultSurface {
     head.append(this.title);
     this.output.tabIndex = 0;
     this.messages.hidden = true;
+    this.dictionaryStatus.setAttribute('role', 'status');
+    this.messages.append(this.notes, this.dictionaryStatus);
     for (const id of order) {
       const entry = actionButton(ACTION_ICONS[id], () => handlers[id](), `result-action action-${id}`);
       entry.button.dataset.action = id;
@@ -59,11 +63,31 @@ export class ResultSurface {
     if (result.error) notes.push(['error', result.error]);
     for (const issue of result.issues) notes.push(['warning', issue]);
     if (result.tagCount !== null) notes.push(['note', ui.invisibleResult(result.tagCount)]);
-    const key = JSON.stringify(notes);
+    const key = notes.length ? JSON.stringify(notes) : '';
     if (key !== this.messageKey) {
       this.messageKey = key;
-      this.messages.replaceChildren(...notes.map(([kind, value]) => element('p', `result-message ${kind}`, value)));
-      this.messages.hidden = notes.length === 0;
+      // Imported text can produce more warnings than a function call can accept as arguments.
+      const fragment = document.createDocumentFragment();
+      for (const [kind, value] of notes) fragment.append(element('p', `result-message ${kind}`, value));
+      this.notes.replaceChildren(fragment);
+    }
+    setHidden(this.notes, notes.length === 0);
+    const status = result.hanDictionaryStatus;
+    const loading = status === 'loading';
+    const failed = status === 'failed';
+    const statusText = loading ? ui.hanDictionaryLoading
+      : failed ? (navigator.onLine ? ui.hanDictionaryFailed : ui.hanDictionaryOffline)
+      : status === 'checking' ? ui.hanDictionaryChecking
+      : status ? ui.hanDictionaryNeeded : '';
+    setHidden(this.messages, !status && notes.length === 0);
+    setHidden(this.dictionaryStatus, !status);
+    this.dictionaryStatus.classList.toggle('error', failed);
+    setText(this.dictionaryStatus, statusText);
+    setHidden(this.output, Boolean(status));
+    const lang = result.output ? result.lang : null;
+    if (lang !== this.output.getAttribute('lang')) {
+      if (lang) this.output.lang = lang;
+      else this.output.removeAttribute('lang');
     }
     setText(this.output, result.output);
     const unusable = !result.output || Boolean(result.error);
@@ -81,6 +105,10 @@ export class ResultSurface {
 
 function setText(node: HTMLElement, value: string): void {
   if (node.textContent !== value) node.textContent = value;
+}
+
+function setHidden(node: HTMLElement, hidden: boolean): void {
+  if (node.hidden !== hidden) node.hidden = hidden;
 }
 export interface FullResultHooks {
   /** The dock: its rect is where Full Result grows from and settles back into; null when not laid out. */

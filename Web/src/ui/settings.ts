@@ -2,7 +2,7 @@
 import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
 import type { AppModel } from '../state/model.js';
 import { APPEARANCE_STYLES, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
-import { button, element, field, icon, iconButton, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { button, element, field, iconButton, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
 
 type Text = ReturnType<typeof messages>;
 
@@ -14,7 +14,8 @@ export interface SettingsHost {
   setAppearance(appearance: AppearanceStyle): void;
   setBlur(radius: number): void;
   setLocale(locale: LocaleId): void;
-  checkForUpdate(manual: boolean): void;
+  checkForUpdate(manual: boolean): Promise<void>;
+  downloadHanDictionaries(): Promise<void>;
   hideUpdate(): void;
   /** Called after the panel opened or finished closing. */
   changed(open: boolean): void;
@@ -40,14 +41,17 @@ export class SettingsPanel {
   private readonly autoUpdate = input('checkbox', 'switch');
   private readonly autoUpdateTitle = element('span', 'field-title');
   private readonly autoUpdateDetail = element('span', 'field-detail');
-  private readonly manualTitle = element('span', 'field-title');
-  private readonly manualDetail = element('span', 'field-detail');
+  private readonly manualUpdate = button('', () => void this.checkForUpdates(), 'pill-button');
+  private readonly downloadDictionaries = button('', () => void this.downloadAllDictionaries(), 'pill-button');
+  private readonly dictionaryStatus = element('p', 'settings-action-status');
   private readonly limitLabel = element('span', 'field-label');
   private readonly limitInput = input('number', 'number-field');
   private readonly footnote = element('p', 'settings-footnote');
   private returnFocus: HTMLElement | null = null;
   private hideTimer = 0;
   private open = false;
+  private checkingUpdates = false;
+  private dictionaryDownload: 'idle' | 'loading' | 'success' | 'failed' = 'idle';
 
   constructor(private readonly host: SettingsHost) {
     this.theme = segmented(['system', 'light', 'dark'] as const, value => {
@@ -105,13 +109,12 @@ export class SettingsPanel {
     this.autoUpdate.addEventListener('change', () => {
       prefs.autoUpdate = this.autoUpdate.checked;
       host.save();
-      if (prefs.autoUpdate) host.checkForUpdate(false);
+      if (prefs.autoUpdate) void host.checkForUpdate(false);
       else host.hideUpdate();
     });
-    const manual = button('', () => host.checkForUpdate(true), 'field action-field');
-    const manualCopy = element('span', 'field-copy');
-    manualCopy.append(this.manualTitle, this.manualDetail);
-    manual.append(manualCopy, icon('refresh'));
+    const actions = element('div', 'settings-actions');
+    actions.append(this.manualUpdate, this.downloadDictionaries);
+    this.dictionaryStatus.setAttribute('role', 'status');
 
     this.limitInput.min = '1';
     this.limitInput.max = '100';
@@ -144,7 +147,7 @@ export class SettingsPanel {
     body.append(
       settingsGroup(designRow, themeRow, blurRow),
       settingsGroup(field(this.languageLabel, this.language)),
-      settingsGroup(field(autoCopy, this.autoUpdate, 'switch-field'), manual),
+      settingsGroup(field(autoCopy, this.autoUpdate, 'switch-field'), actions, this.dictionaryStatus),
       settingsGroup(field(this.limitLabel, unit(this.limitInput, 'MiB'))),
       this.footnote,
     );
@@ -171,11 +174,55 @@ export class SettingsPanel {
     this.language.value = this.host.model.preferences.locale;
     this.autoUpdateTitle.textContent = ui.autoUpdate;
     this.autoUpdateDetail.textContent = ui.autoUpdateDetail;
-    this.manualTitle.textContent = ui.manualUpdate;
-    this.manualDetail.textContent = ui.manualUpdateDetail;
+    this.renderActions();
     this.limitLabel.textContent = ui.maximumFileSize;
     this.footnote.textContent = ui.preferencesHelp;
   }
+
+  private renderActions(): void {
+    const ui = this.host.text.ui;
+    this.manualUpdate.textContent = this.checkingUpdates ? ui.checkingUpdate : ui.manualUpdate;
+    this.manualUpdate.disabled = this.checkingUpdates;
+
+    const state = this.dictionaryDownload;
+    this.downloadDictionaries.textContent = state === 'failed' ? ui.retryDictionaryDownload : ui.downloadAllDictionaries;
+    this.downloadDictionaries.disabled = state === 'loading';
+    this.dictionaryStatus.hidden = state === 'idle';
+    this.dictionaryStatus.dataset.state = state;
+    const status = {
+      idle: '',
+      loading: ui.downloadingAllDictionaries,
+      success: ui.downloadAllDictionariesSuccess,
+      failed: ui.downloadAllDictionariesFailed,
+    }[state];
+    if (this.dictionaryStatus.textContent !== status) this.dictionaryStatus.textContent = status;
+  }
+
+  private async checkForUpdates(): Promise<void> {
+    if (this.checkingUpdates) return;
+    this.checkingUpdates = true;
+    this.renderActions();
+    try {
+      await this.host.checkForUpdate(true);
+    } finally {
+      this.checkingUpdates = false;
+      this.renderActions();
+    }
+  }
+
+  private async downloadAllDictionaries(): Promise<void> {
+    if (this.dictionaryDownload === 'loading') return;
+    this.dictionaryDownload = 'loading';
+    this.renderActions();
+    try {
+      await this.host.downloadHanDictionaries();
+      this.dictionaryDownload = 'success';
+    } catch {
+      this.dictionaryDownload = 'failed';
+    }
+    this.renderActions();
+  }
+
   setOpen(open: boolean): void {
     if (open === this.open) return;
     this.open = open;

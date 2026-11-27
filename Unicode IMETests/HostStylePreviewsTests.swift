@@ -78,4 +78,13 @@ struct HostStylePreviewsTests {
         draft.undoManager.redo()
         expectScalars(draft.text, "e\u{301}")
     }
+
+    @Test("The copy command receives result changes with identical graphemes and different scalars")
+    func exactSectionResultChange() {
+        let before = SectionResult(output: "é", canCopy: true)
+        let after = SectionResult(output: "e\u{301}", canCopy: true)
+        #expect(before.output == after.output)
+        #expect(before != after)
+        #expect(after == SectionResult(output: "e\u{301}", canCopy: true))
+    }
 }

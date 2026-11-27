@@ -3,11 +3,13 @@
 import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
 import type { DakutenCategory } from '../core/dakuten.js';
 import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
+import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS, interleaveDisplay, type InterleavePosition } from '../core/interleave.js';
 import { TRANSFORMATIONS, type TransformationGroupId, type TransformationId } from '../core/operations.js';
 import { HOST_STYLE_ORDER, STYLE_GROUPS, type TextStyleId } from '../core/textStyles.js';
 import type { messages } from '../localization.js';
 import { AppModel } from '../state/model.js';
+import { HAN_REGIONS } from '../state/preferences.js';
 import { button, element, field, icon, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
 import { catalogName, StylePreviews } from './result.js';
 
@@ -19,6 +21,8 @@ export interface CatalogHost {
   save(): void;
   /** Re-renders everything that depends on the model: catalog rows, results, undo state. */
   update(): void;
+  restoreHanResult(): void;
+  convertHanResult(): void;
   /** Tapping the already selected item opens Full Result, matching the native host. */
   openResult(): void;
 }
@@ -58,7 +62,8 @@ export class StylesView implements SectionView {
   private readonly allHeading: HTMLHeadingElement;
   /** One untitled card per style family, in host order. */
   private readonly families: readonly HTMLUListElement[];
-  private order: string | null = null;
+  private selected: TextStyleId | null = null;
+  private favoritesOrder: string | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const ui = host.text.ui;
@@ -75,20 +80,37 @@ export class StylesView implements SectionView {
     const { model, text } = this.host;
     const target = model.target().text;
     const selected = model.preferences.selectedStyle;
-    this.regroup();
+    const selectionChanged = selected !== this.selected;
+    this.selected = selected;
+    const previewsChanged = this.previews.setSource(target);
+    const favorites = model.preferences.favoriteStyles;
+    const order = favorites.join(' ');
+    const favoritesChanged = order !== this.favoritesOrder;
+    if (favoritesChanged) {
+      this.favoritesOrder = order;
+      this.regroup(favorites);
+    }
+    if (!selectionChanged && !previewsChanged && !favoritesChanged) return;
+
     for (const [id, row] of this.rows) {
-      const isSelected = id === selected;
-      row.choose.setAttribute('aria-pressed', String(isSelected));
-      row.item.classList.toggle('selected', isSelected);
-      const detail = target ? this.previews.get(target, id) : text.ui.noInput;
-      if (row.detail.textContent !== detail) row.detail.textContent = detail;
-      row.detail.classList.toggle('placeholder', !target);
-      const favorite = model.preferences.favoriteStyles.includes(id);
-      if (row.favorite !== favorite) {
-        row.favorite = favorite;
-        row.star.classList.toggle('on', favorite);
-        const name = text.styles[id];
-        setIconLabel(row.star, favorite ? text.ui.removeFavorite(name) : text.ui.addFavorite(name));
+      if (selectionChanged) {
+        const isSelected = id === selected;
+        row.choose.setAttribute('aria-pressed', String(isSelected));
+        row.item.classList.toggle('selected', isSelected);
+      }
+      if (previewsChanged) {
+        const detail = target ? this.previews.get(id) : text.ui.noInput;
+        if (row.detail.textContent !== detail) row.detail.textContent = detail;
+        row.detail.classList.toggle('placeholder', !target);
+      }
+      if (favoritesChanged) {
+        const favorite = favorites.includes(id);
+        if (row.favorite !== favorite) {
+          row.favorite = favorite;
+          row.star.classList.toggle('on', favorite);
+          const name = text.styles[id];
+          setIconLabel(row.star, favorite ? text.ui.removeFavorite(name) : text.ui.addFavorite(name));
+        }
       }
     }
   }
@@ -127,12 +149,8 @@ export class StylesView implements SectionView {
   }
 
   /** Favorites lead in the order they were added and leave their family card; moved rows keep keyboard focus. */
-  private regroup(): void {
-    const known = new Set<TextStyleId>(HOST_STYLE_ORDER);
-    const favorites = this.host.model.preferences.favoriteStyles.filter(id => known.has(id));
-    const order = favorites.join(' ');
-    if (order === this.order) return;
-    this.order = order;
+  private regroup(orderedFavorites: readonly TextStyleId[]): void {
+    const favorites = orderedFavorites.filter(id => this.rows.has(id));
     const focused = document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement) ? document.activeElement : null;
     const marked = new Set(favorites);
     this.favorites.list.replaceChildren(...favorites.flatMap(id => this.rows.get(id)?.item ?? []));
@@ -157,7 +175,7 @@ export class TransformationsView implements SectionView {
   readonly root = element('div', 'catalog-view transformations-view');
   private readonly rows = new Map<TransformationId, TransformationRow>();
   private options: { readonly id: TransformationId; readonly node: HTMLElement | null } | null = null;
-  private animated = false;
+  private hanAction: HTMLButtonElement | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const { text } = host;
@@ -183,26 +201,37 @@ export class TransformationsView implements SectionView {
 
   update(): void {
     const selected = this.host.model.selectedTransformation;
-    for (const [id, row] of this.rows) {
-      row.choose.setAttribute('aria-pressed', String(id === selected));
-      row.item.classList.toggle('selected', id === selected);
+    if (this.options?.id !== selected) {
+      for (const [id, row] of this.rows) {
+        row.choose.setAttribute('aria-pressed', String(id === selected));
+        row.item.classList.toggle('selected', id === selected);
+      }
+      this.showOptions(selected, this.options !== null && !reducedMotion());
     }
-    if (this.options?.id !== selected) this.showOptions(selected, this.animated && !reducedMotion());
-    this.animated = true;
+    if (selected === 'hanConvert' && this.hanAction) {
+      const status = this.host.model.hanDictionaryStatus;
+      const hidden = status !== 'unloaded' && status !== 'failed';
+      const label = status === 'failed' ? this.host.text.ui.hanDictionaryRetry : this.host.text.ui.hanConvertAction;
+      if (this.hanAction.hidden !== hidden) this.hanAction.hidden = hidden;
+      if (this.hanAction.textContent !== label) this.hanAction.textContent = label;
+    }
   }
   private choose(id: TransformationId): void {
     const { model } = this.host;
     if (model.selectedTransformation === id) {
+      if (id === 'hanConvert' && model.hanDictionaryStatus) return;
       this.host.openResult();
       return;
     }
     model.selectedTransformation = id;
-    this.host.update();
+    if (id === 'hanConvert') this.host.restoreHanResult();
+    else this.host.update();
   }
 
   /** Options disclose under the selected row; the previous panel collapses while the new one opens. */
   private showOptions(id: TransformationId, animate: boolean): void {
     const previous = this.options?.node ?? null;
+    this.hanAction = null;
     const body = this.buildOptions(id);
     let node: HTMLElement | null = null;
     if (body) {
@@ -246,6 +275,42 @@ export class TransformationsView implements SectionView {
         });
         body.append(field(ui.dakutenCategories[category], box, 'check-field'));
       }
+    } else if (id === 'hanConvert') {
+      const from = element('select');
+      const to = element('select');
+      for (const region of HAN_REGIONS) {
+        from.append(option(region, ui.hanRegions[region]));
+        to.append(option(region, ui.hanRegions[region]));
+      }
+      from.value = prefs.hanFrom;
+      to.value = prefs.hanTo;
+      const regionalTerms = input('checkbox', 'checkbox');
+      this.hanAction = button('', () => host.convertHanResult(), 'pill-button');
+      const changedHan = (): void => { host.save(); host.restoreHanResult(); };
+      const syncRegionalTerms = (): void => {
+        regionalTerms.disabled = !supportsRegionalTerms(prefs.hanFrom, prefs.hanTo);
+        regionalTerms.checked = !regionalTerms.disabled && prefs.hanRegionalTerms;
+      };
+      const changeRegions = (): void => {
+        prefs.hanFrom = from.value as HanRegion;
+        prefs.hanTo = to.value as HanRegion;
+        syncRegionalTerms();
+        prefs.hanRegionalTerms = regionalTerms.checked;
+        changedHan();
+      };
+      syncRegionalTerms();
+      from.addEventListener('change', changeRegions);
+      to.addEventListener('change', changeRegions);
+      regionalTerms.addEventListener('change', () => {
+        prefs.hanRegionalTerms = regionalTerms.checked;
+        changedHan();
+      });
+      body.append(
+        field(ui.hanFrom, from, 'han-region-field'),
+        field(ui.hanTo, to, 'han-region-field'),
+        field(ui.hanRegionalTerms, regionalTerms, 'check-field'),
+        this.hanAction,
+      );
     } else if (id === 'interleave') {
       const character = element('select');
       for (const item of INTERLEAVE_CHARACTERS) character.append(option(item.id, `${interleaveDisplay(item)} ${catalogName(text.interleaveCharacters, item.id)}`));
@@ -300,7 +365,7 @@ export class EscapesView implements SectionView {
   private readonly operation: Segmented<'encode' | 'decode'>;
   private readonly formatField: HTMLLabelElement;
   private readonly modeField: HTMLLabelElement;
-  private animated = false;
+  private selected: 'encode' | 'decode' | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const { model, text } = host;
@@ -338,9 +403,10 @@ export class EscapesView implements SectionView {
 
   update(): void {
     const operation = this.host.model.escapeOperation;
-    this.operation.select(operation, this.animated);
+    if (this.selected === operation) return;
+    this.operation.select(operation, this.selected !== null);
     this.formatField.hidden = operation !== 'encode';
     this.modeField.hidden = operation !== 'decode';
-    this.animated = true;
+    this.selected = operation;
   }
 }

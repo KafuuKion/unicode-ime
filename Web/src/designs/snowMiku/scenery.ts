@@ -3,7 +3,7 @@ import { element, reducedMotion } from '../../ui/dom.js';
 import {
   OUTLINE_COLUMNS, OUTLINE_ROWS, PUBLIC_SHAPES, REGIONS, awningArt, bandArt, cardBalloon, cardPool, characterBox, dotsArt,
   fieldArt, fieldFrame, outlineFrom, parseShapes, scatter, stageArt,
-  type ArtNode, type Avoid, type BalloonShape, type Outline, type Tone,
+  type ArtNode, type Avoid, type BalloonShape, type Outline, type Random, type Tone,
 } from './art.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -53,15 +53,22 @@ async function loadSweets(): Promise<BalloonShape[]> {
 
 type Edition = 'public' | 'local';
 
-function random(): number {
-  const value = new Uint32Array(1);
-  crypto.getRandomValues(value);
-  return (value[0] ?? 0) / 2 ** 32;
+/** Refill the same array in batches, drawing one independent 32-bit sample per call. */
+export function createSceneryRandom(fill: (values: Uint32Array) => void = values => crypto.getRandomValues(values)): Random {
+  const values = new Uint32Array(256);
+  let next = values.length;
+  return () => {
+    if (next === values.length) {
+      fill(values);
+      next = 0;
+    }
+    return (values[next++] ?? 0) / 2 ** 32;
+  };
 }
 
 /** A field of this launch's sprites, sized in the canvas's units and anchored at its bottom-right corner. It is laid
  *  out once: a resize only scales it with the scenery, and the window's edges show more or less of it. */
-function field(shapes: readonly BalloonShape[], edition: Edition, avoid?: Avoid): HTMLDivElement {
+function field(shapes: readonly BalloonShape[], edition: Edition, random: Random, avoid?: Avoid): HTMLDivElement {
   const regions = REGIONS[edition];
   const { width, height } = fieldFrame(regions);
   const byId = new Map(shapes.map(shape => [shape.id, shape] as const));
@@ -95,7 +102,7 @@ async function outline(image: HTMLImageElement): Promise<Outline | null> {
 
 /** The local stage: the arch, the character over it as in the skin, and between them the field, scattered clear of
  *  her outline and the arch's ornaments once her picture is decoded. */
-function stage(shapes: readonly BalloonShape[]): HTMLDivElement {
+function stage(shapes: readonly BalloonShape[], random: Random): HTMLDivElement {
   const node = layer('stage', build(stageArt()));
   const picture = element('picture');
   const source = element('source');
@@ -115,7 +122,7 @@ function stage(shapes: readonly BalloonShape[]): HTMLDivElement {
   picture.append(source, image);
   node.append(picture);
   void outline(image).then(found => {
-    const scattered = field(shapes, 'local', { ornaments: true, outline: found });
+    const scattered = field(shapes, 'local', random, { ornaments: true, outline: found });
     scattered.classList.add('arriving');
     node.insertBefore(scattered, picture);
   });
@@ -129,7 +136,7 @@ class CardBalloons {
   private readonly images = new Map<string, string>();
   private last = -1;
 
-  constructor(shapes: readonly BalloonShape[]) {
+  constructor(shapes: readonly BalloonShape[], private readonly random: Random) {
     this.pool = cardPool(shapes);
   }
 
@@ -143,37 +150,35 @@ class CardBalloons {
     return url;
   }
 
-  /** Ties a balloon to the host's top corner once; later calls leave the host as it is. */
-  tie(host: HTMLElement, side: 'leading' | 'trailing'): void {
+  /** Ties one balloon to the leading edge of the host. */
+  tie(host: HTMLElement): void {
     if (host.querySelector(':scope > .card-balloon') || !this.pool.length) return;
-    let index = Math.floor(random() * this.pool.length);
-    if (index === this.last && this.pool.length > 1) index = (index + 1 + Math.floor(random() * (this.pool.length - 1))) % this.pool.length;
+    let index = Math.floor(this.random() * this.pool.length);
+    if (index === this.last && this.pool.length > 1) index = (index + 1 + Math.floor(this.random() * (this.pool.length - 1))) % this.pool.length;
     this.last = index;
     const choice = this.pool[index];
     if (!choice) return;
-    const balloon = element('span', `card-balloon ${side}`);
+    const balloon = element('span', 'card-balloon leading');
     balloon.setAttribute('aria-hidden', 'true');
     const image = this.image(choice.shape, choice.tone);
     balloon.style.backgroundImage = `${image}, ${image}, ${image}`;
     // Uniform in (-20°, 20°), turning about the balloon's centre in its 1000×1400 frame.
-    balloon.style.setProperty('--angle', `${(random() * 40 - 20).toFixed(2)}deg`);
+    balloon.style.setProperty('--angle', `${(this.random() * 40 - 20).toFixed(2)}deg`);
     host.append(balloon);
   }
 }
 
 /** Snow Miku's patisserie scenery: a fixed layer behind the page that fades in with the design. */
-export async function mountScenery(shell: HTMLElement): Promise<Scenery> {
+export async function mountScenery(shell: HTMLElement, random: Random = createSceneryRandom()): Promise<Scenery> {
   const edition: Edition = document.documentElement.dataset.edition === 'local' ? 'local' : 'public';
   const [, sweets] = await Promise.all([loadStyles(), edition === 'local' ? loadSweets() : Promise.resolve([])]);
   const shapes = [...PUBLIC_SHAPES, ...sweets];
-  const balloons = new CardBalloons(shapes);
-  // Which corner the first group's balloon takes, chosen once a launch.
-  const flip = random() < .5 ? 0 : 1;
+  const balloons = new CardBalloons(shapes, random);
 
   // The public edition scatters its field at once; the local one waits to read her outline first.
   const scenery = layer('scenery',
     layer('dots', build(dotsArt('sm-'))),
-    edition === 'local' ? stage(shapes) : field(shapes, 'public'),
+    edition === 'local' ? stage(shapes, random) : field(shapes, 'public', random),
     layer('band', build(bandArt('sm-'))),
     layer('awning', build(awningArt())));
   scenery.setAttribute('aria-hidden', 'true');
@@ -193,10 +198,8 @@ export async function mountScenery(shell: HTMLElement): Promise<Scenery> {
       hideTimer = window.setTimeout(() => { scenery.hidden = true; }, reducedMotion() ? 0 : 420);
     },
     decorate(root) {
-      for (const host of root.querySelectorAll<HTMLElement>('.editor-card')) balloons.tie(host, 'trailing');
-      for (const host of root.querySelectorAll<HTMLElement>('.result-dock')) balloons.tie(host, 'leading');
-      // One balloon to a group, at alternating corners down the page from this launch's first corner.
-      root.querySelectorAll<HTMLElement>('.group').forEach((host, index) => balloons.tie(host, (index + flip) % 2 ? 'leading' : 'trailing'));
+      for (const host of root.querySelectorAll<HTMLElement>('.editor:has(> .section-label), .result-dock')) balloons.tie(host);
+      for (const host of root.querySelectorAll<HTMLElement>('.group:has(> .group-heading)')) balloons.tie(host);
     },
   };
 }

@@ -320,6 +320,9 @@ enum SharedKeyboardDefaults {
     static let zalgoPlacement = "keyboard.zalgo.placement"
     static let zalgoSkipWhitespace = "keyboard.zalgo.skipWhitespace"
     static let combiningEffect = "keyboard.combiningEffect"
+    static let hanSourceRegion = "keyboard.han.sourceRegion"
+    static let hanTargetRegion = "keyboard.han.targetRegion"
+    static let hanRegionalTerms = "keyboard.han.regionalTerms"
 
     static let store: UserDefaults = UserDefaults(suiteName: suiteName) ?? .standard
 
@@ -346,8 +349,34 @@ enum SharedKeyboardDefaults {
             zalgoCount: 3,
             zalgoPlacement: ZalgoPlacement.both.rawValue,
             zalgoSkipWhitespace: false,
-            combiningEffect: CombiningEffect.overline.rawValue
+            combiningEffect: CombiningEffect.overline.rawValue,
+            hanSourceRegion: HanRegion.cn.rawValue,
+            hanTargetRegion: HanRegion.tw.rawValue,
+            hanRegionalTerms: false
         ])
+    }
+}
+
+extension HanRegion {
+    var keyboardTitle: String {
+        switch self {
+        case .cn: "Simplified Chinese (Mainland China)"
+        case .tw: "Traditional Chinese (Taiwan)"
+        case .hk: "Traditional Chinese (Hong Kong)"
+        case .jp: "Japanese Kanji"
+        case .kr: "Korean Hanja"
+        }
+    }
+
+    var keyboardTypesettingLanguage: Locale.Language {
+        let identifier = switch self {
+        case .cn: "zh-Hans-CN"
+        case .tw: "zh-Hant-TW"
+        case .hk: "zh-Hant-HK"
+        case .jp: "ja"
+        case .kr: "ko"
+        }
+        return Locale.Language(identifier: identifier)
     }
 }
 

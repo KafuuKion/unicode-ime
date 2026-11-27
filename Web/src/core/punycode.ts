@@ -38,16 +38,18 @@ function checked(value: number): number {
 export function encodePunycode(input: string): string {
   const points = Array.from(input, value => value.codePointAt(0) ?? 0);
   let output = points.filter(value => value < 0x80).map(value => String.fromCodePoint(value)).join('');
-  const basicCount = Array.from(output).length;
+  const basicCount = output.length;
   let handled = basicCount;
   if (basicCount > 0) output += '-';
   let codePoint = INITIAL_CODE_POINT;
   let delta = 0;
   let bias = INITIAL_BIAS;
   while (handled < points.length) {
-    const candidates = points.filter(value => value >= codePoint);
-    if (candidates.length === 0) throw invalid('punycodeCannotEncode');
-    const next = Math.min(...candidates);
+    let next = Infinity;
+    for (const value of points) {
+      if (value >= codePoint && value < next) next = value;
+    }
+    if (next === Infinity) throw invalid('punycodeCannotEncode');
     delta = checked(delta + checked((next - codePoint) * (handled + 1)));
     codePoint = next;
     for (const value of points) {
@@ -108,5 +110,5 @@ export function decodePunycode(input: string): string {
     output.splice(insertionIndex, 0, codePoint);
     insertionIndex += 1;
   }
-  return String.fromCodePoint(...output);
+  return output.map(value => String.fromCodePoint(value)).join('');
 }

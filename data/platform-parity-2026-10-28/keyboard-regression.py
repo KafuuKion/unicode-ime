@@ -1,4 +1,5 @@
 from pathlib import Path
+import argparse
 import ast
 import subprocess
 import tempfile
@@ -6,7 +7,9 @@ import plistlib
 import shutil
 
 root = Path(__file__).resolve().parents[2]
-evidence = root / "data/platform-parity-2026-10-28"
+parser = argparse.ArgumentParser()
+parser.add_argument("--output-directory", type=Path, default=Path(__file__).resolve().parent)
+evidence = parser.parse_args().output_directory
 evidence.mkdir(parents=True, exist_ok=True)
 build = Path(tempfile.mkdtemp(prefix="unicode-keyboard-implementation-"))
 
@@ -66,6 +69,7 @@ import Foundation
         expect(defaultState.zalgoCount == 3 && defaultState.zalgoPlacement == .both && !defaultState.zalgoSkipWhitespace, "Fresh keyboard Zalgo defaults match Web")
         expect(defaultState.interleaveCharacter == .space && defaultState.interleavePosition == .betweenAll && defaultState.customInterleave.isEmpty, "Fresh keyboard interleave defaults match Web")
         expect(defaultState.combiningEffect == .overline, "Fresh keyboard overlay defaults match Web")
+        expect(defaultState.hanSourceRegion == .cn && defaultState.hanTargetRegion == .tw && !defaultState.convertsHanRegionalTerms, "Fresh keyboard Han conversion defaults to Mainland China to Taiwan without regional terms")
         expect(defaultState.escapeFormat == .utf16 && defaultState.escapeMode == .common, "Fresh keyboard escape defaults match Web")
         expect(defaultState.dakutenCategories == [.lettersKanaHanNumbers, .punctuationAndSymbols, .emoji], "Fresh keyboard dakuten defaults match Web")
 
@@ -97,6 +101,20 @@ import Foundation
         expect(changedDocument.text == changedBefore && changedDocument.deletionCount == 0, "Changed text is preserved without deletion")
         expect(changedState.fieldConfirmation == nil && changedState.lastSuccessfulOperation == nil, "Changed text cancels preview without marking success")
         expect(changedState.notice?.contains("Tap Apply again") == true, "Changed text prompts a new Apply")
+
+        let scalarDocument = FakeDocumentProxy()
+        let scalarState = makeState(scalarDocument)
+        scalarState.selectOperation(.unicodeEscape(.encode(.utf16)))
+        scalarDocument.setDocument("e\u{301} ")
+        scalarState.applyActiveOperation()
+        expect(scalarState.fieldConfirmation != nil, "Escape encoding previews the decomposed spelling")
+        scalarDocument.setDocument("\u{e9} ")
+        scalarState.confirmFieldReplacement()
+        expect(scalarDocument.text.utf8.elementsEqual("\u{e9} ".utf8) && scalarDocument.deletionCount == 0, "A canonically equivalent edit invalidates confirmation without deletion")
+        scalarState.applyActiveOperation()
+        scalarDocument.setDocument("e\u{301} ")
+        scalarState.refreshDocumentContext()
+        expect(scalarState.fieldConfirmation == nil && scalarDocument.deletionCount == 0, "Context refresh dismisses a preview after an exact-scalar change")
 
         // Document identity matters even when exposed text and cursor are identical.
         let identityDocument = FakeDocumentProxy()
@@ -290,7 +308,7 @@ import Foundation
         expect(KeyboardCatalog.displayStyles.count == 33 && Set(KeyboardCatalog.displayStyles).count == 33, "All 33 Web styles appear once")
         expect(!KeyboardCatalog.displayStyles.contains(.fullwidth) && !KeyboardCatalog.displayStyles.contains(.tag), "Width and Tag leave the text-style catalog")
         let groups = unchangedState.transformationGroups
-        expect(groups.count == 9 && groups.flatMap(\.operations).count == 21, "Web's nine transformation groups and 21 operations are exposed")
+        expect(groups.count == 10 && groups.flatMap(\.operations).count == 22, "Ten transformation groups and 22 operations are exposed")
         let width = groups.first { $0.title == "Fullwidth and halfwidth" }!
         expect(width.operations.count == 4, "Width group includes both widths and both Kana scripts")
         let examples: [(KeyboardTransformation, String, String)] = [
@@ -304,13 +322,51 @@ import Foundation
             let result = KeyboardOperationDescriptor.transformation(operation).perform(on: input, dakutenCategories: [])
             expect(result.succeeded && result.output == expected, "Current Web behavior for \(operation.title)")
         }
+        let hanDocument = FakeDocumentProxy()
+        let hanState = makeState(hanDocument)
+        hanDocument.setDocument("鼠标 ")
+        let hanGroup = hanState.transformationGroups.first { $0.title == KeyboardTransformationCatalog.hanTitle }!
+        hanState.selectOperation(hanGroup.operations[0])
+        expect(Set(HanRegion.allCases) == [.cn, .tw, .hk, .jp, .kr], "The Han region pickers can use all five regions")
+        expect(hanState.operationPreview?.output == "鼠標 ", "Han preview converts the exposed text with regional terms off")
+        hanState.hanRegionalTerms = true
+        expect(hanState.operationPreview?.output == "滑鼠 ", "Changing regional terms updates the active Han conversion")
+        hanState.hanTargetRegion = .jp
+        expect(!hanState.supportsHanRegionalTerms && !hanState.convertsHanRegionalTerms, "A Japanese target disables and clears the displayed regional terms setting")
+        expect(hanState.activeOperation == .transformation(.han(from: .cn, to: .jp, regionalTerms: false)), "Unsupported regional terms are turned off in the active operation")
+        hanState.hanTargetRegion = .cn
+        expect(!hanState.supportsHanRegionalTerms && hanState.operationPreview?.output == "鼠标 ", "An identical source and target preserve the input without regional terms")
+        hanState.hanTargetRegion = .tw
+        expect(!hanState.hanRegionalTerms && hanState.operationPreview?.output == "鼠標 ", "Returning to a supported direction leaves regional terms off")
+        hanState.hanRegionalTerms = true
+        hanState.copyResult()
+        expect(UIPasteboard.general.string == "滑鼠 " && hanDocument.text == "鼠标 ", "Copy Han result preserves the host text")
+        hanState.applyActiveOperation()
+        expect(hanState.fieldConfirmation?.output == "滑鼠 " && hanDocument.deletionCount == 0, "Han conversion waits for Field confirmation")
+        hanDocument.setDocument("改动 ")
+        hanState.confirmFieldReplacement()
+        expect(hanDocument.text == "改动 " && hanDocument.deletionCount == 0, "Host edits invalidate a Han Field confirmation")
+        hanDocument.setDocument("鼠标 ")
+        hanState.applyActiveOperation()
+        hanState.confirmFieldReplacement()
+        expect(hanDocument.text == "滑鼠 ", "Confirmed Han conversion replaces the exposed Field")
+        hanState.hanSourceRegion = .tw
+        hanState.hanTargetRegion = .cn
+        hanState.hanRegionalTerms = true
+        let reloadedHanDocument = FakeDocumentProxy()
+        let reloadedHanState = makeState(reloadedHanDocument)
+        expect(reloadedHanState.hanSourceRegion == .tw && reloadedHanState.hanTargetRegion == .cn && reloadedHanState.convertsHanRegionalTerms, "Keyboard Han conversion settings survive a new state")
+        expect(hanState.operationPreview?.output == "鼠标 ", "Changing both regions updates the preview in the reverse direction")
+        hanDocument.setDocument("鼠标 ")
+        hanState.repeatLastOperation()
+        expect(hanState.fieldConfirmation?.output == "滑鼠 ", "Repeat reuses the last confirmed Han direction and regional terms")
         let previewDocument = FakeDocumentProxy()
         let previewState = makeState(previewDocument)
         previewDocument.setDocument("abc ")
         previewState.selectOperation(.transformation(.fullwidth))
         expect(previewState.operationPreview?.output == "ａｂｃ　", "Read-only result preview uses the current operation")
         expect(previewDocument.text == "abc " && previewDocument.deletionCount == 0, "Preview does not edit host text")
-        expect(previewState.stylePreview(.mathBold) == "𝐚𝐛𝐜 ", "Style row previews use current exposed text")
+        expect(previewState.previewSourceText.map { previewState.stylePreview(.mathBold, source: $0) } == "𝐚𝐛𝐜 ", "Style row previews use current exposed text")
         previewState.copyResult()
         expect(UIPasteboard.general.string == "ａｂｃ　" && previewDocument.text == "abc ", "Copy Result writes the conversion without replacing the host input")
         previewState.applyActiveOperation()
@@ -355,7 +411,7 @@ import Foundation
         longDocument.setDocument(longSource)
         longState.selectOperation(.style(.reversedBackwards))
         let expectedTail = UnicodeTransformer.transform(String(longSource.suffix(240)), style: .reversedBackwards)
-        expect(longState.stylePreview(.reversedBackwards) == expectedTail, "Backwards style previews read the last 240 UTF16 units as on Web")
+        expect(longState.previewSourceText.map { longState.stylePreview(.reversedBackwards, source: $0) } == expectedTail, "Backwards style previews read the last 240 UTF16 units as on Web")
         longState.copyResult()
         let complete = UnicodeTransformer.transform(longSource, style: .reversedBackwards)
         expect(UIPasteboard.general.string == complete && complete.utf16.count > 240, "Copy Result uses the entire target rather than its row preview")
@@ -378,6 +434,9 @@ import Foundation
         expect(KeyboardText.string("Dakuten", language: "ja", bundle: localizationBundle) == "濁点", "Dynamic Japanese catalog titles load from the selected language bundle")
         expect(KeyboardText.string("Dakuten", language: "en", bundle: chineseBundle) == "Dakuten", "Explicit English never falls back to an otherwise Chinese bundle")
         expect(KeyboardText.string("Dakuten", language: "system", bundle: chineseBundle) == "浊点", "System mode respects the bundle's selected localization")
+        expect(KeyboardText.string(KeyboardTransformationCatalog.hanTitle, language: "zh-Hans", bundle: localizationBundle) == "CJK汉字互转", "The Han conversion catalog title is localized in Chinese")
+        expect(KeyboardText.string(HanRegion.tw.keyboardTitle, language: "ja", bundle: localizationBundle) == "台湾（繁体字）", "Han regions are localized in Japanese")
+        expect(KeyboardText.string("Convert Regional Terms", language: "en", bundle: chineseBundle) == "Convert Regional Terms", "Explicit English uses the source label for Han regional terms")
         expect(KeyboardText.string("Escape Encode · %@", language: "zh-Hans", bundle: localizationBundle) == "转义编码·%@", "Dynamic escape-operation titles have localized format templates")
         let localizedDiagnostic = String(format: KeyboardText.string("Invalid Unicode escape: %@", language: "ja", bundle: localizationBundle), "\\u{}")
         expect(localizedDiagnostic == "無効なUnicodeエスケープ：\\u{}", "Localized Unicode warnings preserve the exact invalid fragment")
@@ -401,7 +460,7 @@ import Foundation
 }
 ''')
 
-output = "Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.\n\n"
+output = "Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. The shipped Han conversion tables are copied beside the probe to exercise the non-SwiftPM resource lookup. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.\n\n"
 controller = (root / "Unicode IME Keyboard/KeyboardViewController.swift").read_text()
 views = (root / "Unicode IME Keyboard/KeyboardViews.swift").read_text()
 structural_checks = {
@@ -413,7 +472,9 @@ structural_checks = {
 for name, passed in structural_checks.items():
     output += f"{'PASS' if passed else 'FAIL'}: {name} (source wiring check only)\n"
 
-sources = sorted((root / "Packages/UnicodeCore/Sources/UnicodeCore").glob("*.swift"))
+core = root / "Packages/UnicodeCore/Sources/UnicodeCore"
+shutil.copytree(core / "Resources/HanConversion", build / "HanConversion")
+sources = sorted(core.glob("*.swift"))
 command = ["swiftc", "-j", "1", "-whole-module-optimization", "-module-cache-path", str(build / "ModuleCache"), *map(str, sources), str(build / "Mocks.swift"), *map(str, copied), str(build / "Probe.swift"), "-o", str(build / "probe")]
 compile_result = subprocess.run(command, capture_output=True, text=True, timeout=120)
 output += compile_result.stdout + compile_result.stderr

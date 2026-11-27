@@ -8,6 +8,7 @@ enum KeyboardTransformation: Equatable, Sendable {
     case fullwidth
     case hiragana
     case katakana
+    case han(from: HanRegion, to: HanRegion, regionalTerms: Bool)
     case tag
     case interleave(InterleaveCharacter, custom: String, InterleavePosition)
     case zalgo(count: Int, placement: ZalgoPlacement, skipWhitespace: Bool, seed: UInt64)
@@ -28,6 +29,7 @@ enum KeyboardTransformation: Equatable, Sendable {
         case .fullwidth: "Fullwidth"
         case .hiragana: "Hiragana"
         case .katakana: "Katakana"
+        case .han: "Convert Han Characters"
         case .tag: "Tag Characters"
         case .interleave: "Interleave"
         case .zalgo: "Zalgo"
@@ -138,6 +140,8 @@ private extension KeyboardTransformation {
             return KeyboardOperationResult(output: UnicodeTransformer.toHiragana(input))
         case .katakana:
             return KeyboardOperationResult(output: UnicodeTransformer.toKatakana(input))
+        case .han(let from, let to, let regionalTerms):
+            return KeyboardOperationResult(output: HanConverter.convert(input, from: from, to: to, regionalTerms: regionalTerms))
         case .tag:
             return KeyboardOperationResult(output: UnicodeTransformer.toTagCharacters(input))
         case .interleave(let character, let custom, let position):
@@ -196,6 +200,8 @@ private extension KeyboardTransformation {
 }
 
 enum KeyboardTransformationCatalog {
+    static let hanTitle = "CJK Han Character Conversion"
+
     struct Group: Identifiable {
         let title: String
         let operations: [KeyboardOperationDescriptor]
@@ -210,7 +216,8 @@ enum KeyboardTransformationCatalog {
         zalgoPlacement: ZalgoPlacement,
         zalgoSkipWhitespace: Bool,
         zalgoSeed: UInt64,
-        combiningEffect: CombiningEffect
+        combiningEffect: CombiningEffect,
+        hanConversion: KeyboardTransformation
     ) -> [Group] {
         [
             Group(title: "Dakuten/handakuten", operations: [
@@ -223,6 +230,7 @@ enum KeyboardTransformationCatalog {
                 .transformation(.hiragana),
                 .transformation(.katakana)
             ]),
+            Group(title: hanTitle, operations: [.transformation(hanConversion)]),
             Group(title: "Interleave", operations: [
                 .transformation(.interleave(
                     interleaveCharacter,

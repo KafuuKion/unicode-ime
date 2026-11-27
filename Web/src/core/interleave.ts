@@ -47,16 +47,16 @@ export function interleaveDisplay(item: InterleaveCharacter): string {
 }
 
 export function interleave(input: string, separator: string, position: InterleavePosition): string {
-  const parts = graphemes(input);
   switch (position) {
-    case 'betweenAll': return parts.join(separator);
-    case 'replaceWhitespace': return parts.map(value => isWhitespace(value) ? separator : value).join('');
+    case 'betweenAll': return separator ? graphemes(input).join(separator) : input;
+    case 'replaceWhitespace': return graphemes(input).map(value => isWhitespace(value) ? separator : value).join('');
     case 'wordBoundaries': {
-      if (!separator || parts.length === 0) return input;
+      if (!separator || !input) return input;
+      const parts = graphemes(input);
       return parts.map((value, index) => index > 0 && isWordLike(parts[index - 1] ?? '') !== isWordLike(value)
         ? separator + value : value).join('');
     }
-    case 'replaceHyphenMinus': return input.replaceAll('-', separator);
-    case 'removeExisting': return separator ? input.replaceAll(separator, '') : parts.filter(value => !isWhitespace(value)).join('');
+    case 'replaceHyphenMinus': return input.replaceAll('-', () => separator);
+    case 'removeExisting': return separator ? input.replaceAll(separator, '') : graphemes(input).filter(value => !isWhitespace(value)).join('');
   }
 }

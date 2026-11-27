@@ -4,10 +4,14 @@ import { decodeBraille, encodeBraille } from '../src/core/braille.js';
 import { applyCombiningEffect, applyZalgo, COMBINING_EFFECTS } from '../src/core/combining.js';
 import { applyKanaMark, DEFAULT_DAKUTEN_CATEGORIES } from '../src/core/dakuten.js';
 import { transformFraction } from '../src/core/fractions.js';
+import { downloadAllHanDictionaries } from '../src/core/han.js';
 import { interleave, INTERLEAVE_CHARACTERS } from '../src/core/interleave.js';
 import { TRANSFORMATIONS } from '../src/core/operations.js';
 import { tagScalarCount, toTagCharacters } from '../src/core/tag.js';
 import { toFullwidth, toHalfwidth, toHiragana, toKatakana } from '../src/core/width.js';
+import { AppModel } from '../src/state/model.js';
+import { computeResult } from '../src/ui/result.js';
+import { hanDataResponse, withHanData } from './han-fixture.js';
 
 test('Braille follows native indicators, contractions, ambiguities, and preservation',()=>{
   assert.equal(encodeBraille('Hello 42!'),'⠠⠓⠑⠇⠇⠕ ⠼⠙⠃⠖');
@@ -15,6 +19,13 @@ test('Braille follows native indicators, contractions, ambiguities, and preserva
   assert.equal(decodeBraille('⠃ ⠰⠃ ⠮'),'but b the');
   assert.equal(decodeBraille('⠶⠓⠊⠶ ⠶'),'"hi" were');
   assert.equal(decodeBraille(encodeBraille('A漢👩🏽‍💻')),'A漢👩🏽‍💻');
+});
+
+test('Braille decodes long punctuation runs with the same contextual rules', () => {
+  const punctuation = '⠖'.repeat(16_384);
+  const decoded = '!'.repeat(16_384);
+  assert.equal(decodeBraille(punctuation), decoded);
+  assert.equal(decodeBraille(`⠃${punctuation}⠉ ${punctuation}⠃`), `b${decoded}c ${decoded}but`);
 });
 
 test('all fraction outputs match signed parsing without reduction',()=>{
@@ -32,6 +43,7 @@ test('complete interleave catalog and all positions are grapheme-aware',()=>{
   assert.equal(interleave('A \nB','—','replaceWhitespace'),'A——B');
   assert.equal(interleave('https://qaz.wtf/',' ','wordBoundaries'),'https :// qaz . wtf /');
   assert.equal(interleave('one-two-three','—','replaceHyphenMinus'),'one—two—three');
+  assert.equal(interleave('one-two-three', '$& $$ $` $\'', 'replaceHyphenMinus'), "one$& $$ $` $'two$& $$ $` $'three");
   assert.equal(interleave('A B\nC','','removeExisting'),'ABC');
 });
 
@@ -50,8 +62,208 @@ test('dakuten categories preserve grapheme behavior',()=>{
 });
 
 test('transformation groups follow the catalog order with Tag last',()=>{
-  assert.deepEqual([...new Set(TRANSFORMATIONS.map(value=>value.group))],['kanaMarks','width','interleave','overlays','percent','fractions','idn','braille','tag']);
+  assert.deepEqual([...new Set(TRANSFORMATIONS.map(value=>value.group))],['kanaMarks','width','han','interleave','overlays','percent','fractions','idn','braille','tag']);
   assert.deepEqual(TRANSFORMATIONS.filter(value=>value.group==='width').map(value=>value.id),['halfwidth','fullwidth','hiragana','katakana']);
+});
+
+test('result messages reproduce special characters in invalid input literally', () => {
+  const model = new AppModel();
+  model.activeSection = 'escapes';
+  model.escapeOperation = 'decode';
+  model.replaceDraft('\\u{$& $$}', 'Edit Text');
+  const escaped = computeResult(model, 'en');
+  assert.equal(escaped.output, '\\u{$& $$}');
+  assert.deepEqual(escaped.issues, ['Invalid Unicode escape: \\u{$& $$}']);
+
+  model.activeSection = 'transformations';
+  model.selectedTransformation = 'percentDecode';
+  model.replaceDraft('%$&', 'Edit Text');
+  assert.equal(computeResult(model, 'en').error, 'Invalid percent escape: %$&');
+});
+
+test('choosing Japanese to Korean downloads only that direction after Convert', async ()=>{
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  const requests: string[] = [];
+  globalThis.fetch = async input => {
+    const filename = new URL(String(input)).pathname.split('/').at(-1) ?? '';
+    requests.push(filename.replace(/-[a-f0-9]{16}\.json$/u, ''));
+    return hanDataResponse(input);
+  };
+  try {
+    const model = new AppModel();
+    model.activeSection = 'transformations';
+    model.selectedTransformation = 'hanConvert';
+    assert.equal(model.preferences.hanFrom, 'cn');
+    assert.equal(model.preferences.hanTo, 'tw');
+    await model.restoreHanDictionary();
+    assert.equal(model.hanDictionaryStatus, 'unloaded');
+
+    model.preferences.hanFrom = 'jp';
+    await model.restoreHanDictionary();
+    model.preferences.hanTo = 'kr';
+    await model.restoreHanDictionary();
+    assert.equal(model.hanDictionaryStatus, 'unloaded');
+    assert.deepEqual(requests, []);
+
+    await model.prepareHanDictionary();
+    assert.deepEqual(requests.sort(), ['cjkCompatibility', 'jpToTraditional', 'traditionalToKr']);
+    assert.equal(computeResult(model, 'en').lang, 'ko-KR');
+
+    globalThis.caches = {
+      match: async (input: RequestInfo | URL) => hanDataResponse(input),
+    } as unknown as CacheStorage;
+    const reopened = new AppModel();
+    reopened.activeSection = 'transformations';
+    reopened.selectedTransformation = 'hanConvert';
+    reopened.preferences.hanFrom = 'tw';
+    reopened.preferences.hanTo = 'hk';
+    assert.equal(reopened.hanDictionaryStatus, 'unloaded');
+    await reopened.restoreHanDictionary();
+    assert.equal(reopened.hanDictionaryStatus, null);
+    assert.equal(computeResult(reopened, 'en').lang, 'zh-Hant-HK');
+    assert.equal(requests.length, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.caches = originalCaches;
+  }
+});
+
+test('Han loading ignores stale failures, preserves the latest selection, and allows retry', async ()=>{
+  const originalFetch = globalThis.fetch;
+  let finishKorean = (): void => {};
+  const koreanWait = new Promise<void>(resolve => { finishKorean = resolve; });
+  let offline = true;
+  let requests = 0;
+  globalThis.fetch = async input => {
+    requests++;
+    if (offline && String(input).includes('/krToTraditional-')) {
+      await koreanWait;
+      throw new TypeError('Offline');
+    }
+    return hanDataResponse(input);
+  };
+  try {
+    const model = new AppModel();
+    model.activeSection = 'transformations';
+    assert.equal(model.prepareHanDictionary(), null);
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, null);
+    assert.equal(requests, 0);
+
+    model.selectedTransformation = 'hanConvert';
+    model.preferences.hanFrom = 'kr';
+    model.preferences.hanTo = 'jp';
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, 'unloaded');
+    const oldRequest = model.prepareHanDictionary();
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, 'loading');
+    assert.equal(computeResult(model, 'en').output, '');
+    assert.equal(model.prepareHanDictionary(), null);
+
+    model.preferences.hanFrom = 'cn';
+    model.preferences.hanTo = 'tw';
+    const currentRequest = model.prepareHanDictionary();
+    model.replaceDraft('A汉字B', 'Input');
+    model.setSelection(1, 3);
+    await currentRequest;
+    finishKorean();
+    await oldRequest;
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, null);
+    assert.equal(computeResult(model, 'en').output, '漢字');
+
+    model.preferences.hanFrom = 'kr';
+    model.preferences.hanTo = 'jp';
+    await model.prepareHanDictionary();
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, 'failed');
+    assert.equal(computeResult(model, 'en').output, '');
+    offline = false;
+    await model.prepareHanDictionary();
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, null);
+    assert.equal(computeResult(model, 'en').lang, 'ja-JP');
+  } finally {
+    finishKorean();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Han transformation uses the selection and target language through replacement and undo',()=>withHanData(async ()=>{
+  const model = new AppModel();
+  model.replaceDraft('A汉字B', 'Input');
+  model.activeSection = 'transformations';
+  model.selectedTransformation = 'hanConvert';
+  model.setSelection(1, 3);
+  await model.prepareHanDictionary();
+
+  assert.equal(model.preferences.hanRegionalTerms, false);
+  const initial = computeResult(model, 'zh-Hans');
+  assert.equal(initial.output, '漢字');
+  assert.equal(initial.scope, 'selection');
+  assert.equal(initial.lang, 'zh-Hant-TW');
+  model.replaceTarget(initial.output, 'Replace Input');
+  assert.equal(model.draft, 'A漢字B');
+  model.undo();
+  assert.equal(model.draft, 'A汉字B');
+
+  model.preferences.hanTo = 'jp';
+  await model.prepareHanDictionary();
+  assert.equal(computeResult(model, 'zh-Hans').lang, 'ja-JP');
+  model.preferences.hanTo = model.preferences.hanFrom;
+  assert.equal(computeResult(model, 'zh-Hans').output, 'A汉字B');
+
+  model.replaceDraft('软件', 'Input');
+  model.preferences.hanTo = 'tw';
+  assert.equal(computeResult(model, 'zh-Hans').output, '軟件');
+  model.preferences.hanRegionalTerms = true;
+  const regionalRequest = model.prepareHanDictionary();
+  assert.equal(computeResult(model, 'zh-Hans').output, '');
+  await regionalRequest;
+  assert.equal(computeResult(model, 'zh-Hans').output, '軟體');
+
+  model.selectedTransformation = 'fullwidth';
+  assert.equal(computeResult(model, 'zh-Hans').lang, null);
+}));
+
+test('a bulk download restores a failed direction for immediate Han conversion', async ()=>{
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  const saved = new Map<string, Response>();
+  const match = async (url: URL): Promise<Response | undefined> => saved.get(url.href)?.clone();
+  globalThis.caches = {
+    match,
+    open: async () => ({
+      match,
+      put: async (url: URL, response: Response) => { saved.set(url.href, response); },
+    }),
+  } as unknown as CacheStorage;
+  globalThis.fetch = async input => String(input).includes('/hkToTraditional-')
+    ? new Response(null, { status: 503 })
+    : hanDataResponse(input);
+
+  try {
+    const model = new AppModel();
+    model.activeSection = 'transformations';
+    model.selectedTransformation = 'hanConvert';
+    model.preferences.hanFrom = 'hk';
+    model.preferences.hanTo = 'cn';
+    await model.prepareHanDictionary();
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, 'failed');
+
+    globalThis.fetch = async input => hanDataResponse(input);
+    await downloadAllHanDictionaries();
+    assert.equal(computeResult(model, 'en').hanDictionaryStatus, 'failed');
+
+    let requests = 0;
+    globalThis.fetch = async () => {
+      requests += 1;
+      throw new Error('Offline');
+    };
+    await model.restoreHanDictionary(true);
+    model.replaceDraft('軟件', 'Input');
+    assert.equal(computeResult(model, 'en').output, '软件');
+    assert.equal(requests, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.caches = originalCaches;
+  }
 });
 
 test('half-width narrows every form and voices Katakana with combining marks',()=>{

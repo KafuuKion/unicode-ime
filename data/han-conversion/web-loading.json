@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-26",
+  "edition": "public",
+  "unit": "bytes",
+  "compression": {
+    "gzipLevel": 9,
+    "brotliQuality": 6
+  },
+  "basis": "Distinct static assets from the built PWA shell. Each file is compressed independently. Theme downloads, response headers and network timing are excluded.",
+  "before": {
+    "shell": {
+      "files": 33,
+      "raw": 1771892,
+      "gzip": 607636,
+      "brotli": 528806
+    },
+    "dictionary": {
+      "raw": 1466444,
+      "gzip": 518813,
+      "brotli": 447258
+    }
+  },
+  "after": {
+    "shell": {
+      "files": 33,
+      "raw": 326879,
+      "gzip": 94135,
+      "brotli": 86657
+    },
+    "dictionariesInShell": [],
+    "allDictionaries": {
+      "files": 15,
+      "raw": 1609271,
+      "gzip": 539376,
+      "brotli": 484033
+    },
+    "cnToTw": {
+      "files": 3,
+      "raw": 1387419,
+      "gzip": 462256,
+      "brotli": 414423
+    },
+    "jpToKr": {
+      "files": 3,
+      "raw": 22460,
+      "gzip": 8576,
+      "brotli": 6702
+    },
+    "enableTermsAfterCnToTw": {
+      "files": 1,
+      "raw": 22417,
+      "gzip": 8810,
+      "brotli": 8626
+    }
+  }
+}
