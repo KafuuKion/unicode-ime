@@ -1,0 +1,312 @@
+Web/public/service-worker.js
+  s_fec1a0e0f3ad48::t_9182f8733f63e6 4,8-11,35-39,41,43-44,47-51
+  s_fec1a0e0f3ad48::t_820e1523fcf90a 6
+  s_fec1a0e0f3ad48::t_fe2b0107199392 40,42,45-46,53
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToTwTerms.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToCn.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Web/src/localization.ts
+  s_fec1a0e0f3ad48::t_53f2bbad1f19f5 31-32,152-153,269-270
+  s_fec1a0e0f3ad48::t_0742cec8845e74 302
+  s_fec1a0e0f3ad48::t_43eeedf58eae6a 54,150,185,272
+  s_fec1a0e0f3ad48::t_9119b89ffd04c1 30,33,151,154,268,271
+  s_fec1a0e0f3ad48::t_8816cc421244e9 1,155,175,267,292
+  s_fec1a0e0f3ad48::t_75581a7a9a785e 20-23,141-144,258-261
+Web/src/ui/result.ts
+  s_fec1a0e0f3ad48::t_c00ae7777c32d8 11,22,53,67-70
+  s_fec1a0e0f3ad48::t_2a9242907325c9 4,21,25-26,73-75,77
+  s_fec1a0e0f3ad48::t_da3cda0dec265f 44-46,76
+Web/src/core/idn.ts
+  s_fec1a0e0f3ad48::t_6b29bb81dd37b6 50-51,56,63,869-871,876-877
+Web/src/ui/app.ts
+  s_fec1a0e0f3ad48::t_c00ae7777c32d8 176-180
+  s_fec1a0e0f3ad48::t_75581a7a9a785e 138-140,142
+  s_fec1a0e0f3ad48::t_9119b89ffd04c1 169-175
+  s_fec1a0e0f3ad48::t_9cbc3c27234cdf 398
+  s_fec1a0e0f3ad48::t_b9e0aaf094a48b 3,141,165-168
+Web/src/styles.css
+  s_fec1a0e0f3ad48::t_53f2bbad1f19f5 855
+  s_fec1a0e0f3ad48::t_164bd217715b53 625
+  s_fec1a0e0f3ad48::t_aa28c3290ccb94 586,987-990,1067,1403
+  s_fec1a0e0f3ad48::t_0746f0d9a94cee 620-621,626-628
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/cnToTraditional.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Web/scripts/build.mjs
+  s_fec1a0e0f3ad48::t_13e0f9ef810155 4-5,18-20,30-33,71-72,75,79
+  s_fec1a0e0f3ad48::t_9182f8733f63e6 3,16,29,34,41,45-50,70,74
+  s_fec1a0e0f3ad48::t_820e1523fcf90a 17,35-40,44,73,76
+Web/src/core/escapes.ts
+  s_fec1a0e0f3ad48::t_0226e0fd5e4188 56-58
+Packages/UnicodeCore/Sources/UnicodeCore/BrailleMappings.swift
+  s_fec1a0e0f3ad48::t_6b29bb81dd37b6 219-221
+data/han-conversion/opencc/config/tw2t.json
+  s_fec1a0e0f3ad48::t_52a3da33f75d03 1-18
+data/card-audit-2026-11-26/validation.json
+  s_fec1a0e0f3ad48::t_6e7bad375de7b0 1-230
+"Unicode IME Keyboard/ja.lproj/Localizable.strings"
+  s_fec1a0e0f3ad48::t_c78d514545223d 304-313
+Packages/UnicodeCore/Sources/UnicodeCore/IDNConverter.swift
+  s_fec1a0e0f3ad48::t_6b29bb81dd37b6 13-14,20,103,156
+Packages/UnicodeCore/Tests/UnicodeCoreTests/BrailleTransformerTests.swift
+  s_fec1a0e0f3ad48::t_292f1ad00a5fa3 38-45
+Shared/SnowBalloon.swift
+  s_fec1a0e0f3ad48::t_b8928cd49e53a4 25
+  s_fec1a0e0f3ad48::t_a84a862f515a3f 7-8,11-24,26,93-94,107,111,114
+data/han-conversion/opencc/config/tw2s.json
+  s_fec1a0e0f3ad48::t_52a3da33f75d03 1-37
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/routes.json
+  s_fec1a0e0f3ad48::t_32324f2fd7ef6e 1
+Web/tests/serviceWorker.test.ts
+  s_fec1a0e0f3ad48::t_820e1523fcf90a 52
+  s_fec1a0e0f3ad48::t_9f14e79c3a550e 8,11-12,18,20,29-30,40-50,53-54,56,59-60,62,81-117
+"Unicode IME/HostVisuals.swift"
+  s_fec1a0e0f3ad48::t_71e75f2df69d26 103-104,106,114
+  s_fec1a0e0f3ad48::t_01b73e6a409de3 88,91,93-97,102,105,107-110,112-113,115-116
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/hkTermsToTraditional.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Web/tests/han-fixture.ts
+  s_fec1a0e0f3ad48::t_317e0d6680bf42 1-19
+data/han-conversion/korean/LICENSE-UNICODE.txt
+  s_fec1a0e0f3ad48::t_07b8d0b11ee6f1 1-39
+Web/src/ui/results.ts
+  s_fec1a0e0f3ad48::t_53f2bbad1f19f5 27-28,39,75-79,81,84-85
+  s_fec1a0e0f3ad48::t_9119b89ffd04c1 40,80
+  s_fec1a0e0f3ad48::t_ce7535f726e5f9 90
+"Unicode IME/ContentView.swift"
+  s_fec1a0e0f3ad48::t_60f3764c915f41 1041-1046,1538-1542
+  s_fec1a0e0f3ad48::t_e9b850956a7319 865,892,919,946,974,997,1047-1050,1224-1233,1313-1324,1614-1623
+  s_fec1a0e0f3ad48::t_3886b5fc13e062 492
+  s_fec1a0e0f3ad48::t_ca53194800b889 1849,1902,1904,1914-1915,1920,1925,1930,1932,1938,1943,1950,1954,1957,1966,1982,1984-1985,1988,2004,2009,2011,2028-2030
+  s_fec1a0e0f3ad48::t_d4f8b6f3aa7ce3 2070-2071,2106-2107,2159,2161,2171-2172,2177,2225,2248-2249,2275,2294,2297
+  s_fec1a0e0f3ad48::t_f8d69b520868e6 1256,1851,2109
+  s_fec1a0e0f3ad48::t_3b968efcef073a 495-498,1254,1519,1521,1531-1532,1537,1547,1552-1553,1557-1558,1562,1568,1572,1576-1577,1581-1582,1587,1596,1612-1613,1626,1628-1629,1632,1691,1709-1710,1715,1717,1736-1738
+scripts/han-conversion/korean-audit.py
+  s_fec1a0e0f3ad48::t_6c36cdabeb66df 2,52-61,97-98,103-105,111-112,120,123
+  s_fec1a0e0f3ad48::t_e4901f304e7244 1,3-51,62-96,99-102,106-110,113-119,121-122,124-131
+Packages/UnicodeCore/Package.swift
+  s_fec1a0e0f3ad48::t_e2de6d25bd70fb 14
+Web/tests/conversions.test.ts
+  s_fec1a0e0f3ad48::t_292f1ad00a5fa3 11-13,18-26
+  s_fec1a0e0f3ad48::t_a8a35550f8b010 29-33
+Web/src/core/percent.ts
+  s_fec1a0e0f3ad48::t_0226e0fd5e4188 47-49,54,69-75,80
+Web/tests/styles.test.ts
+  s_fec1a0e0f3ad48::t_c182a7ec096ae1 4,40-58
+data/card-audit-2026-11-26/scope.json
+  s_fec1a0e0f3ad48::t_0fd20a627ace98 1-31
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/twTermsToTraditional.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+.kiro/specs/unicode-ime-web/decisions.md
+  s_fec1a0e0f3ad48::t_3f39a53a76fb28 152-155
+data/han-conversion/web-loading.json
+  s_fec1a0e0f3ad48::t_0fd20a627ace98 26-28
+Web/src/state/preferences.ts
+  s_fec1a0e0f3ad48::t_da3cda0dec265f 3,30-32,41-42,51,59-60,78-80
+docs/card-balloon-audit-2026-11-26.md
+  s_fec1a0e0f3ad48::t_a5e7e46fe6a5a9 1-35
+"Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings"
+  s_fec1a0e0f3ad48::t_c78d514545223d 304-313
+Web/package.json
+  s_fec1a0e0f3ad48::t_9931416437786a 11
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToTw.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Packages/UnicodeCore/Tests/UnicodeCoreTests/HanConverterTests.swift
+  s_fec1a0e0f3ad48::t_26ff7a43a78a8e 23
+  s_fec1a0e0f3ad48::t_6d49de697a7424 1-22,24-53,56-70,72-76,86-87
+  s_fec1a0e0f3ad48::t_10a0a99dab016c 54-55
+  s_fec1a0e0f3ad48::t_5e67c19c5bea20 71,77-85
+Packages/UnicodeCore/Sources/UnicodeCore/WidthConverter.swift
+  s_fec1a0e0f3ad48::t_5a5f14a4a063c7 111
+  s_fec1a0e0f3ad48::t_c35890354f3670 61,68,72-76,102,110,114,117
+Web/src/designs/snowMiku/scenery.ts
+  s_fec1a0e0f3ad48::t_7b76f01ebe483b 6,56-66,71,105,125,139,153-154,156-157,161,166,172,176,181,201-202
+data/platform-parity-2026-10-28/keyboard-regression.py
+  s_fec1a0e0f3ad48::t_53fcae6ba97505 476
+  s_fec1a0e0f3ad48::t_4b14dc2936ee4c 2,10-12,72,105-118,369,414
+  s_fec1a0e0f3ad48::t_09ef4a2505b522 330-357,439,463
+Web/src/ui/settings.ts
+  s_fec1a0e0f3ad48::t_75581a7a9a785e 5,17-18,44-46,53-54,112,115-117,150,177,181-225
+"Unicode IME Keyboard/KeyboardModels.swift"
+  s_fec1a0e0f3ad48::t_c78d514545223d 363-367
+  s_fec1a0e0f3ad48::t_43f6e2c5888b20 323-325,352-355,360-362,368
+  s_fec1a0e0f3ad48::t_8fb109b632f739 370-380
+Web/src/core/operations.ts
+  s_fec1a0e0f3ad48::t_2a9242907325c9 8,12-13,23,50-52,70
+Web/src/ui/layout.ts
+  s_fec1a0e0f3ad48::t_4e06c9a16e10b5 35,62-66
+"Unicode IME Keyboard/KeyboardState.swift"
+  s_fec1a0e0f3ad48::t_43f6e2c5888b20 91-93,95-99,101-108,193,241-246,251,264-265,294-295,605-606
+  s_fec1a0e0f3ad48::t_c78d514545223d 94,100,189-192,194,293,296,314,576-581
+  s_fec1a0e0f3ad48::t_09ef4a2505b522 248
+PROJECT_STATUS.md
+  s_fec1a0e0f3ad48::t_6e7bad375de7b0 5-8,11
+  s_fec1a0e0f3ad48::t_b3c6175b3b0df5 3-4,9-10,12-13
+Web/src/ui/catalog.ts
+  s_fec1a0e0f3ad48::t_9cbc3c27234cdf 24,227,289
+  s_fec1a0e0f3ad48::t_da3cda0dec265f 12,281,285-286,291-292,295-296,298,305
+  s_fec1a0e0f3ad48::t_9119b89ffd04c1 25,178,211-212,222,288,312
+  s_fec1a0e0f3ad48::t_fd99eaf18bc5cf 66,87-90,152-153
+  s_fec1a0e0f3ad48::t_d066620db3167a 97-111,205-206
+  s_fec1a0e0f3ad48::t_4a36d9ea18ac6b 308-311,313
+  s_fec1a0e0f3ad48::t_c00ae7777c32d8 228,299,306
+  s_fec1a0e0f3ad48::t_b35d28d597d77f 234
+  s_fec1a0e0f3ad48::t_8816cc421244e9 6,278-280,282-284,287,290,293-294,297,300-304,307
+"Unicode IME/HostLocalization.swift"
+  s_fec1a0e0f3ad48::t_26cf226d4c2d8e 101-123
+Web/scripts/run-tests.mjs
+  s_fec1a0e0f3ad48::t_9931416437786a 1-12
+Packages/UnicodeCore/Tests/UnicodeCoreTests/PercentEncodingConverterTests.swift
+  s_fec1a0e0f3ad48::t_292f1ad00a5fa3 28-30,47-48
+Web/src/core/interleave.ts
+  s_fec1a0e0f3ad48::t_0226e0fd5e4188 51-52,54-55,59-60
+Packages/UnicodeCore/Sources/UnicodeCore/HanConverter.swift
+  s_fec1a0e0f3ad48::t_6ea4c0354a2076 71-78,88,91-163
+  s_fec1a0e0f3ad48::t_9ca3181c345a82 9-65,81-86,89-90,169-170
+Web/src/state/model.ts
+  s_fec1a0e0f3ad48::t_9119b89ffd04c1 1,8-9,35-38,41-50,53
+  s_fec1a0e0f3ad48::t_348f242e2bd079 22,51,58
+  s_fec1a0e0f3ad48::t_b9e0aaf094a48b 39-40
+  s_fec1a0e0f3ad48::t_c00ae7777c32d8 23-34,52,54-57,59-65
+"Unicode IME/ja.lproj/Localizable.strings"
+  s_fec1a0e0f3ad48::t_3feee8d511611f 372-381
+Web/tests/han.test.ts
+  s_fec1a0e0f3ad48::t_876fbb8757d428 60
+  s_fec1a0e0f3ad48::t_d17911b72497f3 61-62,64-65,67-68,70-72,74-75,83-86,89-97,101,105-106,108-111,113,115-121
+  s_fec1a0e0f3ad48::t_e866ccfa962a61 56-59,66,73,76-82,87-88,100,103-104,107,112,114,122-128
+  s_fec1a0e0f3ad48::t_10a0a99dab016c 250-251
+  s_fec1a0e0f3ad48::t_50a376f5401270 3,5,10-55,202,205,211,213,226,229,233,235,245-246,257,262,264-265,270,272-273,277
+  s_fec1a0e0f3ad48::t_26ff7a43a78a8e 216
+  s_fec1a0e0f3ad48::t_6d49de697a7424 1-2,4,6-9,201,203-204,206-210,212,214-215,217-225,227-228,230-232,234,236-244,247-249,252-256,258-261,263,267-269
+  s_fec1a0e0f3ad48::t_5e67c19c5bea20 266,271,274-276
+  s_fec1a0e0f3ad48::t_2f94c7c422b979 129-200
+  s_fec1a0e0f3ad48::t_f23b966cc15b8e 63,69,98-99,102
+Packages/UnicodeCore/Sources/UnicodeCore/PercentEncodingConverter.swift
+  s_fec1a0e0f3ad48::t_03eadb034cb5db 59
+  s_fec1a0e0f3ad48::t_80f200bbd2d15e 57-58
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/hkToTraditional.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+"Unicode IMEUITests/PlatformParityTests.swift"
+  s_fec1a0e0f3ad48::t_ab483f7ed854c5 131-145,147-150
+  s_fec1a0e0f3ad48::t_838383406f822c 146
+Web/tests/art.test.ts
+  s_fec1a0e0f3ad48::t_3339d782d932b3 118-119
+  s_fec1a0e0f3ad48::t_771cd59331761a 10-12,18-117,120-128
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/krToTraditional.json
+  s_fec1a0e0f3ad48::t_41468f2d48671d 1
+"Unicode IME Keyboard/KeyboardViews.swift"
+  s_fec1a0e0f3ad48::t_8fb109b632f739 477,498,505,534-540
+  s_fec1a0e0f3ad48::t_4b14dc2936ee4c 622
+  s_fec1a0e0f3ad48::t_c78d514545223d 733-746
+data/han-conversion/manifest.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1-7,9-11,14-24,28-60,63-64
+  s_fec1a0e0f3ad48::t_41468f2d48671d 8,13,26-27
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToHk.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+data/han-conversion/korean/traditional-to-korean.tsv
+  s_fec1a0e0f3ad48::t_36cbdd78df4dd0 4
+Web/tests/transformations.test.ts
+  s_fec1a0e0f3ad48::t_da3cda0dec265f 196,206,209
+  s_fec1a0e0f3ad48::t_991ba45cd8b93b 211-215,219-220
+  s_fec1a0e0f3ad48::t_9cbc3c27234cdf 84-113,115-122,124-131
+  s_fec1a0e0f3ad48::t_d59806593fdd71 69-83
+  s_fec1a0e0f3ad48::t_348f242e2bd079 216-218
+  s_fec1a0e0f3ad48::t_b9e0aaf094a48b 7,224-267
+  s_fec1a0e0f3ad48::t_0746f0d9a94cee 12-13,65,189-193,195,197-205,208,210,221-222
+  s_fec1a0e0f3ad48::t_cb2151da148281 14,132-188,194,207,223
+  s_fec1a0e0f3ad48::t_292f1ad00a5fa3 24-30,46
+  s_fec1a0e0f3ad48::t_1c739e7e3b4ea5 114
+  s_fec1a0e0f3ad48::t_b35d28d597d77f 123
+scripts/han-conversion/korean-education-pages.swift
+  s_fec1a0e0f3ad48::t_07b8d0b11ee6f1 1-16
+Web/src/designs/snowMiku/scenery.css
+  s_fec1a0e0f3ad48::t_a30e76066d030c 78,95
+Web/src/core/hanConversionRoutes.ts
+  s_fec1a0e0f3ad48::t_32324f2fd7ef6e 1-102
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/twToTraditional.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+Web/tests/node-shims.d.ts
+  s_fec1a0e0f3ad48::t_348f242e2bd079 12
+Web/src/core/han.ts
+  s_fec1a0e0f3ad48::t_9ca3181c345a82 179-180
+  s_fec1a0e0f3ad48::t_0bbab67aca431b 90,102-105,107-109
+  s_fec1a0e0f3ad48::t_4156f4225b2503 155,157-158,162-164
+  s_fec1a0e0f3ad48::t_ecfe234f2321b4 15-21,24,26,29-31,70-71,77,79,83,92-101,112,115-122,125-126,136,138-145,147-154,159-161,165-167,174
+  s_fec1a0e0f3ad48::t_65d29dec0c6fbb 25,51,54-56,67-69,72-76,78,106,225-228,230-231
+  s_fec1a0e0f3ad48::t_e9ca6e0bdbdb1c 34
+  s_fec1a0e0f3ad48::t_b2f89a01943502 80-82,84-89,91,110-111
+  s_fec1a0e0f3ad48::t_f23b966cc15b8e 23,57-66
+  s_fec1a0e0f3ad48::t_84df7b86088204 27,128-135,146,156,168-173
+  s_fec1a0e0f3ad48::t_d17911b72497f3 229
+  s_fec1a0e0f3ad48::t_0291d7fcbb8688 1,49-50,52-53,113-114,123-124,127,137,217-224,232-244
+data/han-conversion/opencc/config/t2tw.json
+  s_fec1a0e0f3ad48::t_52a3da33f75d03 1-18
+data/han-conversion/opencc/config/tw2sp.json
+  s_fec1a0e0f3ad48::t_52a3da33f75d03 1-38
+scripts/han-conversion/measure-web.mjs
+  s_fec1a0e0f3ad48::t_282f345850e7a9 1-41
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/OpenCC-LICENSE.txt
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1-62
+Web/src/ui/notices.ts
+  s_fec1a0e0f3ad48::t_75581a7a9a785e 99,104,112,116
+data/han-conversion/korean/evidence.tsv
+  s_fec1a0e0f3ad48::t_547955a4601f6a 1-42
+docs/cjk-han-conversion.md
+  s_fec1a0e0f3ad48::t_b3c6175b3b0df5 23-27,29-32,34-38
+  s_fec1a0e0f3ad48::t_f915a5e93ab3d4 28,33
+  s_fec1a0e0f3ad48::t_21c4db77dcd207 1-22
+  s_fec1a0e0f3ad48::t_6e7bad375de7b0 39-43
+Packages/UnicodeCore/Sources/UnicodeCore/Punycode.swift
+  s_fec1a0e0f3ad48::t_a8a35550f8b010 33
+Web/tests/preferences.test.ts
+  s_fec1a0e0f3ad48::t_da3cda0dec265f 26-38
+"Unicode IME Keyboard/KeyboardOperations.swift"
+  s_fec1a0e0f3ad48::t_c78d514545223d 203
+  s_fec1a0e0f3ad48::t_2f0ed03d19a45a 11,32,143-144,204,219-220,233
+"Unicode IMETests/HostStylePreviewsTests.swift"
+  s_fec1a0e0f3ad48::t_4662689f2e4347 81-89
+data/han-conversion/unicode-LICENSE.txt
+  s_fec1a0e0f3ad48::t_a9f9c6724385bc 1-39
+Web/src/core/punycode.ts
+  s_fec1a0e0f3ad48::t_a8a35550f8b010 41,48-52,113
+data/han-conversion/korean/korean-to-traditional.tsv
+  s_fec1a0e0f3ad48::t_36cbdd78df4dd0 18
+scripts/generate-native-art.mjs
+  s_fec1a0e0f3ad48::t_142c13eb4e61e8 2,12-13,46-51
+.kiro/specs/unicode-ime-web/design.md
+  s_fec1a0e0f3ad48::t_3f39a53a76fb28 224
+data/han-conversion/korean/README.md
+  s_fec1a0e0f3ad48::t_34c94ce2ace501 1-34
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToHkTerms.json
+  s_fec1a0e0f3ad48::t_04afacd02a694a 1
+data/han-conversion/opencc/dictionary/CJK_Compatibility_Ideographs.txt
+  s_fec1a0e0f3ad48::t_4539dee843bb03 1-2044
+data/han-conversion/README.md
+  s_fec1a0e0f3ad48::t_348f242e2bd079 10-12
+  s_fec1a0e0f3ad48::t_cbddecf2ad8a55 1-9,13-19
+Web/src/core/braille.ts
+  s_fec1a0e0f3ad48::t_6b29bb81dd37b6 106-107
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/HanConversion/traditionalToKr.json
+  s_fec1a0e0f3ad48::t_41468f2d48671d 1
+scripts/generate-han-conversion.py
+  s_fec1a0e0f3ad48::t_687495f751948b 18,20,101-104,132-136,141-145,150,174,176,202
+  s_fec1a0e0f3ad48::t_a70719fa66c87d 1-15,17,19,21-100,105-131,137-140,146-149,151-173,175,177-182,188-195,201,203-204,206-209,223,227-249
+  s_fec1a0e0f3ad48::t_9182f8733f63e6 16,183-187,210-222,224-226
+  s_fec1a0e0f3ad48::t_cbddecf2ad8a55 196-200,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.52-trip",
+  "base_commit_sha": "e8c1942de443b0f52d05e0cfeb2915941778c243",
+  "prompts": {},
+  "sessions": {
+    "s_fec1a0e0f3ad48": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21646-e1cf-7df2-bb85-e8c9df072888",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
