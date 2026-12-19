@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   BAND_TOP, CHARACTER, DECOR, DENSITY, GAP, OPACITY, OUTLINE_COLUMNS, OUTLINE_ROWS, PALETTE, PUBLIC_SHAPES, REGIONS, STAGE, TONES,
   awningArt, balloonLayers, bandArt, cardBalloon, cardPool, characterBox, covers, fieldArea, fieldArt, fieldBox, fieldFrame, floatScale,
-  markup, outlineFrom, parseShapes, reach, scatter, spriteArt, spriteFrame, stageArt, stageOrnamentDiscs, themedPaint,
+  markup, ornament, outlineFrom, parseShapes, reach, scatter, spriteArt, spriteFrame, stageArt, stageOrnamentDiscs, themedPaint,
   type ArtNode, type BalloonShape, type Outline, type Random, type Region, type Sprite,
 } from '../src/designs/snowMiku/art.js';
 import { createSceneryRandom, mountScenery } from '../src/designs/snowMiku/scenery.js';
@@ -291,6 +291,16 @@ test('the awning and the bottom band run the full width, with no sidebar column 
   assert.ok(!markup(band).includes('stroke'));
   const css=readFileSync(new URL('../../src/designs/snowMiku/scenery.css',import.meta.url),'utf8');
   for(const rule of ['.wash','.column','.sidebar','gradient('])assert.ok(!css.includes(rule),rule);
+});
+
+test('music notes use one closed silhouette at each size without seams between heads and stems', () => {
+  for (const scale of [.55, .8, .82]) {
+    const notes = ornament({ kind: 'notes', ink: 'ice', scale, angle: -13 }, 20, 30);
+    assert.equal(notes.tag, 'path');
+    assert.equal(notes.attrs.transform, `translate(20 30) rotate(-13) scale(${scale})`);
+    assert.equal(notes.attrs.fill, 'var(--sm-ice)');
+    assert.ok(/^M[^MmZz]+Z$/.test(notes.attrs.d!));
+  }
 });
 
 test('compact navigation centers the selection, labels and gear in both shelf heights', () => {

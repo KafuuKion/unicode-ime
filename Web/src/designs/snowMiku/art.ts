@@ -194,6 +194,8 @@ const dot = (radius: number): Ornament => ({ kind: 'dot', radius, ink: 'ice' });
 
 const FLAKE = 'M0 -27V27M-8 -18L0 -10L8 -18M-8 18L0 10L8 18';
 const HEART = 'M0 8C-23 -8 -16 -22 -5 -18C-1 -17 0 -14 0 -14C0 -14 1 -17 5 -18C16 -22 23 -8 0 8Z';
+// A continuous outline keeps the stems joined to the noteheads even at small, rotated sizes.
+const NOTES = 'M6 -21Q6 -24 9 -24.75L38 -32Q43 -33.25 43 -28V12C43 18 36 22 29 22C23 22 19 19 19 15C19 9 26 5 33 5Q34.6 5 36 5.4V-18L13 -12.25V20C13 26 6 30 -1 30C-7 30 -11 27 -11 23C-11 17 -4 13 3 13Q4.6 13 6 13.4Z';
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Draws an ornament at (x, y) of the skin's decoration space, as the wallpaper does. */
@@ -209,8 +211,7 @@ export function ornament(o: Ornament, x: number, y: number, ink: (ink: Ink) => s
     case 'heart':
       return node('path', { d: HEART, transform: `translate(${x} ${y}) scale(${o.scale})`, fill: ink(o.ink) });
     case 'notes':
-      return node('g', { transform: `translate(${x} ${y}) rotate(${o.angle}) scale(${o.scale})`, fill: ink(o.ink) },
-        node('ellipse', { cx: 0, cy: 22, rx: 11, ry: 8 }), node('ellipse', { cx: 36, cy: 13, rx: 11, ry: 8 }), node('path', { d: 'M8 21V-24L44 -33V12H38V-20L14 -14V21Z' }));
+      return node('path', { d: NOTES, transform: `translate(${x} ${y}) rotate(${o.angle}) scale(${o.scale})`, fill: ink(o.ink) });
     case 'confetti':
       return node('rect', { x, y, width: 27, height: 7, rx: '3.5', fill: ink(o.ink), transform: `rotate(${o.angle} ${x} ${y})`, opacity: '.7' });
     case 'dot':

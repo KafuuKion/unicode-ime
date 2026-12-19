@@ -44,6 +44,8 @@ Cloudflare Pages从GitHub的[main分支](https://github.com/KafuuKion/unicode-im
 
 ## 标题气球与全仓审计
 
+雪ミク的背景音符采用单个闭合轮廓，符头、符干和符梁一体绘制，保留原有配色、大小、角度和散布位置。加入该回归检查后，116项Web测试通过。单独撤销[输入卡片提交](https://github.com/KafuuKion/unicode-ime/commit/3f4bce2cade1f53f024ae7c4d102588a3073eea1)即可保留此项修复及字符画功能。
+
 雪ミク有标题的功能卡片统一在标题旁显示1只气球。公开Web版在桌面和窄屏上逐项比较了全部10个转换组，标题、列表和卡片尺寸位置一致。原生宿主已同步，键盘保留独立背景。Web与原生审计还修复了长稿重复转换和键盘旧结果覆盖。范围、跨端差异及待实机验收项见[完整审计](docs/card-balloon-audit-2026-11-26.md)。
 
 ## CJK汉字互转
