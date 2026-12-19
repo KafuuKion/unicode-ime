@@ -1,0 +1,23 @@
+Web/tests/art.test.ts
+  s_1512b6f0083f50::t_d2e39bc2c3df6e 7,296-303
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_190c765d5d880e 47
+Web/src/designs/snowMiku/art.ts
+  s_1512b6f0083f50::t_d2e39bc2c3df6e 197-198,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "64cbf04f10ff97a59f6c3a3274cf94a5f4b80ba4",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
