@@ -1,0 +1,56 @@
+Web/src/ui/app.ts
+  s_1512b6f0083f50::t_ff3ebdd8f3bb1a 17,201-203
+Web/src/ui/settings.ts
+  s_1512b6f0083f50::t_973d7a50631296 48-50,147-155,161,188-189,280-286,290-298,300-305
+  s_1512b6f0083f50::t_5d62e88097c1b3 287-289,299
+  s_1512b6f0083f50::t_f28c8089b2484f 42,159,185
+  s_1fe14f1c1a87c6::t_832785ebbfba86 306-307
+Web/src/kaomoji/library.css
+  s_1512b6f0083f50::t_eb358dcce428d7 17,219,238
+Web/tests/serviceWorker.test.ts
+  s_1512b6f0083f50::t_a96ac8e8b2ab5a 10,54,69,71-77,85
+Web/tests/art.test.ts
+  s_1512b6f0083f50::t_52c72d22cedb84 295-312
+Web/src/kaomoji/page.ts
+  s_1512b6f0083f50::t_eb358dcce428d7 95,111
+Web/scripts/check-kaomoji.mjs
+  s_1512b6f0083f50::t_a96ac8e8b2ab5a 12-15,55
+Web/src/styles.css
+  s_1512b6f0083f50::t_ff3ebdd8f3bb1a 322,327,336-338,340,366-372,387,955,1231-1232
+  s_1512b6f0083f50::t_f28c8089b2484f 912,954,985-987,1260,1304-1309
+  s_1512b6f0083f50::t_0a819c1691e9be 1049-1080
+Web/src/localization.ts
+  s_1512b6f0083f50::t_f28c8089b2484f 21,150,275
+  s_1512b6f0083f50::t_ecf74e1ddbbfbb 22,151,276
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_d80091d48b4fd5 5,7,18,30,32
+  s_1512b6f0083f50::t_664d14a5da7524 9-14
+  s_1512b6f0083f50::t_2b7a0f6cd2cd14 6,8,15
+  s_1512b6f0083f50::t_5793e9ddbebb68 31
+Web/scripts/build.mjs
+  s_1512b6f0083f50::t_a96ac8e8b2ab5a 71-73,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "2dd36652a3b9a98825114b4d83c0e8d38f36dfac",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    },
+    "s_1fe14f1c1a87c6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26020-3021-7c01-984d-c19edfbe6348",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
