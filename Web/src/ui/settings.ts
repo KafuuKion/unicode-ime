@@ -39,13 +39,15 @@ export class SettingsPanel {
   private readonly language = element('select');
   private readonly languageLabel = element('span', 'field-label');
   private readonly autoUpdate = input('checkbox', 'switch');
-  private readonly autoUpdateTitle = element('span', 'field-title');
-  private readonly autoUpdateDetail = element('span', 'field-detail');
+  private readonly autoUpdateLabel = element('span', 'field-label');
   private readonly manualUpdate = button('', () => void this.checkForUpdates(), 'pill-button');
   private readonly downloadDictionaries = button('', () => void this.downloadAllDictionaries(), 'pill-button');
   private readonly dictionaryStatus = element('p', 'settings-action-status');
   private readonly limitLabel = element('span', 'field-label');
   private readonly limitInput = input('number', 'number-field');
+  private readonly credits = element('details', 'settings-credits');
+  private readonly creditsTitle = element('summary', 'field');
+  private readonly creditsList = element('div', 'credits-list');
   private readonly footnote = element('p', 'settings-footnote');
   private returnFocus: HTMLElement | null = null;
   private hideTimer = 0;
@@ -140,15 +142,23 @@ export class SettingsPanel {
     const blurHead = element('div', 'field-head');
     blurHead.append(this.blurLabel, unit(this.blurInput, 'px'));
     blurRow.append(blurHead, this.blurSlider);
-    const autoCopy = element('span', 'field-copy');
-    autoCopy.append(this.autoUpdateTitle, this.autoUpdateDetail);
     // The body scrolls inside a fixed shell so the panel's rim and header stay put.
     const body = element('div', 'settings-body');
+    this.creditsTitle.tabIndex = 0;
+    this.credits.append(this.creditsTitle, this.creditsList);
+    this.credits.addEventListener('toggle', () => {
+      if (!this.credits.open) return;
+      // Reveal the expanded section inside the sheet, leaving the document scroll position alone.
+      const section = this.credits.getBoundingClientRect();
+      const viewport = body.getBoundingClientRect();
+      body.scrollTop += Math.max(0, Math.min(section.top - viewport.top, section.bottom - viewport.bottom + 8));
+    });
     body.append(
       settingsGroup(designRow, themeRow, blurRow),
       settingsGroup(field(this.languageLabel, this.language)),
-      settingsGroup(field(autoCopy, this.autoUpdate, 'switch-field'), actions, this.dictionaryStatus),
+      settingsGroup(field(this.autoUpdateLabel, this.autoUpdate, 'switch-field'), actions, this.dictionaryStatus),
       settingsGroup(field(this.limitLabel, unit(this.limitInput, 'MiB'))),
+      settingsGroup(this.credits),
       this.footnote,
     );
     this.root.append(header, body);
@@ -172,10 +182,11 @@ export class SettingsPanel {
     this.blurInput.setAttribute('aria-label', ui.blurAmount);
     this.languageLabel.textContent = ui.language;
     this.language.value = this.host.model.preferences.locale;
-    this.autoUpdateTitle.textContent = ui.autoUpdate;
-    this.autoUpdateDetail.textContent = ui.autoUpdateDetail;
+    this.autoUpdateLabel.textContent = ui.autoUpdate;
     this.renderActions();
     this.limitLabel.textContent = ui.maximumFileSize;
+    this.creditsTitle.textContent = ui.credits.title;
+    this.creditsList.replaceChildren(...creditRows(this.host.text));
     this.footnote.textContent = ui.preferencesHelp;
   }
 
@@ -264,6 +275,34 @@ function settingsGroup(...rows: HTMLElement[]): HTMLDivElement {
   const node = element('div', 'settings-group');
   node.append(...rows);
   return node;
+}
+
+function creditRows(text: Text): HTMLElement[] {
+  const labels = text.ui.credits;
+  const link = (title: string, url: string): HTMLAnchorElement => {
+    const anchor = element('a', 'credit-link', title);
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    const arrow = element('span', '', '\u00a0↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    anchor.append(arrow);
+    return anchor;
+  };
+  const row = (title: string, ...content: (HTMLAnchorElement | string)[]): HTMLElement => {
+    const section = element('div', 'credit-row');
+    section.append(element('h3', '', title), ...content);
+    return section;
+  };
+  return [
+    row(labels.kaomoji, link('顔文字屋 · 顔文字館 · MIT', './assets/kaomoji/NOTICE.txt')),
+    row('OpenCC 1.4.1 · Unicode', link('Apache 2.0 · Unicode License v3', './OpenCC-LICENSE.txt')),
+    row(text.codecs.emoji,
+      link('Paul Butler', 'https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/'),
+      link('Bad Apple · kevinlinxc', 'https://github.com/kevinlinxc/badapple-in-an-emoji')),
+    row(labels.standards, link('WHATWG Encoding', 'https://encoding.spec.whatwg.org/'), link('WHATWG URL', 'https://url.spec.whatwg.org/')),
+    row(labels.inspiration, link(text.ui.designSnowMiku + ' 2026', 'https://snowmiku.com/2026/'), labels.design),
+  ];
 }
 
 /** Number field with a trailing unit, read as one control. */

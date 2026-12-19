@@ -9,7 +9,10 @@ import { layout } from '../dist/assets/kaomoji/rows.js';
 const sw = await readFile('dist/service-worker.js', 'utf8');
 const self = { registration: { scope: 'https://unicode.test/' }, addEventListener() {} };
 const { shell, files } = runInNewContext(sw + '\n({ shell: SHELL, files: KAOMOJI_FILES })', { self, URL });
-assert(!shell.some(url => url.includes('/kaomoji/')));
+const notice = './assets/kaomoji/NOTICE.txt';
+assert(shell.includes(notice) && shell.includes('./OpenCC-LICENSE.txt'));
+assert(!files.includes(notice) && !shell.some(url => url.includes('/kaomoji/') && url !== notice));
+assert.deepEqual(await readFile('dist/' + notice), await readFile('../data/kaomoji/NOTICE.txt'));
 async function size(paths) {
   const total = { files: paths.length, raw: 0, brotli6: 0 };
   for (const path of paths) {
@@ -49,7 +52,7 @@ console.log(JSON.stringify({
   runtime: process.version, faces: faces.length, single: select('', 'single').length, multi: select('', 'multi').length,
   groups: groups.size, topics: library.topics.length, topicSearchKeysChecked: keys,
   shell: await size([...new Set(shell.map(path => path === './' ? './index.html' : path))]),
-  firstVisit: await size(files.filter(path => !path.endsWith('.txt'))),
+  firstVisit: await size(files),
   dictionary: await size(files.filter(path => path.endsWith('.json'))),
   queries, searchAndLayoutMs: { samples: timings.length, p50: percentile(50), p95: percentile(95), max: percentile(100) },
 }, null, 2));

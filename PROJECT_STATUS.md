@@ -2,9 +2,20 @@
 
 更新日期：2026-12-19。
 
+## Web导航、设置与结果浮窗
+
+类型检查、公开构建、97项Web测试和7,064组词库搜索词校验通过。
+
+- 导航栏共用6px内边距，选中背景与按钮使用相同的上下留白。竖屏、颜文字紧凑横屏、输入框及搜索框退出编辑后，四个分区和设置按钮的内容中心偏差实测均为0px。[导航回归检查](Web/tests/art.test.ts)覆盖主样式和颜文字页的单独样式。
+- 颜文字导航图标为`|ω･)`。页底仅保留进度、定位滑杆和回到开头。点按颜文字仍可复制。
+- 三种语言下「自动检查PWA更新」只保留标题和开关。设置内新增可折叠的「许可与致谢」，集中展示颜文字词库、OpenCC、Unicode、Emoji藏字和Web标准等来源。主题灵感参考[SNOW MIKU 2026官网](https://snowmiku.com/2026/)的主视觉署名及设计说明。两份本地许可已逐字节核对并在浏览器打开，随PWA预缓存，查看许可不触发下载颜文字库。
+- 结果图标下移1px，宽屏带文字的操作按钮内容整体左移2px，点击区域和纯图标按钮不变。桌面标题栏60px，单行结果区80px。手机标题栏44px，单行结果区56px，输入时按可见高度收紧到最多48px。桌面两行正文约83px，长结果区最高144px，完整结果正文仍靠上对齐。
+
+浏览器检查320、355、375、390、426、759、760、1099、1100、1280px宽度，浮窗均无横向溢出。另测568×320的54px颜文字导航和375×275的紧凑结果浮窗。426px聚焦输入框并触发JSON解码错误时，色带与外框上沿相差0px，圆角均为28px。
+
 ## Web颜文字
 
-Web版已通过96项自动测试和浏览器验收。主导航[「颜文字」](https://unicode-ime.pages.dev/#kaomoji)可直接从`#kaomoji`打开，收录12个大类、547个细分类目的37,208条内容，含119条多行。已排除单符号和纯Emoji，保留带Emoji装饰的颜文字。卡片沿用主题背景模糊，进度数字与滑杆独立排版。支持三语混合搜索、收藏、复制、按序号跳转和恢复浏览位置。词库首次进入时按需加载。[数据来源、构建和验证记录](data/kaomoji/README.md)
+主导航[「颜文字」](https://unicode-ime.pages.dev/#kaomoji)可直接从`#kaomoji`打开，收录12个大类、547个细分类目的37,208条内容，含119条多行。已排除单符号和纯Emoji，保留带Emoji装饰的颜文字。卡片沿用主题背景模糊，进度数字与滑杆独立排版。支持三语混合搜索、收藏、复制、按序号跳转和恢复浏览位置。词库首次进入时按需加载。[数据来源、构建和验证记录](data/kaomoji/README.md)
 
 本次只改Web。字符画留到后续版本，原生端按Web验收顺序安排。
 
@@ -16,7 +27,9 @@ Web验收通过，macOS测试构建以及iOS宿主和键盘构建通过。详情
 
 ## Web生产发布
 
-Cloudflare Pages从GitHub [main分支](https://github.com/KafuuKion/unicode-ime/commits/main/)自动部署[生产站](https://unicode-ime.pages.dev/)。[线上PWA脚本](https://unicode-ime.pages.dev/service-worker.js)的缓存版本使用当前部署的完整提交ID，可与GitHub核对。[颜文字词库](https://unicode-ime.pages.dev/assets/kaomoji/library.json)和[许可](https://unicode-ime.pages.dev/assets/kaomoji/NOTICE.txt)随Web版发布。
+Cloudflare Pages从GitHub的[main分支](https://github.com/KafuuKion/unicode-ime/commits/main/)自动部署[生产站](https://unicode-ime.pages.dev/)。[线上PWA脚本](https://unicode-ime.pages.dev/service-worker.js)的缓存版本为完整提交ID。[颜文字许可](https://unicode-ime.pages.dev/assets/kaomoji/NOTICE.txt)和[OpenCC与Unicode许可](https://unicode-ime.pages.dev/OpenCC-LICENSE.txt)随主程序缓存，[词库](https://unicode-ime.pages.dev/assets/kaomoji/library.json)单独按需加载。
+
+发布核对项包括主站首次加载与缓存复用。上版[c592161](https://github.com/KafuuKion/unicode-ime/commit/c5921613138e47f2ea9477194e287a30ccc0f71e)的[部署快照](https://2e885dd0.unicode-ime.pages.dev/#kaomoji)通过浏览器验收，主站内置浏览器首次加载词库失败。两处通过HTTP/1.1下载的词库均与构建文件一致。
 
 ## 字符画与颜文字需求记录
 

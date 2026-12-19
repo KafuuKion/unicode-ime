@@ -14,7 +14,7 @@
   flex: 1;
   gap: 10px;
 }
-.kao-bar, .kao-search, .kao-nav, .kao-chips, .kao-chip, .kao-categories, .kao-footer, .kao-info, .kao-hint, .kao-heading {
+.kao-bar, .kao-search, .kao-nav, .kao-chips, .kao-chip, .kao-categories, .kao-footer, .kao-heading {
   display: flex;
   align-items: center;
 }
@@ -176,10 +176,6 @@
 }
 .kao-top.icon-button { color: var(--tint); inline-size: 36px; block-size: 36px; background: var(--bead); box-shadow: var(--lift-0), var(--bead-volume); }
 .kao-top .icon { transform: rotate(180deg); inline-size: 18px; }
-.kao-info { justify-content: space-between; color: var(--ink-2); font-size: 13px; }
-.kao-hint { gap: 5px; }
-.kao-hint .icon { inline-size: 15px; block-size: 15px; }
-.kao-sources { color: inherit; text-underline-offset: 3px; }
 .kao-empty { display: grid; justify-items: center; align-content: center; gap: 16px; color: var(--ink-2); }
 .kao-empty-face { font-size: 30px; }
 .kao-dialog {
@@ -220,7 +216,7 @@
 .kao-manual { resize: none; padding: 10px; background: var(--well); border: 0; border-radius: var(--radius-s); font-family: var(--mono); white-space: pre; }
 @media (hover: hover) {
   .kao-card:has(.kao-copy:hover), .kao-chip:hover, .kao-choice:hover { background: var(--bead-tint); }
-  .kao-topic:hover, .kao-star:hover, .kao-sources:hover { color: var(--tint); }
+  .kao-topic:hover, .kao-star:hover { color: var(--tint); }
 }
 .kao-copy:active { background: var(--fill-press); }
 .kao-card.kao-target { box-shadow: inset 0 0 0 2px var(--tint), var(--lift-0); background: var(--tint-fill); }
@@ -236,17 +232,15 @@
   .kao-bar .segment { min-block-size: 34px; }
   .kao-footer { gap: 10px; }
   .kao-position { font-size: 12px; }
-  .kao-info { font-size: 12px; }
   .kao-dialog { padding: 12px; border-radius: var(--radius-l); }
   .kao-choice { font-size: 14px; }
   .browsing.keyboard-open .main { padding-block: calc(env(safe-area-inset-top) + 10px) 8px; min-block-size: 300px; }
-  .browsing.keyboard-open :is(.page-header, .kao-info) { display: none; }
+  .browsing.keyboard-open .page-header { display: none; }
 }
 @media (max-height: 580px) {
   .browsing .main { padding-block-start: calc(env(safe-area-inset-top) + 8px); gap: 6px; }
   .browsing .page-title { font-size: 24px; }
   .kaomoji { gap: 4px; }
-  .kao-info { display: none; }
 }
 @media (max-width: 355px) {
   .kao-choice { padding: 9px 5px; font-size: 13px; }
@@ -266,7 +260,6 @@
   .browsing :is(.navigation, .sections, .settings-trigger) { block-size: 54px; }
   .browsing .settings-trigger { inline-size: 54px; }
   .browsing .navigation .icon { block-size: 20px; }
-  .browsing .navigation .nav-item { padding-block-end: 1px; }
   .kaomoji { display: contents; }
   .kao-bar, .kao-viewport, .kao-empty, .kao-footer { grid-column: 1 / -1; }
   .kao-nav { grid-row: 2; grid-column: 1; }

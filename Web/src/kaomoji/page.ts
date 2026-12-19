@@ -13,7 +13,6 @@ const labels = {
   star: ['收藏', 'お気に入り', 'Favorites'],
   save: ['加入收藏', 'お気に入りに追加', 'Add to favorites'],
   remove: ['取消收藏', 'お気に入りから削除', 'Remove from favorites'],
-  copy: ['点击颜文字复制', 'タップでコピー', 'Tap to copy'],
   copied: ['已复制颜文字', '顔文字をコピーしました', 'Kaomoji copied'],
   empty: ['没有匹配的颜文字', '一致する顔文字がありません', 'No matching kaomoji'],
   noStars: ['点星标收藏喜欢的颜文字', '星を押してお気に入りに追加', 'Select a star to save a kaomoji'],
@@ -23,7 +22,6 @@ const labels = {
   number: ['按序号跳转', '番号で移動', 'Go to number'],
   go: ['跳转', '移動', 'Go'],
   top: ['回到开头', '先頭に戻る', 'Back to top'],
-  sources: ['词库及许可', 'データとライセンス', 'Sources & licenses'],
 } as const;
 const groupKeys = Object.keys(groups) as Group[];
 const samples: Record<Group, string> = {
@@ -57,11 +55,9 @@ export class KaomojiPage {
   private readonly saved = button('', () => { this.onlySaved = !this.onlySaved; this.refresh(); }, 'pill-button kao-saved');
   private readonly categories = button('', () => this.browse(this.group), 'kao-categories');
   private readonly chips = element('div', 'kao-chips');
-  private readonly hint = element('span', 'kao-hint');
   private readonly empty = element('div', 'kao-empty');
   private readonly dialog = element('dialog', 'glass kao-dialog');
   private readonly top = iconButton('bottom', () => this.toStart(), 'kao-top');
-  private readonly sources = element('a', 'kao-sources');
   private readonly grid = new FaceGrid(face => this.card(face));
   private readonly total = element('span', 'visually-hidden');
   private refreshFrame = 0;
@@ -87,9 +83,6 @@ export class KaomojiPage {
     this.categories.setAttribute('aria-haspopup', 'dialog');
     nav.append(this.categories, this.chips);
     const foot = element('div', 'kao-footer');
-    this.sources.href = new URL('./NOTICE.txt', import.meta.url).href;
-    this.sources.target = '_blank';
-    this.sources.rel = 'noopener';
     this.total.setAttribute('role', 'status');
     this.grid.position.addEventListener('click', () => this.goToNumber());
     foot.append(this.grid.position, this.grid.seek, this.top, this.total);
@@ -98,10 +91,8 @@ export class KaomojiPage {
       const box = this.dialog.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) this.dialog.close();
     });
-    const hint = element('div', 'kao-info');
-    hint.append(this.hint, this.sources);
     tools.replaceChildren(this.saved);
-    root.replaceChildren(bar, nav, this.grid.viewport, this.empty, foot, hint, this.dialog);
+    root.replaceChildren(bar, nav, this.grid.viewport, this.empty, foot, this.dialog);
   }
 
   private t(names: Names): string {
@@ -117,12 +108,10 @@ export class KaomojiPage {
     this.kinds.setLabels({ all: this.t(labels.all), single: this.t(labels.single), multi: this.t(labels.multi) });
     this.kinds.root.setAttribute('aria-label', ui.sections.kaomoji);
     this.dialog.setAttribute('aria-label', this.t(labels.directory));
-    this.grid.viewport.setAttribute('aria-label', this.t(labels.copy));
+    this.grid.viewport.setAttribute('aria-label', ui.sections.kaomoji);
     this.grid.seek.setAttribute('aria-label', this.t(labels.jump));
     this.grid.position.title = this.t(labels.number);
     setIconLabel(this.top, this.t(labels.top));
-    this.sources.textContent = this.t(labels.sources);
-    this.hint.replaceChildren(icon('copy'), this.t(labels.copy));
     this.refresh();
   }
 

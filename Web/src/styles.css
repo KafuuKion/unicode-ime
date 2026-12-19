@@ -319,11 +319,12 @@ dialog::backdrop { display: none; }
 .brand-dot { fill: var(--on-prominent); }
 
 .sections {
+  --nav-inset: 6px;
   position: relative;
   display: grid;
   grid-auto-rows: 60px;
   inline-size: 100%;
-  padding: 6px;
+  padding: var(--nav-inset);
   border-radius: 999px;
   background: var(--glass-sheen), var(--glass-tint);
   box-shadow: var(--lift-3), var(--glass-volume);
@@ -332,10 +333,11 @@ dialog::backdrop { display: none; }
 }
 /* The leading edge moves first and the trailing edge catches up, so the bubble stretches as it travels. */
 .sections .indicator {
+  --step: calc((100% - 2 * var(--nav-inset)) / var(--n));
+  --leading: calc(var(--nav-inset) + var(--i, 0) * var(--step));
+  --trailing: calc(var(--nav-inset) + (var(--n) - 1 - var(--i, 0)) * var(--step));
   position: absolute;
-  inset-inline: 6px;
-  top: calc(6px + var(--i, 0) * (100% - 12px) / var(--n, 3));
-  bottom: calc(6px + (var(--n, 3) - 1 - var(--i, 0)) * (100% - 12px) / var(--n, 3));
+  inset: var(--leading) var(--nav-inset) var(--trailing);
   border-radius: 999px;
   background: var(--bead-tint);
   box-shadow: var(--lift-2), var(--bead-volume);
@@ -361,6 +363,13 @@ dialog::backdrop { display: none; }
   transition: color 200ms ease, background-color 200ms ease;
 }
 .nav-item .icon { inline-size: 24px; block-size: 24px; }
+.icon-kaomoji {
+  display: grid;
+  place-content: center;
+  white-space: nowrap;
+  font: 650 15px/1 var(--font);
+  letter-spacing: -.04em;
+}
 .nav-item[aria-current="page"] { color: var(--tint); }
 .nav-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-label.full { display: none; }
@@ -375,7 +384,7 @@ dialog::backdrop { display: none; }
   inline-size: 72px;
   block-size: 72px;
   margin-block-start: auto;
-  padding: 0 2px 2px;
+  padding: 0 2px;
   border-radius: 50%;
   color: var(--ink-2);
   font-size: 11px;
@@ -900,7 +909,7 @@ select option { color: CanvasText; background: Canvas; }
   flex: none;
   color: color-mix(in srgb, var(--tint) 68%, var(--ink));
 }
-.result-label .icon { inline-size: 19px; block-size: 19px; }
+.result-label .icon { inline-size: 19px; block-size: 19px; translate: 0 1px; }
 .result-label::after {
   content: "";
   block-size: 16px;
@@ -942,6 +951,8 @@ select option { color: CanvasText; background: Canvas; }
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
+/* Center short output in the extra space, keeping long and expanded results top-aligned. */
+.result-dock .result-output { min-block-size: 80px; align-content: safe center; }
 .result-output:empty::before { content: attr(data-empty); color: var(--ink-3); font-size: 17px; }
 .result-output:focus-visible { outline-offset: -4px; }
 
@@ -971,8 +982,9 @@ select option { color: CanvasText; background: Canvas; }
 /* Expand and Close swap places as the dock becomes Full Result, so both stay icon-only and the same size. */
 @media (min-width: 1100px) {
   :is(.result-dock, .full-result) :not(.action-full, .action-close) > .action-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
-  :is(.result-dock, .full-result) .action-button:not(.action-full, .action-close) { padding: 0 14px; }
-  :is(.result-dock, .full-result) .action-button.action-copy { padding-inline: 14px 16px; }
+  /* Offset the icon and label as a pair without resizing the button or its hit area. */
+  :is(.result-dock, .full-result) .action-button:not(.action-full, .action-close) { padding-inline: 12px 16px; }
+  :is(.result-dock, .full-result) .action-button.action-copy { padding-inline-end: 18px; }
 }
 
 /* Full Result: the dock's glass grown into a panel, centred over the reading column. */
@@ -1029,14 +1041,43 @@ select option { color: CanvasText; background: Canvas; }
 .settings-group { position: relative; display: grid; padding: 2px 16px; border-radius: var(--radius-m); background: var(--card); box-shadow: var(--lift-0), var(--card-volume); }
 .settings-group > * + * { border-block-start: 1px solid var(--hairline); }
 .field-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.field-copy { display: grid; gap: 2px; flex: 1; min-inline-size: 0; text-align: start; }
-.field-title { font-size: 16px; line-height: 21px; }
-.field-detail { color: var(--ink-2); font-size: 13px; line-height: 18px; }
 .switch-field { cursor: pointer; padding-block: 10px; }
 .settings-actions { display: flex; gap: 8px; padding-block: 12px; }
 .settings-actions .pill-button { min-inline-size: 0; padding-inline: clamp(10px, 3vw, 18px); overflow-wrap: anywhere; }
 .settings-actions .pill-button:disabled { opacity: .55; }
 .settings-group > .settings-action-status { border: 0; padding-block-end: 12px; color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.settings-credits { min-inline-size: 0; }
+.settings-credits summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 550;
+  border-radius: var(--radius-s);
+}
+.settings-credits summary::-webkit-details-marker { display: none; }
+.settings-credits summary::after {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 6px;
+  border-inline-end: 2px solid var(--tint);
+  border-block-end: 2px solid var(--tint);
+  transform: rotate(-45deg);
+}
+.settings-credits[open] summary::after { transform: rotate(45deg); }
+.credit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  border-block-start: 1px solid var(--hairline);
+  padding-block: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.credit-row h3 { flex-basis: 100%; color: var(--ink); font-size: 14px; font-weight: 600; }
+.credit-link { color: var(--tint); padding-block: 4px; text-underline-offset: 3px; }
 .settings-footnote { padding: 0 8px; color: var(--ink-3); font-size: 12px; line-height: 17px; }
 
 /* Notices float over the reading column, just above the dock. */
@@ -1187,14 +1228,10 @@ select option { color: CanvasText; background: Canvas; }
     block-size: 72px;
   }
   .sections .indicator {
-    inset-inline: auto;
-    top: 4px;
-    bottom: 8px;
-    left: calc(6px + var(--i, 0) * (100% - 12px) / var(--n, 3));
-    right: calc(6px + (var(--n, 3) - 1 - var(--i, 0)) * (100% - 12px) / var(--n, 3));
+    /* The button grid and the bead share the same gutters on both axes. */
+    inset: var(--nav-inset) var(--trailing) var(--nav-inset) var(--leading);
     transition: left var(--start-duration, 380ms) var(--spring), right var(--end-duration, 380ms) var(--spring);
   }
-  .nav-item { padding-block-end: 4px; }
   .settings-trigger { margin: 0; }
 
   .result-dock, .full-result {
@@ -1220,6 +1257,7 @@ select option { color: CanvasText; background: Canvas; }
   .result-label::after { margin-inline: 4px 2px; }
   .result-messages { padding: 9px 18px; }
   .result-output { min-block-size: 48px; max-block-size: 7rem; padding: 12px 18px; font-size: 18px; border-radius: 0; }
+  .result-dock .result-output { min-block-size: 56px; }
   .result-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 10px 10px; }
   .result-actions .action-button { inline-size: 100%; }
   .result-actions .action-copy { justify-self: stretch; }
@@ -1263,7 +1301,12 @@ select option { color: CanvasText; background: Canvas; }
   }
   /* Compact the contents only. The tinted grid row must always touch the glass rim. */
   .app-shell.keyboard-open .result-dock .result-actions { padding-block-end: 8px; }
-  .app-shell.keyboard-open .result-dock .result-output { min-block-size: 40px; max-block-size: 5.5rem; padding-block: 8px; }
+  .app-shell.keyboard-open .result-dock .result-output {
+    /* The 38px title and 50px actions share the dock's limited keyboard space. */
+    min-block-size: clamp(40px, var(--visible-viewport-height) - 150px - 38px - 50px, 48px);
+    max-block-size: 5.5rem;
+    padding-block: 8px;
+  }
   .app-shell.keyboard-open .result-dock .result-head { padding-block: 8px; }
   .app-shell.keyboard-open .result-actions .action-button { min-block-size: 40px; }
   .app-shell.keyboard-open .settings { max-block-size: calc(var(--visible-viewport-height) - 20px); transform: translateY(calc(var(--mobile-shelf-height) + 12px)); }

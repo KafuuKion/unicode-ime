@@ -7,6 +7,7 @@ const SCOPE = 'https://unicode.test/ime/';
 const PREFIX = `unicode-ime-shell:${encodeURIComponent(SCOPE)}:`;
 const HAN_CACHE = `unicode-ime-han:${encodeURIComponent(SCOPE)}`;
 const KAOMOJI = ['./assets/kaomoji/page.js', './assets/kaomoji/library.json', './assets/kaomoji/library.css'];
+const NOTICE = './assets/kaomoji/NOTICE.txt';
 const DESIGN = ['./assets/designs/snowMiku/character.avif', './assets/designs/snowMiku/character.webp',
   './assets/designs/snowMiku/scenery.css', './assets/designs/snowMiku/scenery.js'];
 const HAN = ['./assets/core/han/cjkCompatibility-1111111111111111.json',
@@ -50,7 +51,7 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
   };
   const self = { registration: { scope: SCOPE }, location: { origin: 'https://unicode.test' }, clients: { claim: async () => {} }, addEventListener(name: string, handler: Handler) { listeners.set(name, handler); } };
   const source = readFileSync(new URL('../../public/service-worker.js', import.meta.url), 'utf8')
-    .replace('/* __SHELL_ASSETS__ */[]', JSON.stringify(['./OpenCC-LICENSE.txt', './assets/main.js', './assets/core/hanConversionRoutes.js']))
+    .replace('/* __SHELL_ASSETS__ */[]', JSON.stringify(['./OpenCC-LICENSE.txt', NOTICE, './assets/main.js', './assets/core/hanConversionRoutes.js']))
     .replace('/* __DESIGN_ASSETS__ */{}', JSON.stringify({ snowMiku: DESIGN }))
     .replace('/* __KAOMOJI_FILES__ */[]', JSON.stringify(KAOMOJI))
     .replace('/* __HAN_FILES__ */[]', JSON.stringify(HAN));
@@ -65,9 +66,15 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
 }
 
 test('kaomoji is optional at install and carried across upgrades only after use', async () => {
-  const fresh = worker([]);
+  const fresh = worker([NOTICE]);
   await fresh.dispatch('install');
-  assert.ok(!fresh.added.some(item => item.url.includes('/kaomoji/')));
+  assert.deepEqual(fresh.added.filter(item => item.url.includes('/kaomoji/')).map(item => item.url), [at(NOTICE)]);
+  fresh.setOnline(false);
+  for (const path of [NOTICE, './OpenCC-LICENSE.txt']) {
+    await fresh.dispatch('fetch', { url: at(path), method: 'GET', mode: 'navigate' });
+  }
+  assert.equal(fresh.fetched.length, 0);
+  fresh.setOnline(true);
   const url = at(KAOMOJI[1]!);
   await fresh.dispatch('fetch', { url, method: 'GET', mode: 'cors' });
   fresh.setOnline(false);
@@ -75,7 +82,7 @@ test('kaomoji is optional at install and carried across upgrades only after use'
   assert.equal(fresh.fetched.length, 1);
   const update = worker([KAOMOJI[1]!]);
   await update.dispatch('install');
-  assert.deepEqual(update.added.filter(item => item.url.includes('/kaomoji/')).map(item => item.url), KAOMOJI.map(at));
+  assert.deepEqual(update.added.filter(item => item.url.includes('/kaomoji/')).map(item => item.url), [NOTICE, ...KAOMOJI].map(at));
 });
 
 test('an update asks the server again for everything it caches, never taking the HTTP cache\'s copy', async () => {

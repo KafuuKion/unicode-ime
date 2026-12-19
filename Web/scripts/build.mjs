@@ -68,14 +68,16 @@ if(local){
 }
 
 // Optional features are cached on first use, then carried across PWA upgrades together.
-const kaomojiFiles=(await files(kaomoji)).map(url).sort();
+// The license is available from Settings offline. Reading it never opts into the full library.
+const kaomojiNotice=url(join(kaomoji, 'NOTICE.txt'));
+const kaomojiFiles=(await files(kaomoji)).map(url).filter(file=>file!==kaomojiNotice).sort();
 const designs={};
 for(const id of await readdir(`${out}/assets/designs`))designs[id]=(await files(`${out}/assets/designs/${id}`)).map(url).sort();
 const optionalFiles=new Set([...kaomojiFiles,...Object.values(designs).flat()]);
 const hanFiles = Object.values(stageFiles).map(name => url(join(hanDestination, name))).sort();
 const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
 const shellModules=emitted.filter(path=>!optionalFiles.has(path)).sort();
-const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), ...shellModules];
+const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), kaomojiNotice, ...shellModules];
 const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion)
   .replace(kaomojiMarker,JSON.stringify(kaomojiFiles))
   .replace(designMarker,JSON.stringify(designs)).replace(hanMarker,JSON.stringify(hanFiles))

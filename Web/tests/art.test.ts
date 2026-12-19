@@ -292,6 +292,24 @@ test('the awning and the bottom band run the full width, with no sidebar column 
   for(const rule of ['.wash','.column','.sidebar','gradient('])assert.ok(!css.includes(rule),rule);
 });
 
+test('compact navigation centers the selection, labels and gear in both shelf heights', () => {
+  const base = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  const kaomoji = readFileSync(new URL('../../src/kaomoji/library.css', import.meta.url), 'utf8');
+  assert.ok(/\.sections\s*\{[^}]*padding:\s*var\(--nav-inset\);/.test(base));
+  assert.ok(/\.sections \.indicator\s*\{[^}]*inset:\s*var\(--nav-inset\) var\(--trailing\) var\(--nav-inset\) var\(--leading\);/.test(base));
+  // Both the old 4px / 8px highlight and per-page bottom padding shifted the content upward.
+  for (const css of [base, kaomoji]) {
+    for (const [, rule] of css.matchAll(/(?:\.nav-item|\.settings-trigger|\.sections \.indicator)\s*\{([^}]*)\}/g)) {
+      assert.ok(rule);
+      assert.ok(!/(?:^|;)\s*(?:top|bottom|padding-(?:top|bottom|block-start|block-end))\s*:/.test(rule), rule);
+      for (const [, padding] of rule.matchAll(/padding:\s*([^;]+);/g)) {
+        const [top, , bottom = top] = padding!.split(/\s+/);
+        assert.equal(top, bottom);
+      }
+    }
+  }
+});
+
 test('the result tint meets the top of the dock even while typing on a narrow screen', () => {
   const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
   const compactDock = /\.app-shell\.keyboard-open \.result-dock\s*\{([^}]*)\}/.exec(css)?.[1];

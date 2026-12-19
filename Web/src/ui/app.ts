@@ -14,7 +14,7 @@ import { FullResult, ResultSurface } from './results.js';
 import { SettingsPanel } from './settings.js';
 
 const SECTIONS: readonly SectionId[] = ['styles', 'transformations', 'escapes', 'kaomoji'];
-const SECTION_ICONS: Record<SectionId, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code', kaomoji: 'smile' };
+const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji'>, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code' };
 // The canvas of each design, which the status bar continues; index.html restores the same pair at startup.
 const THEME_COLORS = {
   liquidGlass: { light: '#edf3f2', dark: '#141b1b' },
@@ -198,7 +198,9 @@ export class UnicodeImeApp implements CatalogHost {
       const short = element('span', 'nav-label short');
       const control = button('', () => this.setSection(section), 'nav-item');
       control.dataset.section = section;
-      control.append(icon(SECTION_ICONS[section]), full, short);
+      const mark = section === 'kaomoji' ? element('span', 'icon icon-kaomoji', '|ω･)') : icon(SECTION_ICONS[section]);
+      mark.setAttribute('aria-hidden', 'true');
+      control.append(mark, full, short);
       this.sections.append(control);
       this.navEntries.push({ section, control, full, short });
     }
