@@ -1,0 +1,32 @@
+Web/src/ui/app.ts
+  s_1512b6f0083f50::t_700749cc3094dd 10,98,101,323-328,520
+Web/tests/art.test.ts
+  s_1512b6f0083f50::t_90aeec39dc00e0 324-333
+  s_1512b6f0083f50::t_700749cc3094dd 93-94
+Web/src/designs/snowMiku/scenery.ts
+  s_1512b6f0083f50::t_700749cc3094dd 201
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_ffda0025e4de03 11,13,15
+Web/src/ui/dom.ts
+  s_1512b6f0083f50::t_700749cc3094dd 53
+Web/src/styles.css
+  s_1512b6f0083f50::t_9842a0b66728bf 513,519,528,889-890,895,923-925,932-933,1004,1006,1213-1214,1216-1218,1220,1290-1292,1550-1551
+  s_1512b6f0083f50::t_2d50af961ea19d 518,1215
+  s_1512b6f0083f50::t_90aeec39dc00e0 520,525-527,1219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "3f4bce2cade1f53f024ae7c4d102588a3073eea1",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
