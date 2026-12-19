@@ -1,7 +1,7 @@
 {
   "name": "Unicode IME",
   "short_name": "Unicode IME",
-  "description": "Local Unicode text styles, transformations, and escapes.",
+  "description": "Style, transform, encode and decode Unicode text locally.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

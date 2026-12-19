@@ -60,17 +60,36 @@ private struct HostGlassButtonBody: View {
 /// One capsule well and a moving glass capsule for the selected value.
 struct HostSegmentedControl<Value: Hashable>: View {
     let values: [Value]
-    @Binding var selection: Value
+    @Binding var selection: Value?
     let label: (Value) -> String
+    let accessibilityLabel: (Value) -> String
     @Namespace private var selectedGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
 
     init(values: [Value], selection: Binding<Value>, label: @escaping (Value) -> String) {
+        self.init(
+            values: values,
+            selection: Binding(
+                get: { selection.wrappedValue },
+                set: { if let value = $0 { selection.wrappedValue = value } }
+            ),
+            accessibilityLabel: label,
+            label: label
+        )
+    }
+
+    init(
+        values: [Value],
+        selection: Binding<Value?>,
+        accessibilityLabel: @escaping (Value) -> String,
+        label: @escaping (Value) -> String
+    ) {
         self.values = values
         _selection = selection
         self.label = label
+        self.accessibilityLabel = accessibilityLabel
     }
 
     var body: some View {
@@ -84,7 +103,8 @@ struct HostSegmentedControl<Value: Hashable>: View {
                     Text(label(value))
                         .font(.callout.weight(selection == value ? .semibold : .regular))
                         .lineLimit(1)
-                        .padding(.horizontal, 12)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, values.count > 2 ? 6 : 12)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .foregroundStyle((selection == value ? HostVisuals.brandAccent : HostVisuals.ink).opacity(isEnabled ? 1 : 0.38))
                         .background {
@@ -98,7 +118,7 @@ struct HostSegmentedControl<Value: Hashable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(label(value))
+                .accessibilityLabel(accessibilityLabel(value))
                 .accessibilityAddTraits(selection == value ? .isSelected : [])
             }
         }

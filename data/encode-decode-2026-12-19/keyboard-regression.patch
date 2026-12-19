@@ -1,0 +1,165 @@
+--- data/platform-parity-2026-10-28/keyboard-regression.py
++++ keyboard-regression.py
+@@ -9 +9 @@
+-root = Path(__file__).resolve().parents[2]
++root = Path.cwd()
+@@ -107 +107 @@
+-        scalarState.selectOperation(.unicodeEscape(.encode(.utf16)))
++        scalarState.selectOperation(.codec(.unicodeEncode(.utf16)))
+@@ -306 +306 @@
+-        // Current Web catalog: exactly 33 styles in five families, with width and Tag kept in transformations.
++        // Current Web catalog: exactly 33 styles in five families, with width and Tag outside the styles catalog.
+@@ -311 +311 @@
+-        expect(groups.count == 10 && groups.flatMap(\.operations).count == 22, "Ten transformation groups and 22 operations are exposed")
++        expect(groups.count == 6 && groups.flatMap(\.operations).count == 15, "Six transformation groups and 15 operations are exposed")
+@@ -319 +318,0 @@
+-            (.tag, "A中 ", "\u{E0041}中\u{E0020}")
+@@ -388 +387 @@
+-        let tolerantOperation = KeyboardOperationDescriptor.unicodeEscape(.decode(.common))
++        let tolerantOperation = KeyboardOperationDescriptor.codec(.unicodeDecode(.common))
+@@ -456,0 +456,142 @@
++        let codecDocument = FakeDocumentProxy()
++        defaults.set("unicodeEscapes", forKey: SharedKeyboardDefaults.selectedPanel)
++        let codecState = makeState(codecDocument)
++        expect(codecState.selectedPanel == .encodeDecode, "Previous panel preference is preserved")
++        expect(!codecState.base64URLSafe && !codecState.badApple && codecState.emojiCarrier == "🍎", "Default codec settings")
++        let pairs: [(KeyboardCodec, KeyboardCodec, String)] = [
++            (.unicodeEncode(.utf16), .unicodeDecode(.common), "你好🫧"),
++            (.base64Encode(urlSafe: false), .base64Decode, "€🤩"),
++            (.base64Encode(urlSafe: true), .base64Decode, "€🤩"),
++            (.idnEncode, .idnDecode, "例え.jp"),
++            (.brailleEncode, .brailleDecode, "abc"),
++            (.tagEncode, .tagDecode, "abc🌈"),
++            (.percentEncode, .percentDecode, "a+b🫐"),
++            (.emojiEncode(carrier: "🍎", badApple: false), .emojiDecode(badApple: false), "藏字"),
++            (.emojiEncode(carrier: "👩🏽‍💻", badApple: true), .emojiDecode(badApple: true), "藏字"),
++        ]
++        for (encode, decode, input) in pairs {
++            let encoded = KeyboardOperationDescriptor.codec(encode).perform(on: input, dakutenCategories: [])
++            let decoded = KeyboardOperationDescriptor.codec(decode).perform(on: encoded.output, dakutenCategories: [])
++            expect(encoded.succeeded && decoded.succeeded && decoded.output == input, "Round trip \(encode)")
++        }
++        codecState.selectOperation(.codec(.base64Encode(urlSafe: false)))
++        codecState.base64URLSafe = true
++        expect(codecState.activeOperation == .codec(.base64Encode(urlSafe: true)) && defaults.bool(forKey: SharedKeyboardDefaults.base64URLSafe), "URL-safe setting updates selected codec and is persisted")
++        codecState.selectOperation(.codec(.emojiEncode(carrier: "🍎", badApple: false)))
++        codecDocument.selectedText = "👩🏽‍💻"
++        codecState.useSelectionAsEmojiCarrier()
++        expect(codecState.emojiCarrier == "👩🏽‍💻" && codecState.activeOperation == .codec(.emojiEncode(carrier: "👩🏽‍💻", badApple: false)), "Explicit compound emoji selection updates current codec")
++        codecDocument.selectedText = "🍎🍎"
++        codecState.useSelectionAsEmojiCarrier()
++        expect(codecState.emojiCarrier == "👩🏽‍💻" && codecState.notice != nil, "Multiple selected emoji preserve current carrier and report error")
++        defaults.set(true, forKey: SharedKeyboardDefaults.badApple)
++        defaults.set("🦋", forKey: SharedKeyboardDefaults.emojiCarrier)
++        codecState.reloadSharedSettings()
++        expect(codecState.activeOperation == .codec(.emojiEncode(carrier: "🦋", badApple: true)), "Keyboard reloads host format and carrier")
++        codecState.resetEmojiCarrier()
++        expect(codecState.emojiCarrier == "🍎" && codecState.activeOperation == .codec(.emojiEncode(carrier: "🍎", badApple: true)), "Reset restores default carrier and preserves format")
++        codecState.selectOperation(.codec(.base64Decode))
++        codecDocument.selectedText = nil
++        codecDocument.setDocument("invalid%%")
++        codecState.applyActiveOperation()
++        expect(codecDocument.text == "invalid%%" && codecDocument.deletionCount == 0 && codecState.notice != nil, "Invalid Base64 cannot apply")
++        codecDocument.setDocument("word ")
++        codecState.selectOperation(.codec(.base64Encode(urlSafe: true)))
++        codecState.applyActiveOperation()
++        expect(codecState.fieldConfirmation != nil && codecDocument.text == "word ", "Codec uses existing Field confirmation")
++        codecDocument.documentIdentifier = UUID()
++        codecState.confirmFieldReplacement()
++        expect(codecDocument.text == "word " && codecDocument.deletionCount == 0, "Codec Field confirmation rejects a new document")
++
++        let tagResult = KeyboardCodec.tagEncode.perform(on: "A中 ")
++        expect(tagResult.output == "\u{E0041}中\u{E0020}", "Tag preserves non-ASCII characters")
++        expect(!KeyboardCodec.base64Decode.perform(on: " \t\n").succeeded, "Apply cannot erase a whitespace-only selection")
++        expect(KeyboardText.string("Encode/Decode", language: "zh-Hans", bundle: localizationBundle) == "编码/解码", "Chinese codec title")
++        expect(KeyboardText.string("Emoji Text", language: "ja", bundle: localizationBundle) == "絵文字の隠し文字", "Japanese emoji title")
++
++        let byteDocument = FakeDocumentProxy()
++        let byteState = makeState(byteDocument)
++        expect(byteState.codecSettings.textEncode == .textEncode(.utf8, .hex) && byteState.codecSettings.textDecode == .textDecode(.utf8, .hex), "Text encode and decode default to UTF-8 hexadecimal")
++        expect(byteState.codecSettings.byteConversion == .byteConvert(from: .hex, to: .binary), "Byte conversion defaults to hexadecimal to binary without transcoding")
++        expect(byteState.codecSettings.sourceCharset == .utf8 && byteState.codecSettings.targetCharset == .gbk, "Transcoding defaults to UTF-8 to GBK")
++        expect(byteState.codecSettings.jsonEncode == .jsonEncode(quoted: true), "JSON encode defaults to including outer double quotes")
++
++        let binaryOutput = KeyboardCodec.textEncode(.utf16BE, .binary).perform(on: "中")
++        expect(binaryOutput.output == "01001110 00101101" && binaryOutput.succeeded, "Text encoding combines the selected charset and byte format")
++        expect(KeyboardCodec.textDecode(.utf16BE, .binary).perform(on: binaryOutput.output).output == "中", "Text decoding uses the same charset and format")
++        let arbitraryBytes = KeyboardCodec.byteConvert(from: .hex, to: .binary).perform(on: "FF 00")
++        expect(arbitraryBytes.output == "11111111 00000000" && arbitraryBytes.succeeded, "Byte conversion passes through arbitrary bytes without text validation")
++        expect(KeyboardCodec.byteConvert(from: .binary, to: .hex).perform(on: arbitraryBytes.output).output == "FF 00", "Byte conversion supports binary to hexadecimal")
++        let transcoding = KeyboardCodec.byteTranscode(from: .hex, to: .hex, source: .utf8, target: .gbk)
++        expect(transcoding.perform(on: "E4 B8 AD").output == "D6 D0", "Transcoding supports the same byte format with different charsets")
++        expect(!transcoding.perform(on: "FF 00").succeeded, "Transcoding validates bytes against the source charset")
++        expect(!KeyboardCodec.textEncode(.ascii, .hex).perform(on: "中").succeeded, "Text encoding refuses unrepresentable characters")
++        expect(!KeyboardCodec.textDecode(.utf8, .hex).perform(on: "4").succeeded, "Text decoding refuses incomplete hexadecimal bytes")
++        expect(!KeyboardCodec.byteConvert(from: .binary, to: .hex).perform(on: "0100001").succeeded, "Byte conversion refuses incomplete binary bytes")
++
++        byteState.selectOperation(.codec(byteState.codecSettings.byteConversion))
++        byteState.codecSettings.targetFormat = .hex
++        byteState.codecSettings.transcode = true
++        expect(byteState.activeOperation == .codec(transcoding), "Enabling transcoding updates the selected byte conversion")
++        byteState.codecSettings.transcode = false
++        expect(byteState.activeOperation == .codec(.byteConvert(from: .hex, to: .hex)), "Disabling transcoding updates the selected byte conversion")
++        byteState.selectOperation(.codec(byteState.codecSettings.textEncode))
++        byteState.codecSettings.charset = .gbk
++        byteState.codecSettings.byteFormat = .binary
++        expect(byteState.activeOperation == .codec(.textEncode(.gbk, .binary)) && defaults.string(forKey: "host.codec.charset") == "gbk" && defaults.string(forKey: "host.codec.byteFormat") == "binary", "Text settings update the active encoding and persist using shared raw values")
++
++        defaults.set("hex", forKey: "host.codec.byteFormat")
++        defaults.set("utf16LE", forKey: "host.codec.charset")
++        defaults.set("binary", forKey: "host.codec.sourceFormat")
++        defaults.set("hex", forKey: "host.codec.targetFormat")
++        defaults.set(true, forKey: "host.codec.transcode")
++        defaults.set("big5", forKey: "host.codec.sourceCharset")
++        defaults.set("utf8", forKey: "host.codec.targetCharset")
++        byteState.codecSettings.jsonQuoted = false
++        expect(defaults.bool(forKey: "host.codec.transcode") && defaults.string(forKey: "host.codec.sourceFormat") == "binary", "Editing one keyboard preference preserves newer host values for other settings")
++        byteState.reloadSharedSettings()
++        expect(byteState.activeOperation == .codec(.textEncode(.utf16LE, .hex)), "Reload updates the selected text encode parameters from the host")
++        expect(byteState.codecSettings.byteConversion == .byteTranscode(from: .binary, to: .hex, source: .big5, target: .utf8), "Reload uses every shared byte conversion setting")
++        let reloadedByteDocument = FakeDocumentProxy()
++        expect(makeState(reloadedByteDocument).codecSettings == byteState.codecSettings, "Shared codec settings survive creating a new keyboard state")
++        byteState.selectOperation(.codec(byteState.codecSettings.textDecode))
++        defaults.set("unknown", forKey: "host.codec.charset")
++        byteState.reloadSharedSettings()
++        expect(byteState.activeOperation == .codec(.textDecode(.utf8, .hex)), "Unrecognized shared charset falls back to UTF-8 and updates the active decoder")
++
++        byteState.selectOperation(.codec(byteState.codecSettings.textEncode))
++        byteState.codecSettings.charset = .gbk
++        byteDocument.setDocument("中 ")
++        byteState.applyActiveOperation()
++        expect(byteState.fieldConfirmation?.output == "D6 D0 20" && byteDocument.deletionCount == 0, "Text encoding previews the exact bytes before Field replacement")
++        byteState.confirmFieldReplacement()
++        expect(byteDocument.text == "D6 D0 20" && byteState.lastSuccessfulOperation == .codec(.textEncode(.gbk, .hex)), "Confirmed Field replacement uses the chosen text encoding")
++        byteState.codecSettings.charset = .utf8
++        byteDocument.setDocument("中 ")
++        byteState.repeatLastOperation()
++        expect(byteState.fieldConfirmation?.output == "D6 D0 20", "Repeat preserves the last confirmed charset and format")
++
++        let jsonSource = "Quote \" \\ newline\n雪"
++        for quoted in [true, false] {
++            let encoded = KeyboardCodec.jsonEncode(quoted: quoted).perform(on: jsonSource)
++            let decoded = KeyboardCodec.jsonDecode.perform(on: encoded.output)
++            expect(encoded.succeeded && decoded.succeeded && decoded.output == jsonSource && encoded.output.hasPrefix("\"") == quoted, "JSON decoder auto-detects quoted setting \(quoted)")
++        }
++        let jsonDocument = FakeDocumentProxy()
++        let jsonState = makeState(jsonDocument)
++        jsonState.selectOperation(.codec(jsonState.codecSettings.jsonEncode))
++        jsonState.codecSettings.jsonQuoted = true
++        expect(jsonState.activeOperation == .codec(.jsonEncode(quoted: true)) && defaults.bool(forKey: "host.codec.jsonQuoted"), "JSON quote setting updates the active encoder and persists")
++        expect(!KeyboardCodec.jsonDecode.perform(on: "\\q").succeeded, "Malformed JSON escapes are reported")
++        jsonDocument.setDocument("\"\"")
++        jsonDocument.selectedText = "\"\""
++        jsonState.selectOperation(.codec(.jsonDecode))
++        jsonState.applyActiveOperation()
++        expect(jsonDocument.text == "\"\"" && jsonDocument.deletionCount == 0 && jsonState.lastSuccessfulOperation == nil && jsonState.notice == KeyboardText.string("The result is empty."), "Valid empty JSON decoding cannot replace a selection")
++        UIPasteboard.general.string = "clipboard sentinel"
++        jsonState.copyResult()
++        expect(UIPasteboard.general.string == "clipboard sentinel", "An empty JSON result leaves the clipboard unchanged")
++        expect(KeyboardText.string("Convert Bytes", language: "zh-Hans", bundle: localizationBundle) == "字节互转", "Chinese byte conversion label")
++        expect(KeyboardText.string("JSON String Escaping", language: "ja", bundle: localizationBundle) == "JSON文字列のエスケープ", "Japanese JSON title")
++        expect(KeyboardText.string("Enter eight binary digits per byte.", language: "zh-Hans", bundle: localizationBundle) == "每个字节请输入八位二进制数字。", "Chinese byte syntax diagnostic")
++        expect(KeyboardText.string("Enter a valid JSON string or string content.", language: "ja", bundle: localizationBundle) == "有効なJSON文字列またはその内容を入力してください。", "Japanese JSON syntax diagnostic")
+@@ -478 +619 @@
+-command = ["swiftc", "-j", "1", "-whole-module-optimization", "-module-cache-path", str(build / "ModuleCache"), *map(str, sources), str(build / "Mocks.swift"), *map(str, copied), str(build / "Probe.swift"), "-o", str(build / "probe")]
++command = ["swiftc", "-j", "1", "-whole-module-optimization", "-module-cache-path", str(build / "ModuleCache"), *map(str, sources), str(build / "Mocks.swift"), *map(str, copied), str(build / "Probe.swift"), "-liconv", "-o", str(build / "probe")]

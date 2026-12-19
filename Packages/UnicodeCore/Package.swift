@@ -11,7 +11,11 @@ let package = Package(
         )
     ],
     targets: [
-        .target(name: "UnicodeCore", resources: [.copy("Resources/HanConversion")]),
+        .target(
+            name: "UnicodeCore",
+            resources: [.copy("Resources/HanConversion")],
+            linkerSettings: [.linkedLibrary("iconv", .when(platforms: [.macOS, .iOS]))]
+        ),
         .testTarget(
             name: "UnicodeCoreTests",
             dependencies: ["UnicodeCore"]

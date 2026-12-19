@@ -1,7 +1,8 @@
 import type { DakutenCategory } from '../core/dakuten.js';
-import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
+import { isEmojiCarrier, type CodecOptions } from '../core/codecs.js';
 import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS, type InterleavePosition } from '../core/interleave.js';
+import { CHARSETS, BYTE_FORMATS } from '../core/textEncoding.js';
 import { TEXT_STYLES, type TextStyleId } from '../core/textStyles.js';
 import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
 import { isLocaleId, localeFromLanguages, type LocaleId } from '../localization.js';
@@ -10,15 +11,13 @@ export type ThemePreference = 'system'|'light'|'dark';
 export type AppearanceStyle = 'liquidGlass'|'snowMiku';
 export const APPEARANCE_STYLES: readonly AppearanceStyle[] = ['liquidGlass','snowMiku'];
 
-export interface Preferences {
+export interface Preferences extends CodecOptions {
   locale: LocaleId;
   theme: ThemePreference;
   appearance: AppearanceStyle;
   autoUpdate: boolean;
   selectedStyle: TextStyleId;
   favoriteStyles: TextStyleId[];
-  escapeFormat: EscapeFormat;
-  escapeMode: EscapeMode;
   interleaveCharacter: string;
   interleaveCustom: string;
   interleavePosition: InterleavePosition;
@@ -36,6 +35,9 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   locale:'en', theme:'system', appearance:'snowMiku', autoUpdate:true, selectedStyle:'sans', favoriteStyles:[], escapeFormat:'utf16', escapeMode:'common',
+  charset:'UTF-8', byteFormat:'hex', sourceFormat:'hex', targetFormat:'binary', transcode:false,
+  sourceCharset:'UTF-8', targetCharset:'GBK', jsonQuoted:true,
+  base64URLSafe:false, emojiCarrier:'🍎', badApple:false,
   interleaveCharacter:'space', interleaveCustom:'', interleavePosition:'betweenAll',
   zalgoCount:3, zalgoPlacement:'both', zalgoSkipWhitespace:false, selectedOverlay:'overline',
   dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'],
@@ -67,6 +69,17 @@ export function normalizePreferences(value:unknown,browserLocale:LocaleId):Prefe
     favoriteStyles:choices(stored.favoriteStyles,STYLE_IDS,defaults.favoriteStyles),
     escapeFormat:choice(stored.escapeFormat,['utf16','swift','uPlus','htmlHex','htmlDecimal'],defaults.escapeFormat),
     escapeMode:choice(stored.escapeMode,['common','broad'],defaults.escapeMode),
+    charset:choice(stored.charset,CHARSETS,defaults.charset),
+    byteFormat:choice(stored.byteFormat,BYTE_FORMATS,defaults.byteFormat),
+    sourceFormat:choice(stored.sourceFormat,BYTE_FORMATS,defaults.sourceFormat),
+    targetFormat:choice(stored.targetFormat,BYTE_FORMATS,defaults.targetFormat),
+    transcode:boolean(stored.transcode,defaults.transcode),
+    sourceCharset:choice(stored.sourceCharset,CHARSETS,defaults.sourceCharset),
+    targetCharset:choice(stored.targetCharset,CHARSETS,defaults.targetCharset),
+    jsonQuoted:boolean(stored.jsonQuoted,defaults.jsonQuoted),
+    base64URLSafe:boolean(stored.base64URLSafe,defaults.base64URLSafe),
+    emojiCarrier:typeof stored.emojiCarrier==='string'&&isEmojiCarrier(stored.emojiCarrier)?stored.emojiCarrier:defaults.emojiCarrier,
+    badApple:boolean(stored.badApple,defaults.badApple),
     interleaveCharacter:choice(stored.interleaveCharacter,INTERLEAVE_IDS,defaults.interleaveCharacter),
     interleaveCustom:typeof stored.interleaveCustom==='string'?stored.interleaveCustom:defaults.interleaveCustom,
     interleavePosition:choice(stored.interleavePosition,['betweenAll','replaceWhitespace','wordBoundaries','replaceHyphenMinus','removeExisting'],defaults.interleavePosition),

@@ -4,7 +4,7 @@ import { downloadAllHanDictionaries } from '../core/han.js';
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
-import { EscapesView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
+import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
 import { button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, moveIndicator, reducedMotion, setIconLabel, type IconName } from './dom.js';
 import { LayoutSync } from './layout.js';
 import { Toast, UpdateController } from './notices.js';
@@ -348,7 +348,7 @@ export class UnicodeImeApp implements CatalogHost {
     const section = this.model.activeSection;
     let view = this.views.get(section);
     if (!view) {
-      view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new EscapesView(this);
+      view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new CodecsView(this);
       this.views.set(section, view);
     }
     if (this.catalog.firstElementChild !== view.root) {

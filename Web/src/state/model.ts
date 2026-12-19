@@ -1,3 +1,4 @@
+import type { CodecId, Direction } from '../core/codecs.js';
 import { isHanReady, prepareHanConversion, restoreHanConversion } from '../core/han.js';
 import type { TransformationId } from '../core/operations.js';
 import { loadPreferences, type Preferences } from './preferences.js';
@@ -14,9 +15,12 @@ export class AppModel {
   selection: Selection | null = null;
   activeSection: SectionId = 'styles';
   selectedTransformation: TransformationId = 'dakuten';
-  escapeOperation: 'encode'|'decode' = 'encode';
+  selectedCodec: CodecId = 'unicode';
+  codecDirection: Direction = 'encode';
   zalgoSeed = AppModel.randomSeed();
   readonly preferences: Preferences = loadPreferences();
+  // Keep incomplete edits out of local storage.
+  emojiCarrier = this.preferences.emojiCarrier;
   private past: Snapshot[] = [];
   private future: Snapshot[] = [];
   private hanRequest: HanRequest | null = null;

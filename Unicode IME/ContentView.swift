@@ -229,7 +229,7 @@ struct ContentView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: section.symbolName).font(.title3)
-                if expanded { Text(section.title).font(.caption).lineLimit(1) }
+                if expanded { Text(section.title).font(.caption).lineLimit(2).multilineTextAlignment(.center) }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, expanded ? 6 : 0)
@@ -468,7 +468,7 @@ private struct DropAlert: Identifiable {
 private enum FeatureSection: String, CaseIterable, Identifiable {
     case textStyles
     case transformations
-    case unicodeEscapes
+    case encodeDecode
 
     var id: Self { self }
 
@@ -476,7 +476,7 @@ private enum FeatureSection: String, CaseIterable, Identifiable {
         switch self {
         case .textStyles: HostLocalization.string("Text Styles")
         case .transformations: HostLocalization.string("Transformations")
-        case .unicodeEscapes: HostLocalization.string("Unicode Escapes")
+        case .encodeDecode: HostLocalization.string("Encode/Decode")
         }
     }
 
@@ -484,7 +484,7 @@ private enum FeatureSection: String, CaseIterable, Identifiable {
         switch self {
         case .textStyles: "textformat"
         case .transformations: "wand.and.stars"
-        case .unicodeEscapes: "chevron.left.forwardslash.chevron.right"
+        case .encodeDecode: "chevron.left.forwardslash.chevron.right"
         }
     }
 }
@@ -550,15 +550,15 @@ private struct FeatureSectionView: View {
             .allowsHitTesting(section == .transformations)
             .disabled(section != .transformations)
             .accessibilityHidden(section != .transformations)
-            UnicodeEscapesPanel(
-                section: .unicodeEscapes, draft: draft, textSelection: $textSelection,
-                focusedEditor: focusedEditor, scrollToBottomRequest: section == .unicodeEscapes ? scrollToBottomRequest : 0,
-                importTextFile: importTextFile, isActive: section == .unicodeEscapes, isResultPopoverPresented: $resultExpanded
+            EncodeDecodePanel(
+                section: .encodeDecode, draft: draft, textSelection: $textSelection,
+                focusedEditor: focusedEditor, scrollToBottomRequest: section == .encodeDecode ? scrollToBottomRequest : 0,
+                importTextFile: importTextFile, isActive: section == .encodeDecode, isResultPopoverPresented: $resultExpanded
             )
-            .opacity(section == .unicodeEscapes ? 1 : 0)
-            .allowsHitTesting(section == .unicodeEscapes)
-            .disabled(section != .unicodeEscapes)
-            .accessibilityHidden(section != .unicodeEscapes)
+            .opacity(section == .encodeDecode ? 1 : 0)
+            .allowsHitTesting(section == .encodeDecode)
+            .disabled(section != .encodeDecode)
+            .accessibilityHidden(section != .encodeDecode)
         }
         .navigationTitle(section.title)
         .toolbar {
@@ -805,6 +805,14 @@ private enum EditorTarget {
     case wholeInput
     case selection(Range<String.Index>)
     case unavailable
+
+    var resultScope: String {
+        switch self {
+        case .wholeInput: HostLocalization.string("Entire Input")
+        case .selection: HostLocalization.string("Selection")
+        case .unavailable: HostLocalization.string("Multiple Selections")
+        }
+    }
 }
 
 private func resolvedEditorTarget(for selection: TextSelection?, in text: String) -> EditorTarget {
@@ -842,8 +850,6 @@ private func resolvedEditorTarget(for selection: TextSelection?, in text: String
 }
 
 private enum TransformationOperation: String, CaseIterable, Identifiable {
-    case brailleEncode
-    case brailleDecode
     case fractionSuperSubscript
     case fractionPlainSlash
     case fractionNumerator
@@ -852,10 +858,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
     case interleave
     case zalgo
     case fixedOverlay
-    case percentEncode
-    case percentDecode
-    case idnEncode
-    case idnDecode
     case dakuten
     case handakuten
     case halfwidthKatakana
@@ -863,14 +865,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
     case hiragana
     case katakana
     case han
-    case tag
 
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .brailleEncode: HostLocalization.string("Encode")
-        case .brailleDecode: HostLocalization.string("Decode")
         case .fractionSuperSubscript: FractionStyle.superSubscript.hostLocalizedTitle
         case .fractionPlainSlash: FractionStyle.plainSlash.hostLocalizedTitle
         case .fractionNumerator: FractionStyle.numerator.hostLocalizedTitle
@@ -879,10 +878,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .interleave: HostLocalization.string("Interleave")
         case .zalgo: HostLocalization.string("Zalgo")
         case .fixedOverlay: HostLocalization.string("Fixed Overlay")
-        case .percentEncode: HostLocalization.string("URL Percent Encode")
-        case .percentDecode: HostLocalization.string("URL Percent Decode")
-        case .idnEncode: HostLocalization.string("IDN Encode")
-        case .idnDecode: HostLocalization.string("IDN Decode")
         case .dakuten: HostLocalization.string("Dakuten")
         case .handakuten: HostLocalization.string("Handakuten")
         case .halfwidthKatakana: HostLocalization.string("Halfwidth")
@@ -890,14 +885,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .hiragana: HostLocalization.string("Hiragana")
         case .katakana: HostLocalization.string("Katakana")
         case .han: HostLocalization.string("Han Character Conversion")
-        case .tag: HostLocalization.string("Tag Characters")
         }
     }
 
     var detail: String {
         switch self {
-        case .brailleEncode: HostLocalization.string("English text to six-dot Unicode Braille")
-        case .brailleDecode: HostLocalization.string("Six-dot Unicode Braille to English text")
         case .fractionSuperSubscript: HostLocalization.string("Superscript numerator, fraction slash, subscript denominator")
         case .fractionPlainSlash: HostLocalization.string("One space on each side of an ASCII slash")
         case .fractionNumerator: HostLocalization.string("Superscript numerator component")
@@ -906,10 +898,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .interleave: HostLocalization.string("Insert, replace, or remove whitespace and dash characters")
         case .zalgo: HostLocalization.string("Random combining marks with configurable count and placement")
         case .fixedOverlay: HostLocalization.string("Apply one cataloged combining overlay to every grapheme")
-        case .percentEncode: HostLocalization.string("Encode non-ASCII UTF-8 bytes while preserving ASCII")
-        case .percentDecode: HostLocalization.string("Decode embedded percent byte runs as UTF-8")
-        case .idnEncode: HostLocalization.string("Convert a Unicode domain to validated ASCII labels")
-        case .idnDecode: HostLocalization.string("Convert validated ASCII labels to Unicode")
         case .dakuten: HostLocalization.string("Append a combining voiced sound mark to selected categories")
         case .handakuten: HostLocalization.string("Append a combining semi-voiced sound mark to selected categories")
         case .halfwidthKatakana: HostLocalization.string("Convert letters, numbers, punctuation and Katakana to halfwidth")
@@ -917,14 +905,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .hiragana: HostLocalization.string("Convert Katakana to Hiragana")
         case .katakana: HostLocalization.string("Convert Hiragana to Katakana")
         case .han: HostLocalization.string("Convert Han characters between Chinese, Japanese, and Korean forms")
-        case .tag: HostLocalization.string("Convert printable ASCII to invisible Unicode tag characters")
         }
     }
 
     var symbolName: String {
         switch self {
-        case .brailleEncode: "character.book.closed"
-        case .brailleDecode: "textformat.abc"
         case .fractionSuperSubscript: "textformat.superscript"
         case .fractionPlainSlash: "divide"
         case .fractionNumerator: "arrow.up"
@@ -933,10 +918,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .interleave: "arrow.left.and.right"
         case .zalgo: "sparkles"
         case .fixedOverlay: "square.on.circle"
-        case .percentEncode: "percent"
-        case .percentDecode: "text.badge.checkmark"
-        case .idnEncode: "globe"
-        case .idnDecode: "character.cursor.ibeam"
         case .dakuten: "character.ja"
         case .handakuten: "circle.dotted"
         case .halfwidthKatakana: "rectangle.compress.vertical"
@@ -944,14 +925,11 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .hiragana: "character.ja"
         case .katakana: "character.ja"
         case .han: "character"
-        case .tag: "eye.slash"
         }
     }
 
     var actionName: String {
         switch self {
-        case .brailleEncode: HostLocalization.string("Encode Braille")
-        case .brailleDecode: HostLocalization.string("Decode Braille")
         case .fractionSuperSubscript,
              .fractionPlainSlash,
              .fractionNumerator,
@@ -961,10 +939,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .interleave: HostLocalization.string("Interleave Text")
         case .zalgo: HostLocalization.string("Apply Zalgo")
         case .fixedOverlay: HostLocalization.string("Apply Combining Overlay")
-        case .percentEncode: HostLocalization.string("Percent Encode")
-        case .percentDecode: HostLocalization.string("Percent Decode")
-        case .idnEncode: HostLocalization.string("Encode IDN")
-        case .idnDecode: HostLocalization.string("Decode IDN")
         case .dakuten: HostLocalization.string("Apply Dakuten")
         case .handakuten: HostLocalization.string("Apply Handakuten")
         case .halfwidthKatakana: HostLocalization.string("Convert to Halfwidth")
@@ -972,7 +946,6 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .hiragana: HostLocalization.string("Convert to Hiragana")
         case .katakana: HostLocalization.string("Convert to Katakana")
         case .han: HostLocalization.string("Convert Han Characters")
-        case .tag: HostLocalization.string("Convert to Tag Characters")
         }
     }
 
@@ -983,18 +956,12 @@ private enum TransformationOperation: String, CaseIterable, Identifiable {
         case .fractionNumerator: .numerator
         case .fractionDenominator: .denominator
         case .fractionVulgar: .vulgar
-        case .brailleEncode,
-             .brailleDecode,
-             .interleave,
+        case .interleave,
              .zalgo,
              .fixedOverlay,
-             .percentEncode,
-             .percentDecode,
-             .idnEncode,
-             .idnDecode,
              .dakuten,
              .handakuten,
-             .halfwidthKatakana, .fullwidth, .hiragana, .katakana, .han, .tag:
+             .halfwidthKatakana, .fullwidth, .hiragana, .katakana, .han:
             nil
         }
     }
@@ -1049,11 +1016,6 @@ private struct TransformationsPanel: View {
         HanConverter.supportsRegionalTerms(from: hanSource, to: hanTarget)
     }
 
-    private static let brailleOperations: [TransformationOperation] = [
-        .brailleEncode,
-        .brailleDecode
-    ]
-
     private static let fractionOperations: [TransformationOperation] = [
         .fractionSuperSubscript,
         .fractionPlainSlash,
@@ -1061,11 +1023,6 @@ private struct TransformationsPanel: View {
         .fractionDenominator,
         .fractionVulgar
     ]
-
-    private struct TransformationResult {
-        let output: String
-        let errorDescription: String?
-    }
 
     private var dakutenCategories: Set<DakutenCategory> {
         var categories: Set<DakutenCategory> = []
@@ -1100,158 +1057,57 @@ private struct TransformationsPanel: View {
         }
     }
 
-    private var transformationResult: TransformationResult {
-        guard let targetText else {
-            return TransformationResult(output: "", errorDescription: nil)
-        }
+    private var transformationResult: String {
+        guard let targetText else { return "" }
 
         switch selectedOperation {
-        case .brailleEncode:
-            return TransformationResult(
-                output: UnicodeTransformer.encodeBraille(targetText),
-                errorDescription: nil
-            )
-        case .brailleDecode:
-            return TransformationResult(
-                output: UnicodeTransformer.decodeBraille(targetText),
-                errorDescription: nil
-            )
         case .fractionSuperSubscript,
              .fractionPlainSlash,
              .fractionNumerator,
              .fractionDenominator,
              .fractionVulgar:
-            guard let style = selectedOperation.fractionStyle else {
-                return TransformationResult(output: targetText, errorDescription: nil)
-            }
-            return TransformationResult(
-                output: UnicodeTransformer.transformFraction(targetText, style: style),
-                errorDescription: nil
-            )
+            guard let style = selectedOperation.fractionStyle else { return targetText }
+            return UnicodeTransformer.transformFraction(targetText, style: style)
         case .interleave:
-            return TransformationResult(
-                output: UnicodeTransformer.interleave(
-                    targetText,
-                    character: interleaveCharacter,
-                    custom: customInterleave,
-                    position: interleavePosition
-                ),
-                errorDescription: nil
+            return UnicodeTransformer.interleave(
+                targetText,
+                character: interleaveCharacter,
+                custom: customInterleave,
+                position: interleavePosition
             )
         case .zalgo:
-            return TransformationResult(
-                output: UnicodeTransformer.applyZalgo(
-                    targetText,
-                    count: zalgoCount,
-                    placement: zalgoPlacement,
-                    skipWhitespace: zalgoSkipsWhitespace,
-                    seed: zalgoSeed
-                ),
-                errorDescription: nil
+            return UnicodeTransformer.applyZalgo(
+                targetText,
+                count: zalgoCount,
+                placement: zalgoPlacement,
+                skipWhitespace: zalgoSkipsWhitespace,
+                seed: zalgoSeed
             )
         case .fixedOverlay:
-            return TransformationResult(
-                output: UnicodeTransformer.applyCombiningEffect(
-                    targetText,
-                    effect: combiningEffect
-                ),
-                errorDescription: nil
-            )
-        case .percentEncode:
-            return TransformationResult(
-                output: UnicodeTransformer.encodePercent(targetText),
-                errorDescription: nil
-            )
-        case .percentDecode:
-            do {
-                return TransformationResult(
-                    output: try UnicodeTransformer.decodePercent(targetText),
-                    errorDescription: nil
-                )
-            } catch {
-                return TransformationResult(
-                    output: targetText,
-                    errorDescription: HostLocalization.errorDescription(error)
-                )
-            }
-        case .idnEncode:
-            do {
-                return TransformationResult(
-                    output: try UnicodeTransformer.encodeIDN(targetText),
-                    errorDescription: nil
-                )
-            } catch {
-                return TransformationResult(
-                    output: targetText,
-                    errorDescription: HostLocalization.errorDescription(error)
-                )
-            }
-        case .idnDecode:
-            do {
-                return TransformationResult(
-                    output: try UnicodeTransformer.decodeIDN(targetText),
-                    errorDescription: nil
-                )
-            } catch {
-                return TransformationResult(
-                    output: targetText,
-                    errorDescription: HostLocalization.errorDescription(error)
-                )
-            }
+            return UnicodeTransformer.applyCombiningEffect(targetText, effect: combiningEffect)
         case .dakuten, .handakuten:
-            let mark: KanaCombiningMark = selectedOperation == .dakuten
-                ? .dakuten
-                : .handakuten
-            return TransformationResult(
-                output: UnicodeTransformer.applyKanaCombiningMark(
-                    targetText,
-                    mark: mark,
-                    categories: dakutenCategories
-                ),
-                errorDescription: nil
-            )
+            let mark: KanaCombiningMark = selectedOperation == .dakuten ? .dakuten : .handakuten
+            return UnicodeTransformer.applyKanaCombiningMark(targetText, mark: mark, categories: dakutenCategories)
         case .halfwidthKatakana:
-            return TransformationResult(
-                output: UnicodeTransformer.toHalfwidth(targetText),
-                errorDescription: nil
-            )
+            return UnicodeTransformer.toHalfwidth(targetText)
         case .fullwidth:
-            return TransformationResult(output: UnicodeTransformer.toFullwidth(targetText), errorDescription: nil)
+            return UnicodeTransformer.toFullwidth(targetText)
         case .hiragana:
-            return TransformationResult(output: UnicodeTransformer.toHiragana(targetText), errorDescription: nil)
+            return UnicodeTransformer.toHiragana(targetText)
         case .katakana:
-            return TransformationResult(output: UnicodeTransformer.toKatakana(targetText), errorDescription: nil)
+            return UnicodeTransformer.toKatakana(targetText)
         case .han:
-            return TransformationResult(
-                output: HanConverter.convert(
-                    targetText,
-                    from: hanSource,
-                    to: hanTarget,
-                    regionalTerms: supportsRegionalTerms && convertsRegionalTerms
-                ),
-                errorDescription: nil
+            return HanConverter.convert(
+                targetText,
+                from: hanSource,
+                to: hanTarget,
+                regionalTerms: supportsRegionalTerms && convertsRegionalTerms
             )
-        case .tag:
-            return TransformationResult(output: UnicodeTransformer.toTagCharacters(targetText), errorDescription: nil)
         }
-    }
-
-    private var resultTitle: String {
-        let target: String
-        switch editorTarget {
-        case .wholeInput: target = HostLocalization.string("Entire Input")
-        case .selection: target = HostLocalization.string("Selection")
-        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
-        }
-        return HostLocalization.format(
-            "Result — %@ — %@",
-            target,
-            selectedOperation.title
-        )
     }
 
     var body: some View {
-        let conversion = transformationResult
+        let output = transformationResult
         ScrollViewReader { proxy in
             HostCatalog(tiesBalloonsToTitles: true) {
                 Section("Input") {
@@ -1462,11 +1318,6 @@ private struct TransformationsPanel: View {
                 Text("Zalgo remains stable until Regenerate is tapped. Fixed overlays append after each complete grapheme.")
             }
 
-            Section("URL Percent Encoding") {
-                operationRow(.percentEncode)
-                operationRow(.percentDecode)
-            }
-
             Section {
                 ForEach(Self.fractionOperations) { operation in
                     operationRow(operation)
@@ -1475,29 +1326,6 @@ private struct TransformationsPanel: View {
                 Text("Fractions")
             } footer: {
                 Text("Enter one signed fraction such as -12/34. Values are never reduced automatically.")
-            }
-
-            Section {
-                operationRow(.idnEncode)
-                operationRow(.idnDecode)
-            } header: {
-                Text("Internationalized Domain Names")
-            } footer: {
-                Text("Encode produces validated nontransitional A-labels. Decode accepts validated A-labels.")
-            }
-
-            Section {
-                ForEach(Self.brailleOperations) { operation in
-                    operationRow(operation)
-                }
-            } header: {
-                Text("Six-Dot Braille")
-            } footer: {
-                Text("Encode uses common English capitals, numbers, punctuation, and safe contractions. Decode makes deterministic choices for ambiguous standalone cells.")
-            }
-
-            Section("Tag") {
-                operationRow(.tag)
             }
 
             }
@@ -1515,10 +1343,10 @@ private struct TransformationsPanel: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            FloatingResultPane(title: resultTitle) {
-                transformationResultDetails(conversion)
+            FloatingResultPane(operation: selectedOperation.title, scope: editorTarget.resultScope) {
+                transformationResultDetails(output)
             } actions: {
-                resultActionRow(conversion, canShowFullResult: true)
+                resultActionRow(output, canShowFullResult: true)
             }
             .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isFullResultPresented)
             .opacity(isFullResultPresented ? 0 : 1)
@@ -1528,13 +1356,16 @@ private struct TransformationsPanel: View {
             key: SectionResultPreferenceKey.self,
             value: [
                 .transformations: SectionResult(
-                    output: conversion.output,
-                    canCopy: !conversion.output.isEmpty && conversion.errorDescription == nil
+                    output: output,
+                    canCopy: !output.isEmpty
                 )
             ]
         )
-        .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
-            resultPresentation(conversion, canShowFullResult: false)
+        .hostResultOverlay(
+            isPresented: $isFullResultPresented, namespace: resultGeometry,
+            operation: selectedOperation.title, scope: editorTarget.resultScope
+        ) {
+            resultPresentation(output, canShowFullResult: false)
         }
         .onChange(of: supportsRegionalTerms, initial: true) { _, isSupported in
             if !isSupported {
@@ -1544,47 +1375,25 @@ private struct TransformationsPanel: View {
     }
 
     @ViewBuilder
-    private func transformationResultDetails(_ conversion: TransformationResult) -> some View {
+    private func transformationResultDetails(_ output: String) -> some View {
         if targetText == nil {
             Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
                 .foregroundStyle(.secondary)
         } else {
-            if let error = conversion.errorDescription {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-            }
-
-            if selectedOperation == .tag, !conversion.output.isEmpty {
-                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(conversion.output)))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            transformationResultText(conversion.output)
+            transformationResultText(output)
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .accessibilityLabel("Transformation result")
                 .accessibilityIdentifier("transformation-result")
-                .accessibilityValue(conversion.output)
+                .accessibilityValue(output)
         }
     }
 
-    private func resultPresentation(_ conversion: TransformationResult, canShowFullResult: Bool) -> some View {
+    private func resultPresentation(_ output: String, canShowFullResult: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(resultTitle).font(.headline)
-
-            if let error = conversion.errorDescription {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-            }
-
-            if selectedOperation == .tag, !conversion.output.isEmpty {
-                Text(HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(conversion.output)))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
             ScrollView {
-                transformationResultText(conversion.output)
+                transformationResultText(output)
                     .font(.body)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -1593,11 +1402,10 @@ private struct TransformationsPanel: View {
 
             Divider()
 
-            resultActionRow(conversion, canShowFullResult: canShowFullResult)
+            resultActionRow(output, canShowFullResult: canShowFullResult)
         }
         .padding()
         .frame(
-            minWidth: 280,
             idealWidth: 420,
             maxWidth: 520,
             minHeight: 220,
@@ -1623,13 +1431,13 @@ private struct TransformationsPanel: View {
         .pickerStyle(.menu)
     }
 
-    private func resultActionRow(_ conversion: TransformationResult, canShowFullResult: Bool) -> some View {
+    private func resultActionRow(_ output: String, canShowFullResult: Bool) -> some View {
         HostResultActionRow(
-            canCopy: !conversion.output.isEmpty && conversion.errorDescription == nil,
-            canReplace: !conversion.output.isEmpty && targetText != nil && conversion.errorDescription == nil,
+            canCopy: !output.isEmpty,
+            canReplace: !output.isEmpty && targetText != nil,
             canClear: !draft.text.isEmpty,
             showsFullResultAction: canShowFullResult,
-            canShowFullResult: canShowFullResult && !conversion.output.isEmpty && targetText != nil,
+            canShowFullResult: canShowFullResult && !output.isEmpty && targetText != nil,
             identifiers: HostResultActionIdentifiers(
                 copy: "copy-transformation-result",
                 replace: "replace-transformation-input",
@@ -1706,15 +1514,15 @@ private struct TransformationsPanel: View {
     }
 
     private func replaceInput() {
-        let conversion = transformationResult
-        guard targetText != nil, conversion.errorDescription == nil else { return }
+        let output = transformationResult
+        guard targetText != nil else { return }
         var updatedText = draft.text
 
         switch editorTarget {
         case .wholeInput:
-            updatedText = conversion.output
+            updatedText = output
         case .selection(let range):
-            updatedText.replaceSubrange(range, with: conversion.output)
+            updatedText.replaceSubrange(range, with: output)
         case .unavailable:
             return
         }
@@ -1733,41 +1541,63 @@ private struct TransformationsPanel: View {
     }
 
     private func copyResult() {
-        let conversion = transformationResult
-        guard !conversion.output.isEmpty, conversion.errorDescription == nil else { return }
-        HostClipboard.writeText(conversion.output)
+        let output = transformationResult
+        guard !output.isEmpty else { return }
+        HostClipboard.writeText(output)
     }
 }
 
-private enum UnicodeEscapeOperation: String, CaseIterable, Identifiable {
-    case encode
-    case decode
+private enum CodecModule: String, CaseIterable, Identifiable {
+    case unicodeEscapes
+    case textEncoding
+    case jsonString
+    case base64
+    case idn
+    case braille
+    case tagCharacters
+    case urlPercentEncoding
+    case emoji
 
     var id: Self { self }
 
     var title: String {
         switch self {
+        case .unicodeEscapes: HostLocalization.string("Unicode Escapes")
+        case .textEncoding: HostLocalization.string("Text Encoding Conversion")
+        case .jsonString: HostLocalization.string("JSON String Escaping")
+        case .base64: "Base64"
+        case .idn: "IDN/Punycode"
+        case .braille: HostLocalization.string("English Braille")
+        case .tagCharacters: HostLocalization.string("Tag Characters")
+        case .urlPercentEncoding: HostLocalization.string("URL Percent Encoding")
+        case .emoji: HostLocalization.string("Emoji Text")
+        }
+    }
+
+    func operationTitle(_ direction: CodecDirection) -> String {
+        HostLocalization.format("%@ · %@", title, direction.title)
+    }
+
+    var directions: [CodecDirection] {
+        self == .textEncoding ? CodecDirection.allCases : [.encode, .decode]
+    }
+}
+
+private enum CodecDirection: CaseIterable {
+    case encode
+    case decode
+    case convertBytes
+
+    var title: String {
+        switch self {
         case .encode: HostLocalization.string("Encode")
         case .decode: HostLocalization.string("Decode")
-        }
-    }
-
-    var symbolName: String {
-        switch self {
-        case .encode: "chevron.left.forwardslash.chevron.right"
-        case .decode: "text.badge.checkmark"
-        }
-    }
-
-    var actionName: String {
-        switch self {
-        case .encode: HostLocalization.string("Encode Unicode Escapes")
-        case .decode: HostLocalization.string("Decode Unicode Escapes")
+        case .convertBytes: HostLocalization.string("Convert Bytes")
         }
     }
 }
 
-private struct UnicodeEscapesPanel: View {
+private struct EncodeDecodePanel: View {
     let section: FeatureSection
     @ObservedObject var draft: DraftModel
     @Binding var textSelection: TextSelection?
@@ -1778,12 +1608,59 @@ private struct UnicodeEscapesPanel: View {
 
     @Namespace private var resultGeometry
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedOperation: UnicodeEscapeOperation = .encode
+    @State private var selectedModule: CodecModule = .unicodeEscapes
+    @State private var selectedDirection: CodecDirection = .encode
+    @State private var emojiCarrierDraft: String?
     @Binding var isResultPopoverPresented: Bool
     @AppStorage("host.selectedUnicodeEscapeFormat", store: SharedHostSettings.store)
     private var selectedFormatRawValue = UnicodeEscapeFormat.utf16.rawValue
     @AppStorage("host.selectedUnicodeEscapeMode", store: SharedHostSettings.store)
     private var selectedModeRawValue = UnicodeEscapeMode.common.rawValue
+    @AppStorage("host.codec.base64URLSafe", store: SharedHostSettings.store)
+    private var base64URLSafe = false
+    @AppStorage("host.codec.emojiCarrier", store: SharedHostSettings.store)
+    private var emojiCarrier = "🍎"
+    @AppStorage("host.codec.badApple", store: SharedHostSettings.store)
+    private var badApple = false
+    @AppStorage("host.codec.charset", store: SharedHostSettings.store)
+    private var charset = TextCharset.utf8
+    @AppStorage("host.codec.byteFormat", store: SharedHostSettings.store)
+    private var byteFormat = ByteFormat.hex
+    @AppStorage("host.codec.sourceFormat", store: SharedHostSettings.store)
+    private var sourceFormat = ByteFormat.hex
+    @AppStorage("host.codec.targetFormat", store: SharedHostSettings.store)
+    private var targetFormat = ByteFormat.binary
+    @AppStorage("host.codec.transcode", store: SharedHostSettings.store)
+    private var transcode = false
+    @AppStorage("host.codec.sourceCharset", store: SharedHostSettings.store)
+    private var sourceCharset = TextCharset.utf8
+    @AppStorage("host.codec.targetCharset", store: SharedHostSettings.store)
+    private var targetCharset = TextCharset.gbk
+    @AppStorage("host.codec.jsonQuoted", store: SharedHostSettings.store)
+    private var jsonQuoted = true
+
+    private struct CodecResult {
+        var output = ""
+        var issues: [UnicodeConversionError] = []
+        var errorDescription: String?
+
+        var canUseOutput: Bool { !output.isEmpty && errorDescription == nil }
+    }
+
+    private var carrierText: Binding<String> {
+        Binding(
+            get: { emojiCarrierDraft ?? emojiCarrier },
+            set: { value in
+                // Share only valid carriers with the keyboard while allowing edits in the field.
+                if UnicodeTransformer.isEmojiCarrier(value) {
+                    emojiCarrier = value
+                    emojiCarrierDraft = nil
+                } else {
+                    emojiCarrierDraft = value
+                }
+            }
+        )
+    }
 
     private var selectedFormat: UnicodeEscapeFormat {
         UnicodeEscapeFormat(rawValue: selectedFormatRawValue) ?? .utf16
@@ -1809,40 +1686,83 @@ private struct UnicodeEscapesPanel: View {
         }
     }
 
-    private var conversionResult: UnicodeEscapeDecodingResult {
-        guard let targetText else {
-            return UnicodeEscapeDecodingResult(output: "", issues: [])
-        }
+    private var conversionResult: CodecResult {
+        guard let targetText, !targetText.isEmpty else { return CodecResult() }
 
-        switch selectedOperation {
-        case .encode:
-            return UnicodeEscapeDecodingResult(
-                output: UnicodeTransformer.encodeUnicodeEscapes(
-                    targetText,
-                    format: selectedFormat
-                ),
-                issues: []
-            )
-        case .decode:
-            return UnicodeTransformer.decodeUnicodeEscapes(
-                targetText,
-                mode: selectedMode
-            )
+        do {
+            switch (selectedModule, selectedDirection) {
+            case (.unicodeEscapes, .encode):
+                return CodecResult(output: UnicodeTransformer.encodeUnicodeEscapes(targetText, format: selectedFormat))
+            case (.unicodeEscapes, .decode):
+                let result = UnicodeTransformer.decodeUnicodeEscapes(targetText, mode: selectedMode)
+                return CodecResult(output: result.output, issues: result.issues)
+            case (.textEncoding, .encode):
+                return CodecResult(output: try UnicodeTransformer.encodeBytes(targetText, charset: charset, format: byteFormat))
+            case (.textEncoding, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodeBytes(targetText, charset: charset, format: byteFormat))
+            case (.textEncoding, .convertBytes):
+                if transcode {
+                    return CodecResult(output: try UnicodeTransformer.decodeBytes(
+                        targetText, charset: sourceCharset, format: sourceFormat, target: targetCharset, targetFormat: targetFormat
+                    ))
+                }
+                return CodecResult(output: try UnicodeTransformer.convertBytes(targetText, from: sourceFormat, to: targetFormat))
+            case (.jsonString, .encode):
+                return CodecResult(output: UnicodeTransformer.encodeJSONString(targetText, quoted: jsonQuoted))
+            case (.jsonString, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodeJSONString(targetText))
+            case (.base64, .encode):
+                return CodecResult(output: UnicodeTransformer.encodeBase64(targetText, urlSafe: base64URLSafe))
+            case (.base64, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodeBase64(targetText))
+            case (.idn, .encode):
+                return CodecResult(output: try UnicodeTransformer.encodeIDN(targetText))
+            case (.idn, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodeIDN(targetText))
+            case (.braille, .encode):
+                return CodecResult(output: UnicodeTransformer.encodeBraille(targetText))
+            case (.braille, .decode):
+                return CodecResult(output: UnicodeTransformer.decodeBraille(targetText))
+            case (.tagCharacters, .encode):
+                return CodecResult(output: UnicodeTransformer.toTagCharacters(targetText))
+            case (.tagCharacters, .decode):
+                return CodecResult(output: UnicodeTransformer.fromTagCharacters(targetText))
+            case (.urlPercentEncoding, .encode):
+                return CodecResult(output: UnicodeTransformer.encodePercent(targetText))
+            case (.urlPercentEncoding, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodePercent(targetText))
+            case (.emoji, .encode):
+                return CodecResult(output: try UnicodeTransformer.encodeEmoji(
+                    targetText, carrier: carrierText.wrappedValue, badApple: badApple
+                ))
+            case (.emoji, .decode):
+                return CodecResult(output: try UnicodeTransformer.decodeEmoji(targetText, badApple: badApple))
+            case (_, .convertBytes):
+                return CodecResult()
+            }
+        } catch {
+            return CodecResult(errorDescription: HostLocalization.errorDescription(error))
         }
     }
 
-    private var resultTitle: String {
-        let target: String
-        switch editorTarget {
-        case .wholeInput: target = HostLocalization.string("Entire Input")
-        case .selection: target = HostLocalization.string("Selection")
-        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
+    private var resultOperation: String {
+        guard selectedModule == .textEncoding else {
+            return selectedModule.operationTitle(selectedDirection)
         }
-        return HostLocalization.format(
-            "Result — %@ — %@",
-            target,
-            selectedOperation.title
-        )
+        return switch selectedDirection {
+        case .encode:
+            "\(charset.title) → \(byteFormat.hostShortTitle)"
+        case .decode:
+            "\(byteFormat.hostShortTitle) → \(charset.title)"
+        case .convertBytes:
+            if !transcode {
+                "\(sourceFormat.hostShortTitle) → \(targetFormat.hostShortTitle)"
+            } else if sourceFormat == targetFormat {
+                "\(sourceCharset.title) → \(targetCharset.title)"
+            } else {
+                "\(sourceCharset.title) \(sourceFormat == .hex ? "HEX" : "BIN") → \(targetCharset.title) \(targetFormat == .hex ? "HEX" : "BIN")"
+            }
+        }
     }
 
     var body: some View {
@@ -1851,42 +1771,41 @@ private struct UnicodeEscapesPanel: View {
             HostCatalog(tiesBalloonsToTitles: true) {
                 Section("Input") {
                     InputEditor(
-                    section: section,
-                    draft: draft,
-                    textSelection: $textSelection,
-                    focusedEditor: focusedEditor,
-                    importTextFile: importTextFile
-                )
+                        section: section,
+                        draft: draft,
+                        textSelection: $textSelection,
+                        focusedEditor: focusedEditor,
+                        importTextFile: importTextFile
+                    )
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                 }
                 .listSectionSeparator(.hidden)
 
-                Section("Conversion") {
-                    HostSegmentedControl(values: Array(UnicodeEscapeOperation.allCases), selection: $selectedOperation) { $0.title }
-                    .accessibilityIdentifier("unicode-escape-operation")
+                ForEach(CodecModule.allCases) { module in
+                    Section {
+                        HostSegmentedControl(
+                            values: module.directions,
+                            selection: directionBinding(for: module),
+                            accessibilityLabel: { module.operationTitle($0) }
+                        ) { $0.title }
+                        .accessibilityIdentifier("codec-\(module.rawValue)-direction")
 
-                    if selectedOperation == .encode {
-                        Picker("Output Format", selection: $selectedFormatRawValue) {
-                            ForEach(UnicodeEscapeFormat.allCases) { format in
-                                Text(format.hostLocalizedTitle).tag(format.rawValue)
-                            }
+                        if selectedModule == module {
+                            options(for: module)
                         }
-                        .accessibilityIdentifier("unicode-escape-format")
-                    } else {
-                        Picker("Decode Mode", selection: $selectedModeRawValue) {
-                            ForEach(UnicodeEscapeMode.allCases) { mode in
-                                Text(mode.hostLocalizedTitle).tag(mode.rawValue)
-                            }
+                    } header: {
+                        Text(module.title).accessibilityAddTraits(.isHeader)
+                    } footer: {
+                        if module == .emoji, selectedModule == module {
+                            Text("Some apps may remove the invisible characters that carry the hidden text.")
                         }
-                        .accessibilityIdentifier("unicode-escape-mode")
                     }
                 }
-
             }
             .scrollDismissesKeyboard(.never)
             .hostListAppearance()
-            .accessibilityIdentifier("catalog-unicodeEscapes")
+            .accessibilityIdentifier("catalog-encodeDecode")
             .onChange(of: scrollToBottomRequest) { _, _ in
                 if reduceMotion {
                     proxy.scrollTo("native-catalog-bottom", anchor: .bottom)
@@ -1898,60 +1817,191 @@ private struct UnicodeEscapesPanel: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            FloatingResultPane(title: resultTitle) {
-                unicodeEscapeResultDetails(conversion)
+            FloatingResultPane(operation: resultOperation, scope: editorTarget.resultScope) {
+                codecResultDetails(conversion)
             } actions: {
-                resultActionRow(output: conversion.output, canShowFullResult: true)
+                resultActionRow(conversion, canShowFullResult: true)
             }
             .matchedGeometryEffect(id: "result-pane", in: resultGeometry, isSource: !isResultPopoverPresented)
             .opacity(isResultPopoverPresented ? 0 : 1)
-            .accessibilityIdentifier("unicode-escape-result-pane")
+            .accessibilityIdentifier("codec-result-pane")
         }
         .preference(
             key: SectionResultPreferenceKey.self,
             value: [
-                .unicodeEscapes: SectionResult(
+                .encodeDecode: SectionResult(
                     output: conversion.output,
-                    canCopy: !conversion.output.isEmpty
+                    canCopy: conversion.canUseOutput
                 )
             ]
         )
-        .hostResultOverlay(isPresented: $isResultPopoverPresented, namespace: resultGeometry) {
+        .hostResultOverlay(
+            isPresented: $isResultPopoverPresented, namespace: resultGeometry,
+            operation: resultOperation, scope: editorTarget.resultScope
+        ) {
             resultPresentation(conversion)
         }
     }
 
+    private func directionBinding(for module: CodecModule) -> Binding<CodecDirection?> {
+        Binding(
+            get: { selectedModule == module ? selectedDirection : nil },
+            set: { direction in
+                guard let direction else { return }
+                selectedModule = module
+                selectedDirection = direction
+            }
+        )
+    }
+
     @ViewBuilder
-    private func unicodeEscapeResultDetails(_ conversion: UnicodeEscapeDecodingResult) -> some View {
+    private func options(for module: CodecModule) -> some View {
+        switch (module, selectedDirection) {
+        case (.unicodeEscapes, .encode):
+            Picker("Output Format", selection: $selectedFormatRawValue) {
+                ForEach(UnicodeEscapeFormat.allCases) { format in
+                    Text(format.hostLocalizedTitle).tag(format.rawValue)
+                }
+            }
+            .accessibilityIdentifier("unicode-escape-format")
+        case (.unicodeEscapes, .decode):
+            Picker("Decode Mode", selection: $selectedModeRawValue) {
+                ForEach(UnicodeEscapeMode.allCases) { mode in
+                    Text(mode.hostLocalizedTitle).tag(mode.rawValue)
+                }
+            }
+            .accessibilityIdentifier("unicode-escape-mode")
+        case (.textEncoding, .encode), (.textEncoding, .decode):
+            charsetPicker("Character Encoding", selection: $charset)
+                .accessibilityIdentifier("codec-charset")
+            byteFormatPicker("Byte Format", selection: $byteFormat)
+                .accessibilityIdentifier("codec-byte-format")
+        case (.textEncoding, .convertBytes):
+            byteFormatPicker("Input Format", selection: $sourceFormat)
+                .accessibilityIdentifier("codec-source-format")
+            HStack(spacing: 8) {
+                byteFormatPicker("Output Format", selection: $targetFormat)
+                    .accessibilityIdentifier("codec-target-format")
+                Button {
+                    (sourceFormat, targetFormat) = (targetFormat, sourceFormat)
+                    if transcode {
+                        (sourceCharset, targetCharset) = (targetCharset, sourceCharset)
+                    }
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(HostGlassButtonStyle(shape: .circle))
+                .accessibilityLabel("Swap Input and Output Settings")
+                .accessibilityIdentifier("codec-swap-byte-settings")
+                .help("Swap Input and Output Settings")
+            }
+            Toggle("Convert Character Encoding", isOn: $transcode)
+                .accessibilityIdentifier("codec-transcode")
+            if transcode {
+                charsetPicker("Source Encoding", selection: $sourceCharset)
+                    .accessibilityIdentifier("codec-source-charset")
+                charsetPicker("Target Encoding", selection: $targetCharset)
+                    .accessibilityIdentifier("codec-target-charset")
+            }
+        case (.jsonString, .encode):
+            Toggle("Include Outer Double Quotes", isOn: $jsonQuoted)
+                .accessibilityIdentifier("codec-json-quoted")
+        case (.base64, .encode):
+            Toggle("URL-safe Base64", isOn: $base64URLSafe)
+                .accessibilityIdentifier("base64-url-safe")
+        case (.emoji, _):
+            if selectedDirection == .encode {
+                LabeledContent("Carrier Emoji") {
+                    TextField("Carrier Emoji", text: carrierText)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .accessibilityLabel("Carrier Emoji")
+                        .accessibilityIdentifier("emoji-carrier")
+                }
+            }
+            Picker("Emoji Format", selection: $badApple) {
+                Text("Paul Butler").tag(false)
+                Text("Bad Apple").tag(true)
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("emoji-format")
+        default:
+            EmptyView()
+        }
+    }
+
+    private func charsetPicker(_ title: LocalizedStringKey, selection: Binding<TextCharset>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(TextCharset.allCases, id: \.self) { charset in
+                Text(charset.title).tag(charset)
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    private func byteFormatPicker(_ title: LocalizedStringKey, selection: Binding<ByteFormat>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(ByteFormat.allCases, id: \.self) { format in
+                Text(format.hostLocalizedTitle).tag(format)
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    @ViewBuilder
+    private func codecResultDetails(_ conversion: CodecResult) -> some View {
         if targetText == nil {
             Label("Multiple text selections are not supported", systemImage: "selection.pin.in.out")
                 .foregroundStyle(.secondary)
         } else {
-            issueLabels(conversion.issues)
+            if conversion.output.isEmpty, conversion.errorDescription == nil, targetText?.isEmpty == false {
+                Text("Empty result").foregroundStyle(.secondary)
+            }
+            resultNotices(conversion, tagAlreadyAnnounced: true)
 
             Text(conversion.output)
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                .accessibilityLabel("Unicode escape result")
-                .accessibilityIdentifier("unicode-escape-result")
-                .accessibilityValue(conversion.output)
+                .accessibilityLabel("Converted result")
+                .accessibilityIdentifier("codec-result")
+                .accessibilityValue(tagNotice(for: conversion.output) ?? conversion.output)
         }
     }
 
     @ViewBuilder
-    private func issueLabels(_ issues: [UnicodeConversionError]) -> some View {
-        ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+    private func resultNotices(_ conversion: CodecResult, tagAlreadyAnnounced: Bool = false) -> some View {
+        if let description = conversion.errorDescription {
+            Label(description, systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+        }
+
+        if let notice = tagNotice(for: conversion.output) {
+            Text(notice)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(tagAlreadyAnnounced)
+        }
+
+        ForEach(Array(conversion.issues.enumerated()), id: \.offset) { _, issue in
             Label(issue.hostLocalizedDescription, systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
         }
     }
 
-    private func resultPresentation(_ conversion: UnicodeEscapeDecodingResult) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(resultTitle).font(.headline)
+    private func tagNotice(for output: String) -> String? {
+        guard selectedModule == .tagCharacters, selectedDirection == .encode, !output.isEmpty else { return nil }
+        return HostLocalization.invisibleTagDescription(scalarCount: UnicodeTransformer.tagScalarCount(output))
+    }
 
-            issueLabels(conversion.issues)
+    private func resultPresentation(_ conversion: CodecResult) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            resultNotices(conversion)
 
             ScrollView {
                 Text(conversion.output)
@@ -1963,11 +2013,10 @@ private struct UnicodeEscapesPanel: View {
 
             Divider()
 
-            resultActionRow(output: conversion.output, canShowFullResult: false)
+            resultActionRow(conversion, canShowFullResult: false)
         }
         .padding()
         .frame(
-            minWidth: 280,
             idealWidth: 420,
             maxWidth: 520,
             minHeight: 220,
@@ -1976,21 +2025,21 @@ private struct UnicodeEscapesPanel: View {
             alignment: .topLeading
         )
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("unicode-escape-result-popover")
+        .accessibilityIdentifier("codec-result-popover")
     }
 
-    private func resultActionRow(output: String, canShowFullResult: Bool) -> some View {
+    private func resultActionRow(_ conversion: CodecResult, canShowFullResult: Bool) -> some View {
         HostResultActionRow(
-            canCopy: !output.isEmpty,
-            canReplace: !output.isEmpty && targetText != nil,
+            canCopy: conversion.canUseOutput,
+            canReplace: conversion.canUseOutput && targetText != nil,
             canClear: !draft.text.isEmpty,
             showsFullResultAction: canShowFullResult,
-            canShowFullResult: canShowFullResult && !output.isEmpty && targetText != nil,
+            canShowFullResult: canShowFullResult && conversion.canUseOutput && targetText != nil,
             identifiers: HostResultActionIdentifiers(
-                copy: "copy-unicode-escape-result",
-                replace: "replace-unicode-escape-input",
-                clear: "clear-unicode-escape-input",
-                showFullResult: "show-unicode-escape-result"
+                copy: "copy-codec-result",
+                replace: "replace-codec-input",
+                clear: "clear-codec-input",
+                showFullResult: "show-codec-result"
             ),
             copy: copyResult,
             replace: replaceInput,
@@ -2000,8 +2049,9 @@ private struct UnicodeEscapesPanel: View {
     }
 
     private func replaceInput() {
-        guard targetText != nil else { return }
-        let output = conversionResult.output
+        let conversion = conversionResult
+        guard targetText != nil, conversion.canUseOutput else { return }
+        let output = conversion.output
         var updatedText = draft.text
 
         switch editorTarget {
@@ -2014,7 +2064,7 @@ private struct UnicodeEscapesPanel: View {
         }
 
         textSelection = nil
-        draft.replaceText(with: updatedText, actionName: selectedOperation.actionName)
+        draft.replaceText(with: updatedText, actionName: selectedModule.operationTitle(selectedDirection))
         isResultPopoverPresented = false
     }
 
@@ -2025,9 +2075,9 @@ private struct UnicodeEscapesPanel: View {
     }
 
     private func copyResult() {
-        let output = conversionResult.output
-        guard !output.isEmpty else { return }
-        HostClipboard.writeText(output)
+        let conversion = conversionResult
+        guard conversion.canUseOutput else { return }
+        HostClipboard.writeText(conversion.output)
     }
 }
 
@@ -2087,21 +2137,6 @@ private struct TextStylesPanel: View {
         }
     }
 
-    private var resultTitle: String {
-        let target: String
-        switch editorTarget {
-        case .wholeInput: target = HostLocalization.string("Entire Input")
-        case .selection: target = HostLocalization.string("Selection")
-        case .unavailable: target = HostLocalization.string("Multiple Selections Unavailable")
-        }
-
-        return HostLocalization.format(
-            "Result — %@ — %@",
-            target,
-            selectedStyle.hostLocalizedTitle
-        )
-    }
-
     var body: some View {
         let style = selectedStyle
         let output = result(for: style)
@@ -2155,7 +2190,7 @@ private struct TextStylesPanel: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            FloatingResultPane(title: resultTitle) {
+            FloatingResultPane(operation: style.hostLocalizedTitle, scope: editorTarget.resultScope) {
                 resultDetails(for: style, output: output)
             } actions: {
                 resultActionRow(for: style, output: output, canShowFullResult: true)
@@ -2173,7 +2208,10 @@ private struct TextStylesPanel: View {
                 )
             ]
         )
-        .hostResultOverlay(isPresented: $isFullResultPresented, namespace: resultGeometry) {
+        .hostResultOverlay(
+            isPresented: $isFullResultPresented, namespace: resultGeometry,
+            operation: style.hostLocalizedTitle, scope: editorTarget.resultScope
+        ) {
             resultPopover(for: style, output: output)
         }
     }
@@ -2247,8 +2285,6 @@ private struct TextStylesPanel: View {
 
     private func resultPopover(for style: TextStyle, output: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(resultTitle).font(.headline)
-
             if targetText == nil {
                 ContentUnavailableView(
                     "Multiple Selections",
@@ -2277,7 +2313,6 @@ private struct TextStylesPanel: View {
         }
         .padding()
         .frame(
-            minWidth: 280,
             idealWidth: 420,
             maxWidth: 520,
             minHeight: 220,

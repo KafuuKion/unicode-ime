@@ -49,10 +49,24 @@ enum HostLocalization {
     }
 
     static func errorDescription(_ error: Error) -> String {
-        guard let conversionError = error as? UnicodeConversionError else {
+        switch error {
+        case let conversionError as UnicodeConversionError:
+            return conversionError.hostLocalizedDescription
+        case let codecError as TextCodecError:
+            return switch codecError {
+            case .invalidBase64: string("Enter valid Base64 or URL-safe Base64.")
+            case .invalidUTF8: string("The decoded bytes do not form valid UTF-8 text.")
+            case .invalidEmoji: string("Enter exactly one emoji.")
+            case .invalidEmojiPayload: string("The input has no valid hidden text in this emoji format.")
+            case .invalidHex: string("Enter two hexadecimal digits per byte.")
+            case .invalidBinary: string("Enter eight binary digits per byte.")
+            case .invalidJSON: string("Enter a valid JSON string or string content.")
+            case .unrepresentableText: string("The selected character encoding cannot represent this text.")
+            case .invalidBytes: string("These bytes are invalid in the selected character encoding.")
+            }
+        default:
             return error.localizedDescription
         }
-        return conversionError.hostLocalizedDescription
     }
 
     static func invisibleTagDescription(scalarCount: Int) -> String {
@@ -67,6 +81,19 @@ enum HostLocalization {
             ? "%lld invisible tag scalar"
             : "%lld invisible tag scalars"
         return format(key, scalarCount)
+    }
+}
+
+extension ByteFormat {
+    var hostLocalizedTitle: String {
+        switch self {
+        case .hex: HostLocalization.string("Hexadecimal")
+        case .binary: HostLocalization.string("Binary")
+        }
+    }
+
+    var hostShortTitle: String {
+        self == .hex ? HostLocalization.string("Hex") : hostLocalizedTitle
     }
 }
 

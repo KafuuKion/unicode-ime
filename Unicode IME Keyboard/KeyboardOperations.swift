@@ -9,17 +9,10 @@ enum KeyboardTransformation: Equatable, Sendable {
     case hiragana
     case katakana
     case han(from: HanRegion, to: HanRegion, regionalTerms: Bool)
-    case tag
     case interleave(InterleaveCharacter, custom: String, InterleavePosition)
     case zalgo(count: Int, placement: ZalgoPlacement, skipWhitespace: Bool, seed: UInt64)
     case fixedOverlay(CombiningEffect)
-    case percentEncode
-    case percentDecode
     case fraction(FractionStyle)
-    case idnEncode
-    case idnDecode
-    case brailleEncode
-    case brailleDecode
 
     var title: String {
         switch self {
@@ -30,29 +23,124 @@ enum KeyboardTransformation: Equatable, Sendable {
         case .hiragana: "Hiragana"
         case .katakana: "Katakana"
         case .han: "Convert Han Characters"
-        case .tag: "Tag Characters"
         case .interleave: "Interleave"
         case .zalgo: "Zalgo"
         case .fixedOverlay: "Fixed Overlay"
-        case .percentEncode: "URL Percent Encode"
-        case .percentDecode: "URL Percent Decode"
         case .fraction(let style): style.title
-        case .idnEncode: "IDN Encode"
-        case .idnDecode: "IDN Decode"
-        case .brailleEncode: "Braille Encode"
-        case .brailleDecode: "Braille Decode"
         }
     }
 }
 
-enum KeyboardEscapeOperation: Equatable, Sendable {
-    case encode(UnicodeEscapeFormat)
-    case decode(UnicodeEscapeMode)
+enum KeyboardCodec: Equatable, Sendable {
+    case unicodeEncode(UnicodeEscapeFormat)
+    case unicodeDecode(UnicodeEscapeMode)
+    case textEncode(TextCharset, ByteFormat)
+    case textDecode(TextCharset, ByteFormat)
+    case byteConvert(from: ByteFormat, to: ByteFormat)
+    case byteTranscode(from: ByteFormat, to: ByteFormat, source: TextCharset, target: TextCharset)
+    case jsonEncode(quoted: Bool)
+    case jsonDecode
+    case base64Encode(urlSafe: Bool)
+    case base64Decode
+    case idnEncode
+    case idnDecode
+    case brailleEncode
+    case brailleDecode
+    case tagEncode
+    case tagDecode
+    case percentEncode
+    case percentDecode
+    case emojiEncode(carrier: String, badApple: Bool)
+    case emojiDecode(badApple: Bool)
 
-    var title: String {
+    var localizedTitle: String {
         switch self {
-        case .encode(let format): "Escape Encode · \(format.title)"
-        case .decode(let mode): "Escape Decode · \(mode.title)"
+        case .unicodeEncode(let format): KeyboardText.format("Escape Encode · %@", KeyboardText.string(format.title))
+        case .unicodeDecode(let mode): KeyboardText.format("Escape Decode · %@", KeyboardText.string(mode.title))
+        case .textEncode(let charset, let format):
+            KeyboardText.format("Text Encode · %@ · %@", charset.title, KeyboardText.string(format.keyboardTitle))
+        case .textDecode(let charset, let format):
+            KeyboardText.format("Text Decode · %@ · %@", charset.title, KeyboardText.string(format.keyboardTitle))
+        case .byteConvert(let from, let to):
+            KeyboardText.format("Convert Bytes · %@ → %@", KeyboardText.string(from.keyboardTitle), KeyboardText.string(to.keyboardTitle))
+        case .byteTranscode(let from, let to, let source, let target):
+            KeyboardText.format("Convert Bytes · %@ %@ → %@ %@", source.title, KeyboardText.string(from.keyboardTitle), target.title, KeyboardText.string(to.keyboardTitle))
+        case .jsonEncode: KeyboardText.string("JSON String Encode")
+        case .jsonDecode: KeyboardText.string("JSON String Decode")
+        case .base64Encode: KeyboardText.string("Base64 Encode")
+        case .base64Decode: KeyboardText.string("Base64 Decode")
+        case .idnEncode: KeyboardText.string("IDN Encode")
+        case .idnDecode: KeyboardText.string("IDN Decode")
+        case .brailleEncode: KeyboardText.string("Braille Encode")
+        case .brailleDecode: KeyboardText.string("Braille Decode")
+        case .tagEncode: KeyboardText.string("Tag Encode")
+        case .tagDecode: KeyboardText.string("Tag Decode")
+        case .percentEncode: KeyboardText.string("URL Percent Encode")
+        case .percentDecode: KeyboardText.string("URL Percent Decode")
+        case .emojiEncode: KeyboardText.string("Emoji Encode")
+        case .emojiDecode: KeyboardText.string("Emoji Decode")
+        }
+    }
+
+    func perform(on input: String) -> KeyboardOperationResult {
+        do {
+            let output: String
+            switch self {
+            case .unicodeEncode(let format):
+                output = UnicodeTransformer.encodeUnicodeEscapes(input, format: format)
+            case .unicodeDecode(let mode):
+                let result = UnicodeTransformer.decodeUnicodeEscapes(input, mode: mode)
+                return KeyboardOperationResult(
+                    output: result.output,
+                    warningMessages: result.issues.map { KeyboardText.errorDescription($0) }
+                )
+            case .textEncode(let charset, let format):
+                output = try UnicodeTransformer.encodeBytes(input, charset: charset, format: format)
+            case .textDecode(let charset, let format):
+                output = try UnicodeTransformer.decodeBytes(input, charset: charset, format: format)
+            case .byteConvert(let from, let to):
+                output = try UnicodeTransformer.convertBytes(input, from: from, to: to)
+            case .byteTranscode(let from, let to, let source, let target):
+                output = try UnicodeTransformer.decodeBytes(
+                    input, charset: source, format: from, target: target, targetFormat: to
+                )
+            case .jsonEncode(let quoted):
+                output = UnicodeTransformer.encodeJSONString(input, quoted: quoted)
+            case .jsonDecode:
+                output = try UnicodeTransformer.decodeJSONString(input)
+            case .base64Encode(let urlSafe):
+                output = UnicodeTransformer.encodeBase64(input, urlSafe: urlSafe)
+            case .base64Decode:
+                output = try UnicodeTransformer.decodeBase64(input)
+                // A whitespace-only selection must not turn Apply into a deletion.
+                if output.isEmpty && !input.isEmpty { throw TextCodecError.invalidBase64 }
+            case .idnEncode:
+                output = try UnicodeTransformer.encodeIDN(input)
+            case .idnDecode:
+                output = try UnicodeTransformer.decodeIDN(input)
+            case .brailleEncode:
+                output = UnicodeTransformer.encodeBraille(input)
+            case .brailleDecode:
+                output = UnicodeTransformer.decodeBraille(input)
+            case .tagEncode:
+                output = UnicodeTransformer.toTagCharacters(input)
+            case .tagDecode:
+                output = UnicodeTransformer.fromTagCharacters(input)
+            case .percentEncode:
+                output = UnicodeTransformer.encodePercent(input)
+            case .percentDecode:
+                output = try UnicodeTransformer.decodePercent(input)
+            case .emojiEncode(let carrier, let badApple):
+                output = try UnicodeTransformer.encodeEmoji(input, carrier: carrier, badApple: badApple)
+            case .emojiDecode(let badApple):
+                output = try UnicodeTransformer.decodeEmoji(input, badApple: badApple)
+            }
+            if output.isEmpty && !input.isEmpty {
+                return KeyboardOperationResult(output: output, errorMessage: KeyboardText.string("The result is empty."))
+            }
+            return KeyboardOperationResult(output: output)
+        } catch {
+            return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
         }
     }
 }
@@ -60,22 +148,13 @@ enum KeyboardEscapeOperation: Equatable, Sendable {
 enum KeyboardOperationDescriptor: Equatable, Sendable {
     case style(TextStyle)
     case transformation(KeyboardTransformation)
-    case unicodeEscape(KeyboardEscapeOperation)
-
-    var title: String {
-        switch self {
-        case .style(let style): style.title
-        case .transformation(let transformation): transformation.title
-        case .unicodeEscape(let operation): operation.title
-        }
-    }
+    case codec(KeyboardCodec)
 
     var localizedTitle: String {
         switch self {
         case .style(let style): KeyboardText.string(style.title)
         case .transformation(let transformation): KeyboardText.string(transformation.title)
-        case .unicodeEscape(.encode(let format)): KeyboardText.format("Escape Encode · %@", KeyboardText.string(format.title))
-        case .unicodeEscape(.decode(let mode)): KeyboardText.format("Escape Decode · %@", KeyboardText.string(mode.title))
+        case .codec(let codec): codec.localizedTitle
         }
     }
 
@@ -85,16 +164,8 @@ enum KeyboardOperationDescriptor: Equatable, Sendable {
             return KeyboardOperationResult(output: UnicodeTransformer.transform(input, style: style))
         case .transformation(let operation):
             return operation.perform(on: input, dakutenCategories: dakutenCategories)
-        case .unicodeEscape(let operation):
-            switch operation {
-            case .encode(let format):
-                return KeyboardOperationResult(
-                    output: UnicodeTransformer.encodeUnicodeEscapes(input, format: format)
-                )
-            case .decode(let mode):
-                let result = UnicodeTransformer.decodeUnicodeEscapes(input, mode: mode)
-                return KeyboardOperationResult(output: result.output, warningMessages: result.issues.map { KeyboardText.errorDescription($0) })
-            }
+        case .codec(let codec):
+            return codec.perform(on: input)
         }
     }
 }
@@ -142,8 +213,6 @@ private extension KeyboardTransformation {
             return KeyboardOperationResult(output: UnicodeTransformer.toKatakana(input))
         case .han(let from, let to, let regionalTerms):
             return KeyboardOperationResult(output: HanConverter.convert(input, from: from, to: to, regionalTerms: regionalTerms))
-        case .tag:
-            return KeyboardOperationResult(output: UnicodeTransformer.toTagCharacters(input))
         case .interleave(let character, let custom, let position):
             return KeyboardOperationResult(
                 output: UnicodeTransformer.interleave(
@@ -167,34 +236,10 @@ private extension KeyboardTransformation {
             return KeyboardOperationResult(
                 output: UnicodeTransformer.applyCombiningEffect(input, effect: effect)
             )
-        case .percentEncode:
-            return KeyboardOperationResult(output: UnicodeTransformer.encodePercent(input))
-        case .percentDecode:
-            do {
-                return KeyboardOperationResult(output: try UnicodeTransformer.decodePercent(input))
-            } catch {
-                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
-            }
         case .fraction(let style):
             return KeyboardOperationResult(
                 output: UnicodeTransformer.transformFraction(input, style: style)
             )
-        case .idnEncode:
-            do {
-                return KeyboardOperationResult(output: try UnicodeTransformer.encodeIDN(input))
-            } catch {
-                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
-            }
-        case .idnDecode:
-            do {
-                return KeyboardOperationResult(output: try UnicodeTransformer.decodeIDN(input))
-            } catch {
-                return KeyboardOperationResult(output: input, errorMessage: KeyboardText.errorDescription(error))
-            }
-        case .brailleEncode:
-            return KeyboardOperationResult(output: UnicodeTransformer.encodeBraille(input))
-        case .brailleDecode:
-            return KeyboardOperationResult(output: UnicodeTransformer.decodeBraille(input))
         }
     }
 }
@@ -247,22 +292,9 @@ enum KeyboardTransformationCatalog {
                 )),
                 .transformation(.fixedOverlay(combiningEffect))
             ]),
-            Group(title: "Percent encoding", operations: [
-                .transformation(.percentEncode),
-                .transformation(.percentDecode)
-            ]),
             Group(title: "Fractions", operations: FractionStyle.allCases.map {
                 .transformation(.fraction($0))
-            }),
-            Group(title: "IDN/Punycode", operations: [
-                .transformation(.idnEncode),
-                .transformation(.idnDecode)
-            ]),
-            Group(title: "Braille", operations: [
-                .transformation(.brailleEncode),
-                .transformation(.brailleDecode)
-            ]),
-            Group(title: "Tag", operations: [.transformation(.tag)])
+            })
         ]
     }
 }

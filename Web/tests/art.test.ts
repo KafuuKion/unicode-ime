@@ -9,7 +9,8 @@ import {
 } from '../src/designs/snowMiku/art.js';
 import { createSceneryRandom, mountScenery } from '../src/designs/snowMiku/scenery.js';
 import { messages } from '../src/localization.js';
-import { TransformationsView, type CatalogHost } from '../src/ui/catalog.js';
+import { AppModel } from '../src/state/model.js';
+import { CodecsView, TransformationsView, type CatalogHost } from '../src/ui/catalog.js';
 
 // A seeded mulberry32, standing in for the fresh randomness each launch draws.
 const seeded=(seed:number):Random=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/2**32;};
@@ -94,15 +95,19 @@ test('scenery puts one leading balloon beside each heading through catalog reatt
     const view = new TransformationsView({ text: messages('zh-Hans') } as CatalogHost).root;
     const transformationGroups = (view as unknown as ElementFixture).querySelectorAll('.group');
     const headings = transformationGroups.map(group => group.querySelector('.group-heading')?.textContent);
-    assert.ok(headings.includes('字符交错') && headings.includes('百分号编码'));
+    assert.ok(headings.includes('字符交错') && !headings.includes('百分号编码'));
+    const codecs = new CodecsView({ text: messages('zh-Hans'), model: new AppModel() } as CatalogHost).root;
+    const codecGroups = (codecs as unknown as ElementFixture).querySelectorAll('.group');
+    assert.deepEqual(codecGroups.map(group => group.querySelector('.group-heading')?.textContent),
+      ['Unicode转义', '文本编码转换', 'JSON字符串转义', 'Base64', 'IDN/Punycode', '英文六点盲文', '标签字符', 'URL百分号', 'Emoji藏字']);
     const result = new ElementFixture('section', 'result-dock');
     const untitled = new ElementFixture('section', 'group');
-    catalog.append(view as unknown as ElementFixture, untitled);
+    catalog.append(view as unknown as ElementFixture, codecs as unknown as ElementFixture, untitled);
     shell.append(editor, catalog, result);
 
     const scenery = await mountScenery(shell as unknown as HTMLElement, seeded(1));
     scenery.decorate(shell as unknown as HTMLElement);
-    const hosts = [editor, ...transformationGroups, result];
+    const hosts = [editor, ...transformationGroups, ...codecGroups, result];
     const initialBalloons = hosts.map(host => host.querySelector(':scope > .card-balloon'));
 
     catalog.children.shift();
@@ -285,6 +290,16 @@ test('the awning and the bottom band run the full width, with no sidebar column 
   assert.ok(!markup(band).includes('stroke'));
   const css=readFileSync(new URL('../../src/designs/snowMiku/scenery.css',import.meta.url),'utf8');
   for(const rule of ['.wash','.column','.sidebar','gradient('])assert.ok(!css.includes(rule),rule);
+});
+
+test('the result tint meets the top of the dock even while typing on a narrow screen', () => {
+  const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  const compactDock = /\.app-shell\.keyboard-open \.result-dock\s*\{([^}]*)\}/.exec(css)?.[1];
+  assert.ok(compactDock);
+  assert.ok(!/padding(?:-block(?:-start)?|-top)?\s*:/.test(compactDock));
+  const tint = /:is\(\.result-dock, \.full-result\)::before\s*\{([^}]*)\}/.exec(css)?.[1];
+  assert.ok(tint?.includes('grid-area: 1 / 1 / 2 / -1'));
+  assert.ok(tint?.includes('border-radius: inherit'));
 });
 
 test('the local character shrinks and fades together, by one measure and with no width threshold',()=>{

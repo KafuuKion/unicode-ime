@@ -115,16 +115,85 @@ final class PlatformParityTests: XCTestCase {
             reveal("transformation-\(operation)", section: "transformations", in: app, fromTop: true).click()
             assertOutput(expected, identifier: "transformation-result", in: app)
         }
-        reveal("transformation-tag", section: "transformations", in: app).click()
+        selectSection("encodeDecode", in: app)
+        reveal("Tag Characters · Encode", section: "encodeDecode", in: app).click()
         let tagged = input.unicodeScalars.reduce(into: "") { output, scalar in
             output.unicodeScalars.append((0x20...0x7E).contains(scalar.value) ? Unicode.Scalar(0xE0000 + scalar.value)! : scalar)
         }
-        let tagResult = element("transformation-result", in: app)
+        let tagResult = element("codec-result", in: app)
         XCTAssertTrue(tagResult.waitForExistence(timeout: 5))
         XCTAssertTrue((tagResult.value as? String ?? "").contains("5 invisible tag scalars"))
-        element("copy-transformation-result", in: app).click()
+        element("copy-codec-result", in: app).click()
         XCTAssertEqual(NSPasteboard.general.string(forType: .string)?.unicodeScalars.map(\.value), tagged.unicodeScalars.map(\.value))
+        element("replace-codec-input", in: app).click()
+        reveal("Tag Characters · Decode", section: "encodeDecode", in: app).click()
+        assertOutput(input, identifier: "codec-result", in: app)
         attachScreenshot("native-width-and-tag", app: app)
+    }
+
+    @MainActor
+    func testBase64DefaultsToStandardAndAutomaticallyDecodesURLSafe() {
+        let app = launch(draft: "🙂")
+        let section = "encodeDecode"
+        selectSection(section, in: app)
+
+        XCTAssertTrue(reveal("unicode-escape-format", section: section, in: app).exists)
+        reveal("Base64 · Encode", section: section, in: app).click()
+        assertOutput("8J+Zgg==", identifier: "codec-result", in: app)
+        XCTAssertFalse(element("unicode-escape-format", in: app).exists)
+
+        reveal("base64-url-safe", section: section, in: app).click()
+        assertOutput("8J-Zgg", identifier: "codec-result", in: app)
+        element("replace-codec-input", in: app).click()
+
+        reveal("Base64 · Decode", section: section, in: app).click()
+        assertOutput("🙂", identifier: "codec-result", in: app)
+        XCTAssertFalse(element("base64-url-safe", in: app).exists)
+    }
+
+    @MainActor
+    func testTextEncodingThroughNativeCatalog() {
+        let app = launch(draft: "汉")
+        let section = "encodeDecode"
+        selectSection(section, in: app)
+
+        reveal("Text Encoding Conversion · Encode", section: section, in: app).click()
+        assertOutput("E6 B1 89", identifier: "codec-result", in: app)
+        element("replace-codec-input", in: app).click()
+        reveal("Text Encoding Conversion · Decode", section: section, in: app, fromTop: true).click()
+        assertOutput("汉", identifier: "codec-result", in: app)
+
+        reveal("Text Encoding Conversion · Convert Bytes", section: section, in: app, fromTop: true).click()
+        assertOutput("11100110 10110001 10001001", identifier: "codec-result", in: app)
+        XCTAssertFalse(element("codec-source-charset", in: app).exists)
+
+        reveal("codec-transcode", section: section, in: app).click()
+        assertOutput("10111010 10111010", identifier: "codec-result", in: app)
+        reveal("codec-target-format", section: section, in: app, fromTop: true).click()
+        app.menuItems["Hexadecimal"].click()
+        assertOutput("BA BA", identifier: "codec-result", in: app)
+
+        element("replace-codec-input", in: app).click()
+        reveal("codec-swap-byte-settings", section: section, in: app, fromTop: true).click()
+        assertOutput("E6 B1 89", identifier: "codec-result", in: app)
+    }
+
+    @MainActor
+    func testJSONStringEscapingThroughNativeCatalog() {
+        let input = "\"a\"\n"
+        let app = launch(draft: input)
+        let section = "encodeDecode"
+        selectSection(section, in: app)
+
+        reveal("JSON String Escaping · Encode", section: section, in: app).click()
+        assertOutput(#""\"a\"\n""#, identifier: "codec-result", in: app)
+        reveal("codec-json-quoted", section: section, in: app).click()
+        assertOutput(#"\"a\"\n"#, identifier: "codec-result", in: app)
+        element("replace-codec-input", in: app).click()
+
+        reveal("JSON String Escaping · Decode", section: section, in: app, fromTop: true).click()
+        assertOutput(input, identifier: "codec-result", in: app)
+        XCTAssertFalse(element("codec-json-quoted", in: app).exists)
     }
 
     @MainActor
@@ -155,7 +224,7 @@ final class PlatformParityTests: XCTestCase {
         reveal("transformation-fullwidth", section: "transformations", in: app).click()
         assertOutput("ＡＢＣ　ガ", identifier: "transformation-result", in: app)
         selectSection("textStyles", in: app)
-        selectSection("unicodeEscapes", in: app)
+        selectSection("encodeDecode", in: app)
         selectSection("transformations", in: app)
         assertOutput("ＡＢＣ　ガ", identifier: "transformation-result", in: app)
     }

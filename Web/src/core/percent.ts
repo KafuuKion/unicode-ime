@@ -1,4 +1,6 @@
 export type ConversionErrorCode =
+  | 'invalidHex' | 'invalidBinary' | 'invalidJSON' | 'unrepresentableText' | 'invalidBytes'
+  | 'invalidBase64' | 'invalidUTF8' | 'invalidEmoji' | 'invalidEmojiPayload'
   | 'invalidPercentEscape' | 'invalidPercentUtf8'
   | 'domainEmpty' | 'domainNoLabels' | 'domainDisallowedScalar' | 'domainOnly'
   | 'domainEmptyLabel' | 'domainUts46' | 'domainUts46NotAscii'
@@ -10,6 +12,15 @@ export type ConversionErrorCode =
   | 'punycodeInvalidScalar';
 
 const defaultMessages: Readonly<Record<ConversionErrorCode,string>> = {
+  invalidHex:'Enter two hexadecimal digits per byte.',
+  invalidBinary:'Enter eight binary digits per byte.',
+  invalidJSON:'Invalid JSON string or escape sequence.',
+  unrepresentableText:'Some characters cannot be encoded in {detail}.',
+  invalidBytes:'The bytes are not valid {detail} text.',
+  invalidBase64:'Invalid Base64 text.',
+  invalidUTF8:'The decoded bytes are not valid UTF-8 text.',
+  invalidEmoji:'Enter a single emoji.',
+  invalidEmojiPayload:'No hidden text found in this format.',
   invalidPercentEscape:'Invalid percent escape: {detail}',
   invalidPercentUtf8:'Percent escapes do not form valid UTF-8.',
   domainEmpty:'Invalid domain name: The domain name is empty.',

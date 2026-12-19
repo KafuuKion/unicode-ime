@@ -1,6 +1,6 @@
 // The results dock and Full Result. Both render the same surface; Full Result morphs out of the dock.
 import type { messages } from '../localization.js';
-import { actionButton, element, reducedMotion, reflow, setActionLabel, type IconName } from './dom.js';
+import { actionButton, element, icon, reducedMotion, reflow, setActionLabel, type IconName } from './dom.js';
 import type { Result } from './result.js';
 
 type Text = ReturnType<typeof messages>;
@@ -21,6 +21,7 @@ export class ResultSurface {
   readonly title = element('h2', 'result-title');
   readonly output = element('pre', 'result-output');
   readonly actions = element('div', 'result-actions');
+  private readonly resultLabel = element('span');
   private readonly operation = element('span', 'result-operation');
   private readonly scope = element('span', 'result-scope');
   private readonly messages = element('div', 'result-messages');
@@ -31,7 +32,9 @@ export class ResultSurface {
 
   constructor(readonly root: HTMLElement, titleId: string, order: readonly ResultAction[], handlers: ResultHandlers) {
     this.title.id = titleId;
-    this.title.append(this.operation, this.scope);
+    const label = element('span', 'result-label');
+    label.append(icon('terminal'), this.resultLabel);
+    this.title.append(label, this.operation, this.scope);
     const head = element('header', 'result-head');
     head.append(this.title);
     this.output.tabIndex = 0;
@@ -49,14 +52,15 @@ export class ResultSurface {
 
   localize(text: Text): void {
     const ui = text.ui;
+    setText(this.resultLabel, ui.result);
     const labels: Record<ResultAction, string> = { copy: ui.copy, replace: ui.replaceInput, clear: ui.clear, full: ui.showFullResult, close: ui.close };
     for (const [id, entry] of this.buttons) setActionLabel(entry, labels[id]);
-    this.output.dataset.empty = ui.noInput;
   }
 
   render(result: Result, text: Text, draft: string): void {
     const ui = text.ui;
     setText(this.operation, result.operation);
+    if (this.operation.title !== result.operation) this.operation.title = result.operation;
     setText(this.scope, result.scope === 'selection' ? ui.selection : ui.entireInput);
     this.scope.classList.toggle('selection', result.scope === 'selection');
     const notes: (readonly [string, string])[] = [];
@@ -89,6 +93,7 @@ export class ResultSurface {
       if (lang) this.output.lang = lang;
       else this.output.removeAttribute('lang');
     }
+    if (!result.output) this.output.dataset.empty = draft ? ui.emptyResult : ui.noInput;
     setText(this.output, result.output);
     const unusable = !result.output || Boolean(result.error);
     this.setDisabled('copy', unusable);

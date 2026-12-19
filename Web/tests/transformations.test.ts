@@ -61,22 +61,21 @@ test('dakuten categories preserve grapheme behavior',()=>{
   assert.equal(applyKanaMark('é👩‍💻','handakuten',DEFAULT_DAKUTEN_CATEGORIES),'é゚👩‍💻゚');
 });
 
-test('transformation groups follow the catalog order with Tag last',()=>{
-  assert.deepEqual([...new Set(TRANSFORMATIONS.map(value=>value.group))],['kanaMarks','width','han','interleave','overlays','percent','fractions','idn','braille','tag']);
+test('transformations exclude tools moved to Encode/Decode',()=>{
+  assert.deepEqual([...new Set(TRANSFORMATIONS.map(value=>value.group))],['kanaMarks','width','han','interleave','overlays','fractions']);
   assert.deepEqual(TRANSFORMATIONS.filter(value=>value.group==='width').map(value=>value.id),['halfwidth','fullwidth','hiragana','katakana']);
 });
 
 test('result messages reproduce special characters in invalid input literally', () => {
   const model = new AppModel();
   model.activeSection = 'escapes';
-  model.escapeOperation = 'decode';
+  model.codecDirection = 'decode';
   model.replaceDraft('\\u{$& $$}', 'Edit Text');
   const escaped = computeResult(model, 'en');
   assert.equal(escaped.output, '\\u{$& $$}');
   assert.deepEqual(escaped.issues, ['Invalid Unicode escape: \\u{$& $$}']);
 
-  model.activeSection = 'transformations';
-  model.selectedTransformation = 'percentDecode';
+  model.selectedCodec = 'percent';
   model.replaceDraft('%$&', 'Edit Text');
   assert.equal(computeResult(model, 'en').error, 'Invalid percent escape: %$&');
 });

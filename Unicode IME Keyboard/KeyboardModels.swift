@@ -6,7 +6,7 @@ import UnicodeCore
 enum KeyboardPanel: String, CaseIterable, Identifiable {
     case textStyles
     case transformations
-    case unicodeEscapes
+    case encodeDecode = "unicodeEscapes"
 
     var id: Self { self }
 
@@ -14,7 +14,7 @@ enum KeyboardPanel: String, CaseIterable, Identifiable {
         switch self {
         case .textStyles: "Text Styles"
         case .transformations: "Transformations"
-        case .unicodeEscapes: "Unicode Escapes"
+        case .encodeDecode: "Encode/Decode"
         }
     }
 }
@@ -304,6 +304,18 @@ enum SharedKeyboardDefaults {
     static let favoriteStyles = "host.favoriteTextStyles"
     static let escapeFormat = "host.selectedUnicodeEscapeFormat"
     static let escapeMode = "host.selectedUnicodeEscapeMode"
+    static let charset = "host.codec.charset"
+    static let byteFormat = "host.codec.byteFormat"
+    static let sourceFormat = "host.codec.sourceFormat"
+    static let targetFormat = "host.codec.targetFormat"
+    static let transcode = "host.codec.transcode"
+    static let sourceCharset = "host.codec.sourceCharset"
+    static let targetCharset = "host.codec.targetCharset"
+    static let jsonQuoted = "host.codec.jsonQuoted"
+    static let base64URLSafe = "host.codec.base64URLSafe"
+    static let emojiCarrier = "host.codec.emojiCarrier"
+    static let badApple = "host.codec.badApple"
+    static let defaultEmojiCarrier = "🍎"
     static let dakutenLetters = "host.dakuten.lettersKanaHanNumbers"
     static let dakutenPunctuation = "host.dakuten.punctuationAndSymbols"
     static let dakutenEmoji = "host.dakuten.emoji"
@@ -327,6 +339,7 @@ enum SharedKeyboardDefaults {
     static let store: UserDefaults = UserDefaults(suiteName: suiteName) ?? .standard
 
     static func registerDefaults(in defaults: UserDefaults = store) {
+        defaults.register(defaults: KeyboardCodecSettings().storedValues.mapValues(\.base))
         defaults.register(defaults: [
             appearance: "snowMiku",
             theme: "system",
@@ -335,6 +348,9 @@ enum SharedKeyboardDefaults {
             favoriteStyles: "",
             escapeFormat: UnicodeEscapeFormat.utf16.rawValue,
             escapeMode: UnicodeEscapeMode.common.rawValue,
+            base64URLSafe: false,
+            emojiCarrier: defaultEmojiCarrier,
+            badApple: false,
             dakutenLetters: true,
             dakutenPunctuation: true,
             dakutenEmoji: true,
@@ -354,6 +370,64 @@ enum SharedKeyboardDefaults {
             hanTargetRegion: HanRegion.tw.rawValue,
             hanRegionalTerms: false
         ])
+    }
+}
+
+struct KeyboardCodecSettings: Equatable {
+    var charset: TextCharset = .utf8
+    var byteFormat: ByteFormat = .hex
+    var sourceFormat: ByteFormat = .hex
+    var targetFormat: ByteFormat = .binary
+    var transcode = false
+    var sourceCharset: TextCharset = .utf8
+    var targetCharset: TextCharset = .gbk
+    var jsonQuoted = true
+
+    var storedValues: [String: AnyHashable] {
+        [
+            SharedKeyboardDefaults.charset: charset.rawValue,
+            SharedKeyboardDefaults.byteFormat: byteFormat.rawValue,
+            SharedKeyboardDefaults.sourceFormat: sourceFormat.rawValue,
+            SharedKeyboardDefaults.targetFormat: targetFormat.rawValue,
+            SharedKeyboardDefaults.transcode: transcode,
+            SharedKeyboardDefaults.sourceCharset: sourceCharset.rawValue,
+            SharedKeyboardDefaults.targetCharset: targetCharset.rawValue,
+            SharedKeyboardDefaults.jsonQuoted: jsonQuoted
+        ]
+    }
+
+    var textEncode: KeyboardCodec { .textEncode(charset, byteFormat) }
+    var textDecode: KeyboardCodec { .textDecode(charset, byteFormat) }
+    var jsonEncode: KeyboardCodec { .jsonEncode(quoted: jsonQuoted) }
+
+    var byteConversion: KeyboardCodec {
+        if transcode {
+            return .byteTranscode(from: sourceFormat, to: targetFormat, source: sourceCharset, target: targetCharset)
+        }
+        return .byteConvert(from: sourceFormat, to: targetFormat)
+    }
+}
+
+extension KeyboardCodecSettings {
+    init(defaults: UserDefaults) {
+        self.init()
+        charset = TextCharset(rawValue: defaults.string(forKey: SharedKeyboardDefaults.charset) ?? "") ?? charset
+        byteFormat = ByteFormat(rawValue: defaults.string(forKey: SharedKeyboardDefaults.byteFormat) ?? "") ?? byteFormat
+        sourceFormat = ByteFormat(rawValue: defaults.string(forKey: SharedKeyboardDefaults.sourceFormat) ?? "") ?? sourceFormat
+        targetFormat = ByteFormat(rawValue: defaults.string(forKey: SharedKeyboardDefaults.targetFormat) ?? "") ?? targetFormat
+        transcode = defaults.bool(forKey: SharedKeyboardDefaults.transcode)
+        sourceCharset = TextCharset(rawValue: defaults.string(forKey: SharedKeyboardDefaults.sourceCharset) ?? "") ?? sourceCharset
+        targetCharset = TextCharset(rawValue: defaults.string(forKey: SharedKeyboardDefaults.targetCharset) ?? "") ?? targetCharset
+        jsonQuoted = defaults.bool(forKey: SharedKeyboardDefaults.jsonQuoted)
+    }
+}
+
+extension ByteFormat {
+    var keyboardTitle: String {
+        switch self {
+        case .hex: "Hexadecimal"
+        case .binary: "Binary"
+        }
     }
 }
 
@@ -399,6 +473,19 @@ enum KeyboardText {
     }
 
     static func errorDescription(_ error: Error) -> String {
+        if let codecError = error as? TextCodecError {
+            switch codecError {
+            case .invalidBase64: return string("Invalid Base64 text.")
+            case .invalidUTF8: return string("The decoded bytes do not form valid UTF-8.")
+            case .invalidEmoji: return string("Expected a single emoji.")
+            case .invalidEmojiPayload: return string("The input contains no valid hidden text in this format.")
+            case .invalidHex: return string("Enter two hexadecimal digits per byte.")
+            case .invalidBinary: return string("Enter eight binary digits per byte.")
+            case .invalidJSON: return string("Enter a valid JSON string or string content.")
+            case .unrepresentableText: return string("The selected character encoding cannot represent this text.")
+            case .invalidBytes: return string("These bytes are invalid in the selected character encoding.")
+            }
+        }
         guard let error = error as? UnicodeConversionError else { return error.localizedDescription }
         switch error {
         case .invalidPercentEncoding(let fragment): return format("Invalid percent escape: %@", fragment)

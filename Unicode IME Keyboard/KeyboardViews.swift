@@ -476,7 +476,7 @@ private struct UtilityPanel: View {
                         }
                         previewText(result.output.isEmpty ? "∅" : result.output)
                             .font(.caption).lineLimit(2).textSelection(.enabled)
-                        if state.activeOperation == .transformation(.tag) {
+                        if state.activeOperation == .codec(.tagEncode) {
                             Text("\(UnicodeTransformer.tagScalarCount(result.output)) invisible tag scalars").font(.caption2).foregroundStyle(.secondary)
                             Text("Tag characters are invisible in most apps.").font(.caption2).foregroundStyle(.secondary)
                         }
@@ -516,8 +516,8 @@ private struct UtilityPanel: View {
                         .tag(KeyboardPanel.textStyles)
                     TransformationsUtilityPage(state: state)
                         .tag(KeyboardPanel.transformations)
-                    UnicodeEscapesUtilityPage(state: state)
-                        .tag(KeyboardPanel.unicodeEscapes)
+                    EncodeDecodeUtilityPage(state: state)
+                        .tag(KeyboardPanel.encodeDecode)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .accessibilityLabel("Utility pages")
@@ -769,54 +769,210 @@ private struct TransformationsUtilityPage: View {
     }
 }
 
-private struct UnicodeEscapesUtilityPage: View {
+private struct EncodeDecodeUtilityPage: View {
     @ObservedObject var state: KeyboardState
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Encode")
-                    .font(.headline)
-                Picker("Output format", selection: $state.escapeFormat) {
-                    ForEach(UnicodeEscapeFormat.allCases) { format in
-                        Text(LocalizedStringKey(format.title)).tag(format)
+            LazyVStack(alignment: .leading, spacing: 8) {
+                codecSection("Unicode Escapes") {
+                    unicodeSettings
+                }
+                codecSection("Text Encoding Conversion") {
+                    textEncodingControls
+                }
+                codecSection("JSON String Escaping") {
+                    codecActions(state.codecSettings.jsonEncode, .jsonDecode)
+                    settingsDisclosure("JSON Escape Settings") {
+                        Toggle("Include Outer Double Quotes", isOn: $state.codecSettings.jsonQuoted)
+                            .frame(minHeight: 44)
                     }
                 }
-                .pickerStyle(.menu)
-                operationButton(.unicodeEscape(.encode(state.escapeFormat)))
-
-                Divider()
-                Text("Decode")
-                    .font(.headline)
-                Picker("Decode mode", selection: $state.escapeMode) {
-                    ForEach(UnicodeEscapeMode.allCases) { mode in
-                        Text(LocalizedStringKey(mode.title)).tag(mode)
-                    }
+                codecSection("Base64") {
+                    Toggle("URL-safe Base64", isOn: $state.base64URLSafe)
+                        .font(.caption)
+                        .frame(minHeight: 44)
+                    codecActions(.base64Encode(urlSafe: state.base64URLSafe), .base64Decode)
                 }
-                .pickerStyle(.segmented)
-                operationButton(.unicodeEscape(.decode(state.escapeMode)))
-                Text("Invalid or incomplete escape sequences remain visible and are reported with the decoded result.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                codecSection("IDN/Punycode") {
+                    codecActions(.idnEncode, .idnDecode)
+                }
+                codecSection("English Braille") {
+                    codecActions(.brailleEncode, .brailleDecode)
+                }
+                codecSection("Tag Characters") {
+                    codecActions(.tagEncode, .tagDecode)
+                    Text("Tag characters are invisible in most apps.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                codecSection("URL Percent Encoding") {
+                    codecActions(.percentEncode, .percentDecode)
+                }
+                codecSection("Emoji Text") {
+                    emojiSettings
+                    codecActions(
+                        .emojiEncode(carrier: state.emojiCarrier, badApple: state.badApple),
+                        .emojiDecode(badApple: state.badApple)
+                    )
+                }
             }
-            .padding(12)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
         }
     }
 
-    private func operationButton(_ operation: KeyboardOperationDescriptor) -> some View {
-        Button {
+    private func codecSection<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .keyboardGlass(cornerRadius: 14)
+    }
+
+    private var unicodeSettings: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Output format", selection: $state.escapeFormat) {
+                ForEach(UnicodeEscapeFormat.allCases) { format in
+                    Text(LocalizedStringKey(format.title)).tag(format)
+                }
+            }
+            .pickerStyle(.menu)
+            operationButton("Encode", .unicodeEncode(state.escapeFormat))
+            Picker("Decode mode", selection: $state.escapeMode) {
+                ForEach(UnicodeEscapeMode.allCases) { mode in
+                    Text(LocalizedStringKey(mode.title)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            operationButton("Decode", .unicodeDecode(state.escapeMode))
+            Text("Invalid or incomplete escape sequences remain visible and are reported with the decoded result.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var textEncodingControls: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                operationButton("Encode", state.codecSettings.textEncode)
+                operationButton("Decode", state.codecSettings.textDecode)
+                operationButton("Convert Bytes", state.codecSettings.byteConversion)
+            }
+            .font(.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            settingsDisclosure("Text Encoding Settings") {
+                charsetPicker("Character Encoding", selection: $state.codecSettings.charset)
+                byteFormatPicker("Byte Format", selection: $state.codecSettings.byteFormat)
+            }
+            settingsDisclosure("Byte Conversion Settings") {
+                byteFormatPicker("Input Format", selection: $state.codecSettings.sourceFormat)
+                byteFormatPicker("Output format", selection: $state.codecSettings.targetFormat)
+                Toggle("Convert Character Encoding", isOn: $state.codecSettings.transcode)
+                    .frame(minHeight: 44)
+                if state.codecSettings.transcode {
+                    charsetPicker("Source Encoding", selection: $state.codecSettings.sourceCharset)
+                    charsetPicker("Target Encoding", selection: $state.codecSettings.targetCharset)
+                }
+            }
+        }
+    }
+
+    private func settingsDisclosure<Content: View>(
+        _ title: LocalizedStringKey,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 0, content: content)
+        } label: {
+            Text(title).frame(minHeight: 44)
+        }
+        .font(.caption)
+    }
+
+    private func charsetPicker(_ title: LocalizedStringKey, selection: Binding<TextCharset>) -> some View {
+        HStack {
+            Text(title).accessibilityHidden(true)
+            Spacer()
+            Picker(title, selection: selection) {
+                ForEach(TextCharset.allCases, id: \.self) { charset in
+                    Text(verbatim: charset.title).tag(charset)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .accessibilityLabel(Text(title))
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func byteFormatPicker(_ title: LocalizedStringKey, selection: Binding<ByteFormat>) -> some View {
+        HStack {
+            Text(title).accessibilityHidden(true)
+            Spacer()
+            Picker(title, selection: selection) {
+                ForEach(ByteFormat.allCases, id: \.self) { format in
+                    Text(LocalizedStringKey(format.keyboardTitle)).tag(format)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .accessibilityLabel(Text(title))
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var emojiSettings: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Emoji format", selection: $state.badApple) {
+                Text("Paul Butler").tag(false)
+                Text("Bad Apple").tag(true)
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Text("Emoji carrier")
+                Text(verbatim: state.emojiCarrier)
+                Spacer()
+                Button("Reset carrier", systemImage: "arrow.counterclockwise", action: state.resetEmojiCarrier)
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .disabled(state.emojiCarrier == SharedKeyboardDefaults.defaultEmojiCarrier)
+            }
+            Button("Use Selected Emoji", action: state.useSelectionAsEmojiCarrier)
+                .frame(minHeight: 44)
+                .disabled(!state.hasSelection)
+        }
+        .font(.caption)
+    }
+
+    private func codecActions(_ encode: KeyboardCodec, _ decode: KeyboardCodec) -> some View {
+        HStack {
+            operationButton("Encode", encode)
+            operationButton("Decode", decode)
+        }
+    }
+
+    private func operationButton(_ title: LocalizedStringKey, _ codec: KeyboardCodec) -> some View {
+        let operation = KeyboardOperationDescriptor.codec(codec)
+        let isActive = state.activeOperation == operation
+        return Button {
             state.selectOperation(operation)
         } label: {
             HStack {
-                Text(verbatim: operation.localizedTitle)
-                Spacer()
-                if state.activeOperation == operation { Image(systemName: "checkmark") }
+                Text(title)
+                if isActive { Image(systemName: "checkmark") }
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.bordered)
-        .accessibilityValue(KeyboardText.string(state.activeOperation == operation ? "Current tool" : ""))
+        .accessibilityLabel(Text(verbatim: operation.localizedTitle))
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
 }
 

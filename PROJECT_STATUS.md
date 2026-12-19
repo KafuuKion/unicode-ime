@@ -1,6 +1,16 @@
 # 项目当前状态
 
-更新日期：2026-11-26。
+更新日期：2026-12-19。
+
+## 编码/解码
+
+Web、macOS、iOS和键盘本地版已接入九个模块。字符编码、二进制和十六进制统一在「文本编码转换」，支持十种字符编码和任意字节互转。另提供Unicode转义、JSON字符串转义、Base64、IDN/Punycode、英文六点盲文、标签字符、URL百分号和Emoji藏字。结果浮窗和完整结果使用主题色标题栏。
+
+Web验收通过，macOS测试构建以及iOS宿主和键盘构建通过。详情见[验证记录](data/encode-decode-2026-12-19/README.md)。新页面先完成Web开发和验收，再做原生端。
+
+## Web生产发布
+
+GitHub `main`的`e8c1942`已部署到Cloudflare Pages。生产站的PWA版本和干净构建一致，线上浏览器已验证首次按需下载、字典缓存后随输入即时转换、设置中下载全部词典，以及标题旁的气球。[生产站](https://unicode-ime.pages.dev/) · [本次部署快照](https://e42a9e02.unicode-ime.pages.dev/)
 
 ## 标题气球与全仓审计
 

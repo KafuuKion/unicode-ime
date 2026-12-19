@@ -1,11 +1,13 @@
 // Catalog views for the three sections. Each view builds its rows once and then updates them in
 // place, so typing only touches the preview text that actually changed.
+import { CODECS, isEmojiCarrier, type CodecId, type Direction } from '../core/codecs.js';
 import { COMBINING_EFFECTS, type ZalgoPlacement } from '../core/combining.js';
 import type { DakutenCategory } from '../core/dakuten.js';
 import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
 import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS, interleaveDisplay, type InterleavePosition } from '../core/interleave.js';
 import { TRANSFORMATIONS, type TransformationGroupId, type TransformationId } from '../core/operations.js';
+import { BYTE_FORMATS, CHARSETS, type ByteFormat, type TextCharset } from '../core/textEncoding.js';
 import { HOST_STYLE_ORDER, STYLE_GROUPS, type TextStyleId } from '../core/textStyles.js';
 import type { messages } from '../localization.js';
 import { AppModel } from '../state/model.js';
@@ -360,53 +362,170 @@ export class TransformationsView implements SectionView {
     return body.childElementCount > 0 ? body : null;
   }
 }
-export class EscapesView implements SectionView {
-  readonly root = element('div', 'catalog-view escapes-view');
-  private readonly operation: Segmented<'encode' | 'decode'>;
-  private readonly formatField: HTMLLabelElement;
-  private readonly modeField: HTMLLabelElement;
-  private selected: 'encode' | 'decode' | null = null;
+
+function byteFields(host: CatalogHost, changed: () => void): { text: HTMLElement; convert: HTMLElement } {
+  const { preferences: prefs } = host.model;
+  const { ui } = host.text;
+  const charset = (key: 'charset'|'sourceCharset'|'targetCharset'): HTMLSelectElement => {
+    const select = element('select');
+    for (const name of CHARSETS) select.append(option(name, name));
+    select.value = prefs[key];
+    select.addEventListener('change', () => { prefs[key] = select.value as TextCharset; changed(); });
+    return select;
+  };
+  const format = (key: 'byteFormat'|'sourceFormat'|'targetFormat'): HTMLSelectElement => {
+    const select = element('select');
+    for (const value of BYTE_FORMATS) select.append(option(value, ui.byteFormats[value]));
+    select.value = prefs[key];
+    select.addEventListener('change', () => { prefs[key] = select.value as ByteFormat; changed(); });
+    return select;
+  };
+  const text = element('div', 'byte-settings');
+  text.append(field(ui.charset, charset('charset')), field(ui.byteFormat, format('byteFormat')));
+
+  const convert = element('div', 'byte-settings');
+  const sourceFormat = format('sourceFormat');
+  const targetFormat = format('targetFormat');
+  const sourceCharset = charset('sourceCharset');
+  const targetCharset = charset('targetCharset');
+  const swap = button('', () => {
+    [prefs.sourceFormat, prefs.targetFormat] = [prefs.targetFormat, prefs.sourceFormat];
+    sourceFormat.value = prefs.sourceFormat;
+    targetFormat.value = prefs.targetFormat;
+    if (prefs.transcode) {
+      [prefs.sourceCharset, prefs.targetCharset] = [prefs.targetCharset, prefs.sourceCharset];
+      sourceCharset.value = prefs.sourceCharset;
+      targetCharset.value = prefs.targetCharset;
+    }
+    changed();
+  }, 'icon-button swap-bytes');
+  swap.append(icon('swap'));
+  setIconLabel(swap, ui.swapBytes);
+  const formats = element('div', 'byte-pair');
+  formats.append(field(ui.sourceFormat, sourceFormat), swap, field(ui.targetFormat, targetFormat));
+  const encodings = element('div', 'byte-pair');
+  encodings.append(field(ui.sourceCharset, sourceCharset), field(ui.targetCharset, targetCharset));
+  const transcode = input('checkbox', 'checkbox');
+  transcode.checked = prefs.transcode;
+  encodings.hidden = !prefs.transcode;
+  transcode.addEventListener('change', () => {
+    prefs.transcode = transcode.checked;
+    encodings.hidden = !prefs.transcode;
+    changed();
+  });
+  convert.append(formats, field(ui.transcode, transcode, 'check-field'), encodings);
+  return { text, convert };
+}
+
+export class CodecsView implements SectionView {
+  readonly root = element('div', 'catalog-view codecs-view');
+  private readonly controls = new Map<CodecId, Segmented<Direction>>();
+  private readonly options: { row: HTMLElement; codec: CodecId; direction?: Direction | 'text' }[] = [];
+  private selected: CodecId | null = null;
+  private direction: Direction | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const { model, text } = host;
     const ui = text.ui;
     const prefs = model.preferences;
-    this.operation = segmented(['encode', 'decode'] as const, value => {
-      if (model.escapeOperation === value) return;
-      model.escapeOperation = value;
-      host.update();
-    });
-    this.operation.setLabels({ encode: ui.encode, decode: ui.decode });
-    this.operation.root.setAttribute('aria-label', ui.conversion);
-    const format = element('select');
-    const formats: readonly (readonly [EscapeFormat, string])[] = [
-      ['utf16', 'UTF-16'], ['swift', 'Swift'], ['uPlus', 'U+'], ['htmlHex', 'HTML Hexadecimal'], ['htmlDecimal', 'HTML Decimal'],
-    ];
-    for (const [value, label] of formats) format.append(option(value, label));
-    format.value = prefs.escapeFormat;
-    format.addEventListener('change', () => { prefs.escapeFormat = format.value as EscapeFormat; host.save(); host.update(); });
-    const mode = element('select');
-    const modes: readonly EscapeMode[] = ['common', 'broad'];
-    for (const value of modes) mode.append(option(value, ui[value]));
-    mode.value = prefs.escapeMode;
-    mode.addEventListener('change', () => { prefs.escapeMode = mode.value as EscapeMode; host.save(); host.update(); });
-    this.formatField = field(ui.outputFormat, format);
-    this.modeField = field(ui.decodeMode, mode);
-    const section = group(ui.conversion);
-    const segmentRow = element('li', 'row segment-row');
-    segmentRow.append(this.operation.root);
-    const formatRow = element('li', 'row field-row');
-    formatRow.append(this.formatField, this.modeField);
-    section.list.append(segmentRow, formatRow);
-    this.root.append(section.root);
+    const changed = (): void => { host.save(); host.update(); };
+
+    for (const codec of CODECS) {
+      const section = group(text.codecs[codec]);
+      section.root.dataset.codec = codec;
+      const choices: Direction[] = codec === 'text' ? ['encode', 'decode', 'convert'] : ['encode', 'decode'];
+      const control = segmented(choices, direction => {
+        if (model.selectedCodec === codec && model.codecDirection === direction) {
+          host.openResult();
+          return;
+        }
+        model.selectedCodec = codec;
+        model.codecDirection = direction;
+        host.update();
+      });
+      control.setLabels(ui);
+      control.root.setAttribute('aria-label', text.codecs[codec]);
+      this.controls.set(codec, control);
+      const segmentRow = element('li', 'row segment-row');
+      segmentRow.append(control.root);
+      section.list.append(segmentRow);
+      this.root.append(section.root);
+
+      const addOption = (content: HTMLElement, direction?: Direction | 'text'): void => {
+        const row = element('li', 'row field-row');
+        row.append(content);
+        section.list.append(row);
+        this.options.push({ row, codec, ...(direction && { direction }) });
+      };
+      if (codec === 'unicode') {
+        const format = element('select');
+        const formats: readonly (readonly [EscapeFormat, string])[] = [
+          ['utf16', 'UTF-16'], ['swift', 'Swift'], ['uPlus', 'U+'], ['htmlHex', 'HTML Hexadecimal'], ['htmlDecimal', 'HTML Decimal'],
+        ];
+        for (const [value, label] of formats) format.append(option(value, label));
+        format.value = prefs.escapeFormat;
+        format.addEventListener('change', () => { prefs.escapeFormat = format.value as EscapeFormat; changed(); });
+        const mode = element('select');
+        for (const value of ['common', 'broad'] as const) mode.append(option(value, ui[value]));
+        mode.value = prefs.escapeMode;
+        mode.addEventListener('change', () => { prefs.escapeMode = mode.value as EscapeMode; changed(); });
+        addOption(field(ui.outputFormat, format), 'encode');
+        addOption(field(ui.decodeMode, mode), 'decode');
+      } else if (codec === 'text') {
+        const fields = byteFields(host, changed);
+        addOption(fields.text, 'text');
+        addOption(fields.convert, 'convert');
+      } else if (codec === 'json') {
+        const quoted = input('checkbox', 'checkbox');
+        quoted.checked = prefs.jsonQuoted;
+        quoted.addEventListener('change', () => { prefs.jsonQuoted = quoted.checked; changed(); });
+        addOption(field(ui.jsonQuoted, quoted, 'check-field'), 'encode');
+        addOption(element('p', 'row-detail codec-hint', ui.jsonHint), 'decode');
+      } else if (codec === 'base64') {
+        const urlSafe = input('checkbox', 'checkbox');
+        urlSafe.checked = prefs.base64URLSafe;
+        urlSafe.addEventListener('change', () => { prefs.base64URLSafe = urlSafe.checked; changed(); });
+        addOption(field(ui.base64URLSafe, urlSafe, 'check-field'), 'encode');
+      } else if (codec === 'emoji') {
+        const carrier = input('text', 'text-field');
+        carrier.value = model.emojiCarrier;
+        carrier.spellcheck = false;
+        carrier.autocomplete = 'off';
+        carrier.addEventListener('focus', () => carrier.select());
+        carrier.addEventListener('input', () => {
+          model.emojiCarrier = carrier.value;
+          const valid = isEmojiCarrier(carrier.value);
+          carrier.setAttribute('aria-invalid', String(!valid));
+          if (valid) {
+            prefs.emojiCarrier = carrier.value;
+            host.save();
+          }
+          host.update();
+        });
+        addOption(field(ui.emojiCarrier, carrier, 'carrier-field'), 'encode');
+        const format = element('select');
+        format.append(option('butler', 'Paul Butler'), option('badApple', 'Bad Apple'));
+        format.value = prefs.badApple ? 'badApple' : 'butler';
+        format.addEventListener('change', () => { prefs.badApple = format.value === 'badApple'; changed(); });
+        addOption(field(ui.emojiFormat, format));
+        addOption(element('p', 'row-detail codec-hint', ui.emojiHint));
+      } else {
+        addOption(element('p', 'row-detail codec-hint', text.codecHints[codec]));
+      }
+    }
   }
 
   update(): void {
-    const operation = this.host.model.escapeOperation;
-    if (this.selected === operation) return;
-    this.operation.select(operation, this.selected !== null);
-    this.formatField.hidden = operation !== 'encode';
-    this.modeField.hidden = operation !== 'decode';
-    this.selected = operation;
+    const { selectedCodec, codecDirection } = this.host.model;
+    if (selectedCodec === this.selected && codecDirection === this.direction) return;
+    for (const [codec, control] of this.controls) {
+      control.select(codec === selectedCodec ? codecDirection : null, this.selected === selectedCodec);
+    }
+    for (const { row, codec, direction } of this.options) {
+      const visible = direction === 'text' ? codecDirection !== 'convert' : !direction || direction === codecDirection;
+      row.hidden = codec !== selectedCodec || !visible;
+    }
+    this.selected = selectedCodec;
+    this.direction = codecDirection;
   }
 }

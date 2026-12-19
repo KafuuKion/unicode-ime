@@ -14,3 +14,8 @@ export function tagScalarCount(input: string): number {
     return value >= 0xe0020 && value <= 0xe007e;
   }).length;
 }
+
+/** Undo only the printable ASCII range mapped by toTagCharacters. */
+export function fromTagCharacters(input: string): string {
+  return input.replace(/[\u{E0020}-\u{E007E}]/gu, scalar => String.fromCharCode(scalar.codePointAt(0)! - 0xe0000));
+}

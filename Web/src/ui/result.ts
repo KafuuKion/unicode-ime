@@ -1,6 +1,6 @@
 // Pure result computation shared by the catalog previews, the results dock, and Full Result.
 import { COMBINING_EFFECTS } from '../core/combining.js';
-import { decodeEscapes, encodeEscapes } from '../core/escapes.js';
+import { applyCodec } from '../core/codecs.js';
 import type { HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS } from '../core/interleave.js';
 import { applyTransformation, type OperationOptions } from '../core/operations.js';
@@ -47,32 +47,53 @@ export function operationOptions(model: AppModel): OperationOptions {
   };
 }
 
+function codecTitle(model: AppModel, text: ReturnType<typeof messages>): string {
+  const { selectedCodec, codecDirection: direction, preferences: prefs } = model;
+  const ui = text.ui;
+  if (selectedCodec === 'text') {
+    if (direction === 'convert') {
+      const from = ui.byteFormats[prefs.sourceFormat];
+      const to = ui.byteFormats[prefs.targetFormat];
+      if (!prefs.transcode) return from + ' → ' + to;
+      if (prefs.sourceFormat === prefs.targetFormat) return prefs.sourceCharset + ' → ' + prefs.targetCharset;
+      const short = { hex: 'HEX', binary: 'BIN' };
+      return prefs.sourceCharset + ' ' + short[prefs.sourceFormat] + ' → ' + prefs.targetCharset + ' ' + short[prefs.targetFormat];
+    }
+    return ui.codecOperation(prefs.charset + ' ' + ui.byteFormats[prefs.byteFormat], ui[direction]);
+  }
+  return ui.codecOperation(text.codecs[selectedCodec], ui[direction]);
+}
+
 export function computeResult(model: AppModel, locale: LocaleId): Result {
-  const ui = messages(locale).ui;
+  const text = messages(locale);
+  const ui = text.ui;
   const target = model.target();
   const base = { scope: target.kind, error: null, issues: [] as readonly string[], tagCount: null, lang: null, hanDictionaryStatus: null };
   if (model.activeSection === 'styles') {
     const id = model.preferences.selectedStyle;
-    return { ...base, output: transformTextStyle(target.text, id), operation: messages(locale).styles[id] ?? ui.styleFallback };
+    return { ...base, output: transformTextStyle(target.text, id), operation: text.styles[id] ?? ui.styleFallback };
   }
-  if (model.activeSection === 'escapes') {
-    if (model.escapeOperation === 'encode') {
-      return { ...base, output: encodeEscapes(target.text, model.preferences.escapeFormat), operation: ui.encode };
-    }
-    const decoded = decodeEscapes(target.text, model.preferences.escapeMode);
-    return { ...base, output: decoded.output, operation: ui.decode, issues: decoded.issues.map(issue => escapeIssueMessage(locale, issue)) };
-  }
+  const codec = model.activeSection === 'escapes' ? model.selectedCodec : null;
   const id = model.selectedTransformation;
-  const operation = messages(locale).transformations[id]?.title ?? ui.transformationFallback;
-  if (id === 'hanConvert') {
-    const hanDictionaryStatus = model.hanDictionaryStatus;
-    if (hanDictionaryStatus) return { ...base, operation, output: '', hanDictionaryStatus };
-  }
+  const operation = codec ? codecTitle(model, text)
+    : text.transformations[id]?.title ?? ui.transformationFallback;
   try {
-    const output = applyTransformation(target.text, id, operationOptions(model));
+    if (codec) {
+      const { output, issues } = applyCodec(target.text, codec, model.codecDirection, {
+        ...model.preferences, emojiCarrier: model.emojiCarrier,
+      });
+      return {
+        ...base, output, operation,
+        issues: issues.map(issue => escapeIssueMessage(locale, issue)),
+        tagCount: codec === 'tag' && model.codecDirection === 'encode' ? tagScalarCount(output) : null,
+      };
+    }
+    if (id === 'hanConvert') {
+      const hanDictionaryStatus = model.hanDictionaryStatus;
+      if (hanDictionaryStatus) return { ...base, operation, output: '', hanDictionaryStatus };
+    }
     return {
-      ...base, output, operation,
-      tagCount: id === 'tag' ? tagScalarCount(output) : null,
+      ...base, output: applyTransformation(target.text, id, operationOptions(model)), operation,
       lang: id === 'hanConvert' ? hanLanguage[model.preferences.hanTo] : null,
     };
   } catch (error) {

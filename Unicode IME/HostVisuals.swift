@@ -7,6 +7,7 @@ import AppKit
 #endif
 
 enum HostVisuals {
+    static let resultCornerRadius: CGFloat = 26
     static var isSnow: Bool { SharedHostSettings.store.string(forKey: "host.appearance") != "liquidGlass" }
     static func color(_ light: UInt32, _ dark: UInt32) -> Color {
         func components(_ value: UInt32) -> (Double, Double, Double) {
@@ -223,6 +224,8 @@ struct HostResultActionRow: View {
 private struct HostResultOverlay<Expanded: View>: ViewModifier {
     @Binding var isPresented: Bool
     let namespace: Namespace.ID
+    let operation: String
+    let scope: String
     let expanded: () -> Expanded
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
@@ -236,8 +239,7 @@ private struct HostResultOverlay<Expanded: View>: ViewModifier {
                         .ignoresSafeArea()
                         .onTapGesture { isPresented = false }
                     VStack(spacing: 0) {
-                        HStack {
-                            Spacer()
+                        HostResultHeader(operation: operation, scope: scope) {
                             Button { isPresented = false } label: {
                                 Label("Close", systemImage: "xmark").labelStyle(.iconOnly).frame(width: 44, height: 44)
                             }
@@ -247,10 +249,11 @@ private struct HostResultOverlay<Expanded: View>: ViewModifier {
                             .accessibilityIdentifier("close-full-result")
                         }
                         expanded()
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 12)
                     }
-                    .padding(12)
                     .frame(maxWidth: 760)
-                    .hostGlassCard(cornerRadius: 26, blurScale: 1)
+                    .hostGlassCard(cornerRadius: HostVisuals.resultCornerRadius, blurScale: 1)
                     .matchedGeometryEffect(id: "result-pane", in: namespace, isSource: true)
                     .padding(20)
                     .accessibilityAddTraits(.isModal)
@@ -264,7 +267,15 @@ private struct HostResultOverlay<Expanded: View>: ViewModifier {
 }
 
 extension View {
-    func hostResultOverlay<Expanded: View>(isPresented: Binding<Bool>, namespace: Namespace.ID, @ViewBuilder expanded: @escaping () -> Expanded) -> some View {
-        modifier(HostResultOverlay(isPresented: isPresented, namespace: namespace, expanded: expanded))
+    func hostResultOverlay<Expanded: View>(
+        isPresented: Binding<Bool>,
+        namespace: Namespace.ID,
+        operation: String,
+        scope: String,
+        @ViewBuilder expanded: @escaping () -> Expanded
+    ) -> some View {
+        modifier(HostResultOverlay(
+            isPresented: isPresented, namespace: namespace, operation: operation, scope: scope, expanded: expanded
+        ))
     }
 }

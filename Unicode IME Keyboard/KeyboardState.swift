@@ -118,6 +118,33 @@ final class KeyboardState: ObservableObject {
             synchronizeActiveOperationParameters()
         }
     }
+    @Published var codecSettings: KeyboardCodecSettings {
+        didSet {
+            let oldValues = oldValue.storedValues
+            for (key, value) in codecSettings.storedValues where oldValues[key] != value {
+                defaults.set(value.base, forKey: key)
+            }
+            synchronizeActiveOperationParameters()
+        }
+    }
+    @Published var base64URLSafe: Bool {
+        didSet {
+            defaults.set(base64URLSafe, forKey: SharedKeyboardDefaults.base64URLSafe)
+            synchronizeActiveOperationParameters()
+        }
+    }
+    @Published private(set) var emojiCarrier: String {
+        didSet {
+            defaults.set(emojiCarrier, forKey: SharedKeyboardDefaults.emojiCarrier)
+            synchronizeActiveOperationParameters()
+        }
+    }
+    @Published var badApple: Bool {
+        didSet {
+            defaults.set(badApple, forKey: SharedKeyboardDefaults.badApple)
+            synchronizeActiveOperationParameters()
+        }
+    }
 
     @Published var includesDakutenLetters: Bool {
         didSet { defaults.set(includesDakutenLetters, forKey: SharedKeyboardDefaults.dakutenLetters) }
@@ -198,6 +225,10 @@ final class KeyboardState: ObservableObject {
         escapeMode = UnicodeEscapeMode(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.escapeMode) ?? ""
         ) ?? .common
+        codecSettings = KeyboardCodecSettings(defaults: defaults)
+        base64URLSafe = defaults.bool(forKey: SharedKeyboardDefaults.base64URLSafe)
+        emojiCarrier = Self.loadEmojiCarrier(from: defaults)
+        badApple = defaults.bool(forKey: SharedKeyboardDefaults.badApple)
         includesDakutenLetters = defaults.bool(forKey: SharedKeyboardDefaults.dakutenLetters)
         includesDakutenPunctuation = defaults.bool(forKey: SharedKeyboardDefaults.dakutenPunctuation)
         includesDakutenEmoji = defaults.bool(forKey: SharedKeyboardDefaults.dakutenEmoji)
@@ -300,6 +331,14 @@ final class KeyboardState: ObservableObject {
         escapeMode = UnicodeEscapeMode(
             rawValue: defaults.string(forKey: SharedKeyboardDefaults.escapeMode) ?? ""
         ) ?? .common
+        let storedCodecSettings = KeyboardCodecSettings(defaults: defaults)
+        if codecSettings != storedCodecSettings { codecSettings = storedCodecSettings }
+        let storedURLSafe = defaults.bool(forKey: SharedKeyboardDefaults.base64URLSafe)
+        if base64URLSafe != storedURLSafe { base64URLSafe = storedURLSafe }
+        let storedCarrier = Self.loadEmojiCarrier(from: defaults)
+        if emojiCarrier != storedCarrier { emojiCarrier = storedCarrier }
+        let storedBadApple = defaults.bool(forKey: SharedKeyboardDefaults.badApple)
+        if badApple != storedBadApple { badApple = storedBadApple }
         includesDakutenLetters = defaults.bool(forKey: SharedKeyboardDefaults.dakutenLetters)
         includesDakutenPunctuation = defaults.bool(forKey: SharedKeyboardDefaults.dakutenPunctuation)
         includesDakutenEmoji = defaults.bool(forKey: SharedKeyboardDefaults.dakutenEmoji)
@@ -563,7 +602,7 @@ final class KeyboardState: ObservableObject {
         switch operation {
         case .style(let style):
             selectedStyle = style
-        case .transformation, .unicodeEscape:
+        case .transformation, .codec:
             break
         }
     }
@@ -571,6 +610,20 @@ final class KeyboardState: ObservableObject {
     func regenerateZalgo() {
         zalgoSeed = UInt64.random(in: UInt64.min...UInt64.max)
         synchronizeActiveOperationParameters()
+    }
+
+    func useSelectionAsEmojiCarrier() {
+        let selection = proxy.selectedText ?? ""
+        guard UnicodeTransformer.isEmojiCarrier(selection) else {
+            notice = KeyboardText.errorDescription(TextCodecError.invalidEmoji)
+            return
+        }
+        emojiCarrier = selection
+        notice = nil
+    }
+
+    func resetEmojiCarrier() {
+        emojiCarrier = SharedKeyboardDefaults.defaultEmojiCarrier
     }
 
     private func refreshHanConversionDirection() {
@@ -604,11 +657,25 @@ final class KeyboardState: ObservableObject {
             activeOperation = .transformation(.fixedOverlay(combiningEffect))
         case .transformation(.han):
             activeOperation = .transformation(hanConversion)
-        case .unicodeEscape(.encode):
-            activeOperation = .unicodeEscape(.encode(escapeFormat))
-        case .unicodeEscape(.decode):
-            activeOperation = .unicodeEscape(.decode(escapeMode))
-        case .style, .transformation:
+        case .codec(.unicodeEncode):
+            activeOperation = .codec(.unicodeEncode(escapeFormat))
+        case .codec(.unicodeDecode):
+            activeOperation = .codec(.unicodeDecode(escapeMode))
+        case .codec(.textEncode):
+            activeOperation = .codec(codecSettings.textEncode)
+        case .codec(.textDecode):
+            activeOperation = .codec(codecSettings.textDecode)
+        case .codec(.byteConvert), .codec(.byteTranscode):
+            activeOperation = .codec(codecSettings.byteConversion)
+        case .codec(.jsonEncode):
+            activeOperation = .codec(codecSettings.jsonEncode)
+        case .codec(.base64Encode):
+            activeOperation = .codec(.base64Encode(urlSafe: base64URLSafe))
+        case .codec(.emojiEncode):
+            activeOperation = .codec(.emojiEncode(carrier: emojiCarrier, badApple: badApple))
+        case .codec(.emojiDecode):
+            activeOperation = .codec(.emojiDecode(badApple: badApple))
+        case .style, .transformation, .codec:
             break
         }
     }
@@ -754,6 +821,14 @@ final class KeyboardState: ObservableObject {
         let style = parsed.flatMap { KeyboardCatalog.displayStyles.contains($0) ? $0 : nil } ?? .sans
         if raw != style.rawValue { defaults.set(style.rawValue, forKey: SharedKeyboardDefaults.selectedStyle) }
         return style
+    }
+
+    private static func loadEmojiCarrier(from defaults: UserDefaults) -> String {
+        guard let carrier = defaults.string(forKey: SharedKeyboardDefaults.emojiCarrier),
+              UnicodeTransformer.isEmojiCarrier(carrier) else {
+            return SharedKeyboardDefaults.defaultEmojiCarrier
+        }
+        return carrier
     }
 
     private static func loadFavoriteOrder(from defaults: UserDefaults) -> [TextStyle] {

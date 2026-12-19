@@ -806,6 +806,28 @@ select option { color: CanvasText; background: Canvas; }
 .segment[aria-pressed="true"] { color: var(--tint); }
 .segment-row { padding: 12px 14px; }
 .field-row { padding: 2px 18px; }
+.carrier-field > .text-field { flex: 0 1 5rem; text-align: center; font-size: 22px; }
+.codec-hint { padding-block: 10px; }
+.byte-settings > * + * { border-block-start: 1px solid var(--hairline); }
+.byte-pair { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 0; }
+.byte-pair .field:last-child { grid-column: 3; }
+.byte-pair .field { min-inline-size: 0; gap: 8px; }
+.swap-bytes { color: var(--tint); }
+@media (max-width: 640px) {
+  .byte-pair { gap: 4px; }
+  .byte-pair .field { flex-direction: column; align-items: stretch; }
+  .byte-pair .field > select { max-inline-size: 100%; padding-inline: 10px 24px; background-position: right 6px center; }
+  .byte-pair .field-label { font-size: 14px; }
+  .byte-pair .swap-bytes { align-self: end; margin-block-end: 2px; }
+  [data-codec="text"] .segment { padding-inline: 2px; font-size: 14px; }
+}
+@media (max-width: 369px) {
+  .byte-pair { grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr); gap: 0; }
+  .byte-pair .swap-bytes { justify-self: center; }
+  .byte-pair .field > select { padding-inline-start: 6px; padding-inline-end: 18px; background-position: right 3px center; background-size: 14px; }
+  .byte-pair .field-label { font-size: 13px; }
+  :lang(ja) [data-codec="text"] .segment { font-size: 13px; }
+}
 
 .pill-button {
   position: relative;
@@ -836,8 +858,22 @@ select option { color: CanvasText; background: Canvas; }
   grid-template-areas: "head actions" "messages messages" "output output";
   align-items: center;
   column-gap: 12px;
-  padding: 10px;
+  padding: 0;
   border-radius: var(--radius-l);
+  background: var(--glass-sheen), color-mix(in srgb, var(--dock-tint) 78%, var(--canvas));
+}
+/* The tint shares the header's grid row and follows its height at any text size.
+   Only the top corners round off, so the glass rim and balloon remain intact. */
+:is(.result-dock, .full-result)::before {
+  content: "";
+  grid-area: 1 / 1 / 2 / -1;
+  align-self: stretch;
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: linear-gradient(108deg in srgb, color-mix(in srgb, var(--accent) 27%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+  border-block-end: 1px solid color-mix(in srgb, var(--tint) 20%, transparent);
+  pointer-events: none;
 }
 .result-dock {
   position: sticky;
@@ -850,14 +886,29 @@ select option { color: CanvasText; background: Canvas; }
 @keyframes dock-in {
   from { opacity: 0; translate: 0 18px; scale: .985; }
 }
-.result-head { grid-area: head; min-inline-size: 0; padding-inline-start: 12px; }
-.result-messages { grid-area: messages; display: grid; gap: 6px; padding: 8px 12px 0; }
+.result-head { grid-area: head; min-inline-size: 0; padding: 10px 0 10px 20px; }
+.result-messages { grid-area: messages; display: grid; gap: 6px; padding: 10px 20px; overflow-wrap: anywhere; }
 .result-notes { display: grid; gap: 6px; }
 .result-output { grid-area: output; }
-.result-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
+.result-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 0; }
 
 .result-title { display: flex; align-items: center; gap: 8px; min-inline-size: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-.result-operation { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: color-mix(in srgb, var(--tint) 68%, var(--ink));
+}
+.result-label .icon { inline-size: 19px; block-size: 19px; }
+.result-label::after {
+  content: "";
+  block-size: 16px;
+  inline-size: 1px;
+  margin-inline: 5px 3px;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+}
+.result-operation { min-inline-size: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .result-scope {
   flex: none;
   padding: 2px 9px;
@@ -875,17 +926,15 @@ select option { color: CanvasText; background: Canvas; }
 .result-message.error { color: var(--danger); font-weight: 600; }
 .result-message.warning { color: var(--warning); }
 
-/* The output sits in a recessed well, concentric with the glass around it. */
+/* One continuous reading surface below the tinted title bar. */
 .result-output {
   align-self: stretch;
   min-inline-size: 0;
-  min-block-size: 48px;
-  max-block-size: 8.5rem;
-  margin: 8px 0 0;
-  padding: 10px 14px 12px;
-  border-radius: 14px;
-  background: var(--tray);
-  box-shadow: var(--recess-soft);
+  min-block-size: 56px;
+  max-block-size: 9rem;
+  margin: 0;
+  padding: 13px 20px 16px;
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
   overflow: auto;
   overscroll-behavior: contain;
   font: 400 19px/1.42 var(--font);
@@ -894,7 +943,7 @@ select option { color: CanvasText; background: Canvas; }
   scrollbar-width: thin;
 }
 .result-output:empty::before { content: attr(data-empty); color: var(--ink-3); font-size: 17px; }
-.result-output:focus-visible { outline-offset: 2px; }
+.result-output:focus-visible { outline-offset: -4px; }
 
 .action-button {
   position: relative;
@@ -1157,9 +1206,13 @@ select option { color: CanvasText; background: Canvas; }
     overscroll-behavior: contain;
     transition: transform 320ms var(--spring);
   }
-  .result-head { padding: 4px 12px 0; }
-  .result-output { max-block-size: 7rem; font-size: 18px; border-radius: 18px; }
-  .result-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-block-start: 10px; }
+  .result-head { padding: 11px 18px; }
+  .result-title { font-size: 14px; gap: 7px; }
+  .result-label { gap: 5px; }
+  .result-label::after { margin-inline: 4px 2px; }
+  .result-messages { padding: 9px 18px; }
+  .result-output { min-block-size: 48px; max-block-size: 7rem; padding: 12px 18px; font-size: 18px; border-radius: 0; }
+  .result-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 10px 10px; }
   .result-actions .action-button { inline-size: 100%; }
   .result-actions .action-copy { justify-self: stretch; }
 
@@ -1199,10 +1252,11 @@ select option { color: CanvasText; background: Canvas; }
   .app-shell.keyboard-open .result-dock {
     max-block-size: min(220px, max(130px, calc(var(--visible-viewport-height) - 150px)));
     transform: translateY(calc(var(--mobile-shelf-height) + 12px));
-    padding-block: 6px;
   }
-  .app-shell.keyboard-open .result-dock .result-output { max-block-size: 5.5rem; margin-block-start: 6px; padding-block: 6px 8px; }
-  .app-shell.keyboard-open .result-dock .result-actions { padding-block-start: 6px; }
+  /* Compact the contents only. The tinted grid row must always touch the glass rim. */
+  .app-shell.keyboard-open .result-dock .result-actions { padding-block-end: 8px; }
+  .app-shell.keyboard-open .result-dock .result-output { min-block-size: 40px; max-block-size: 5.5rem; padding-block: 8px; }
+  .app-shell.keyboard-open .result-dock .result-head { padding-block: 8px; }
   .app-shell.keyboard-open .result-actions .action-button { min-block-size: 40px; }
   .app-shell.keyboard-open .settings { max-block-size: calc(var(--visible-viewport-height) - 20px); transform: translateY(calc(var(--mobile-shelf-height) + 12px)); }
   .app-shell.keyboard-open .notices { transform: translateY(calc(var(--mobile-shelf-height) + 12px)); }
@@ -1405,6 +1459,8 @@ select option { color: CanvasText; background: Canvas; }
   .icon { forced-color-adjust: auto; }
   .nav-item[aria-current="page"], .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
   .nav-item[aria-current="page"] .icon { color: HighlightText; }
+  :is(.result-dock, .full-result)::before { background: Canvas; border-color: CanvasText; }
+  .result-label::after { background: CanvasText; }
   .row.selected { outline: 2px solid Highlight; outline-offset: -2px; }
   .row-check { color: Highlight; }
   .checkbox, .switch, .slider { appearance: auto; -webkit-appearance: auto; background: none; box-shadow: none; }

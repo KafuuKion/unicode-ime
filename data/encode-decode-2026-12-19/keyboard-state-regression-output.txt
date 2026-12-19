@@ -1,0 +1,178 @@
+Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. The shipped Han conversion tables are copied beside the probe to exercise the non-SwiftPM resource lookup. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.
+
+PASS: Controller disappearance cancels transient interactions (source wiring check only)
+PASS: Delete key disappearance cancels transient interactions (source wiring check only)
+PASS: Space key disappearance cancels transient interactions (source wiring check only)
+PASS: Host textWillChange checks document identity after proxy update (source wiring check only)
+PASS: Fresh keyboard Zalgo defaults match Web
+PASS: Fresh keyboard interleave defaults match Web
+PASS: Fresh keyboard overlay defaults match Web
+PASS: Fresh keyboard Han conversion defaults to Mainland China to Taiwan without regional terms
+PASS: Fresh keyboard escape defaults match Web
+PASS: Fresh keyboard dakuten defaults match Web
+PASS: Field preview is created
+PASS: Preview captures document identifier
+PASS: Preview captures original context
+PASS: Unchanged preview applies successfully
+PASS: Valid confirmation records successful operation
+PASS: Successful confirmation is cleared
+PASS: Changed text is preserved without deletion
+PASS: Changed text cancels preview without marking success
+PASS: Changed text prompts a new Apply
+PASS: Escape encoding previews the decomposed spelling
+PASS: A canonically equivalent edit invalidates confirmation without deletion
+PASS: Context refresh dismisses a preview after an exact-scalar change
+PASS: Identical text in a different document is preserved
+PASS: Changed document prompts a new Apply
+PASS: Moved cursor is preserved without replacement
+PASS: Changed selection invalidates field preview
+PASS: Context refresh proactively clears stale preview
+PASS: Confirm after invalidation remains a no-op
+PASS: Canceled field preview cannot be applied
+PASS: Empty sentence begins automatically shifted
+PASS: One Shift tap turns off automatic uppercase
+PASS: Double Shift tap locks caps from automatic uppercase
+PASS: One Shift tap unlocks caps
+PASS: Double Shift tap locks caps from unshifted state
+PASS: Manual caps lock still unlocks with one tap
+PASS: Typing between Shift taps does not enable caps lock
+PASS: Separated Shift taps remain single taps
+PASS: Shift still selects Option Shift layer
+PASS: Shift still returns to Option layer
+PASS: Immediate cancellation stops repeat and inserts no stray space
+PASS: Canceled space hold never moves the cursor
+PASS: Active long space press still moves the cursor
+PASS: Cancellation exits active cursor mode without insertion or further movement
+PASS: A normal short space press inserts exactly one space
+PASS: Holding Delete still performs repeated deletion
+PASS: Unified cancellation stops an already repeating Delete task
+PASS: Same document identifier does not cancel gestures
+PASS: Normal same-field text refresh permits repeated deletion
+PASS: Changed document identifier cancels active gestures immediately
+PASS: Same text in a new field receives no deletion or stray space
+PASS: New field cursor is preserved
+PASS: Context refresh cancels a space press after a field switch
+PASS: Repeat loop rejects a new field before any deletion without a host callback
+PASS: Space end rejects a new field without a host callback
+PASS: Web's five text-style families are exposed
+PASS: All 33 Web styles appear once
+PASS: Width and Tag leave the text-style catalog
+PASS: Six transformation groups and 15 operations are exposed
+PASS: Width group includes both widths and both Kana scripts
+PASS: Current Web behavior for Halfwidth
+PASS: Current Web behavior for Fullwidth
+PASS: Current Web behavior for Hiragana
+PASS: Current Web behavior for Katakana
+PASS: The Han region pickers can use all five regions
+PASS: Han preview converts the exposed text with regional terms off
+PASS: Changing regional terms updates the active Han conversion
+PASS: A Japanese target disables and clears the displayed regional terms setting
+PASS: Unsupported regional terms are turned off in the active operation
+PASS: An identical source and target preserve the input without regional terms
+PASS: Returning to a supported direction leaves regional terms off
+PASS: Copy Han result preserves the host text
+PASS: Han conversion waits for Field confirmation
+PASS: Host edits invalidate a Han Field confirmation
+PASS: Confirmed Han conversion replaces the exposed Field
+PASS: Keyboard Han conversion settings survive a new state
+PASS: Changing both regions updates the preview in the reverse direction
+PASS: Repeat reuses the last confirmed Han direction and regional terms
+PASS: Read-only result preview uses the current operation
+PASS: Preview does not edit host text
+PASS: Style row previews use current exposed text
+PASS: Copy Result writes the conversion without replacing the host input
+PASS: New conversions retain Field confirmation
+PASS: Confirmed new conversion replaces exposed text
+PASS: Halfwidth Kana receives combining dakuten as on Web
+PASS: Saved favorites retain insertion order and drop duplicate entries
+PASS: Removing and re-adding a favorite appends it
+PASS: Favorite insertion order is persisted for the host
+PASS: Favorites leave their family card
+PASS: Malformed escape fragments produce warnings rather than a fatal conversion
+PASS: Tolerant decoding preserves invalid fragments and decodes the later valid escape
+PASS: Preview retains complete tolerant output alongside warnings
+PASS: Copy accepts a decoded result with warnings without editing the host
+PASS: Warnings never bypass Field replacement confirmation
+PASS: Confirmed tolerant result replaces the exposed Field
+PASS: A changed host field still invalidates a tolerant-decoding confirmation
+PASS: Backwards style previews read the last 240 UTF16 units as on Web
+PASS: Copy Result uses the entire target rather than its row preview
+PASS: Head preview never includes a split high surrogate
+PASS: Tail preview never includes a split low surrogate
+PASS: Preview cache distinguishes canonically equivalent spellings by exact bytes
+PASS: Preview cache safely reuses an unchanged immutable buffer
+PASS: Dynamic Chinese catalog titles load from the selected language bundle
+PASS: Dynamic Japanese catalog titles load from the selected language bundle
+PASS: Explicit English never falls back to an otherwise Chinese bundle
+PASS: System mode respects the bundle's selected localization
+PASS: The Han conversion catalog title is localized in Chinese
+PASS: Han regions are localized in Japanese
+PASS: Explicit English uses the source label for Han regional terms
+PASS: Dynamic escape-operation titles have localized format templates
+PASS: Localized Unicode warnings preserve the exact invalid fragment
+PASS: Removed style fullwidth migrates to Sans on initialization
+PASS: Initialization persists the migrated style
+PASS: Legacy width and Tag favorites are removed and the remaining insertion order is persisted
+PASS: Reload sanitizes legacy style choices and favorites from the shared host settings
+PASS: Removed style tag migrates to Sans on initialization
+PASS: Initialization persists the migrated style
+PASS: Legacy width and Tag favorites are removed and the remaining insertion order is persisted
+PASS: Reload sanitizes legacy style choices and favorites from the shared host settings
+PASS: Previous panel preference is preserved
+PASS: Default codec settings
+PASS: Round trip unicodeEncode(probe.UnicodeEscapeFormat.utf16)
+PASS: Round trip base64Encode(urlSafe: false)
+PASS: Round trip base64Encode(urlSafe: true)
+PASS: Round trip idnEncode
+PASS: Round trip brailleEncode
+PASS: Round trip tagEncode
+PASS: Round trip percentEncode
+PASS: Round trip emojiEncode(carrier: "🍎", badApple: false)
+PASS: Round trip emojiEncode(carrier: "👩🏽‍💻", badApple: true)
+PASS: URL-safe setting updates selected codec and is persisted
+PASS: Explicit compound emoji selection updates current codec
+PASS: Multiple selected emoji preserve current carrier and report error
+PASS: Keyboard reloads host format and carrier
+PASS: Reset restores default carrier and preserves format
+PASS: Invalid Base64 cannot apply
+PASS: Codec uses existing Field confirmation
+PASS: Codec Field confirmation rejects a new document
+PASS: Tag preserves non-ASCII characters
+PASS: Apply cannot erase a whitespace-only selection
+PASS: Chinese codec title
+PASS: Japanese emoji title
+PASS: Text encode and decode default to UTF-8 hexadecimal
+PASS: Byte conversion defaults to hexadecimal to binary without transcoding
+PASS: Transcoding defaults to UTF-8 to GBK
+PASS: JSON encode defaults to including outer double quotes
+PASS: Text encoding combines the selected charset and byte format
+PASS: Text decoding uses the same charset and format
+PASS: Byte conversion passes through arbitrary bytes without text validation
+PASS: Byte conversion supports binary to hexadecimal
+PASS: Transcoding supports the same byte format with different charsets
+PASS: Transcoding validates bytes against the source charset
+PASS: Text encoding refuses unrepresentable characters
+PASS: Text decoding refuses incomplete hexadecimal bytes
+PASS: Byte conversion refuses incomplete binary bytes
+PASS: Enabling transcoding updates the selected byte conversion
+PASS: Disabling transcoding updates the selected byte conversion
+PASS: Text settings update the active encoding and persist using shared raw values
+PASS: Editing one keyboard preference preserves newer host values for other settings
+PASS: Reload updates the selected text encode parameters from the host
+PASS: Reload uses every shared byte conversion setting
+PASS: Shared codec settings survive creating a new keyboard state
+PASS: Unrecognized shared charset falls back to UTF-8 and updates the active decoder
+PASS: Text encoding previews the exact bytes before Field replacement
+PASS: Confirmed Field replacement uses the chosen text encoding
+PASS: Repeat preserves the last confirmed charset and format
+PASS: JSON decoder auto-detects quoted setting true
+PASS: JSON decoder auto-detects quoted setting false
+PASS: JSON quote setting updates the active encoder and persists
+PASS: Malformed JSON escapes are reported
+PASS: Valid empty JSON decoding cannot replace a selection
+PASS: An empty JSON result leaves the clipboard unchanged
+PASS: Chinese byte conversion label
+PASS: Japanese JSON title
+PASS: Chinese byte syntax diagnostic
+PASS: Japanese JSON syntax diagnostic
+State regression: 171 checks, 0 failures
