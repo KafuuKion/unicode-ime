@@ -3,7 +3,7 @@ import { isHanReady, prepareHanConversion, restoreHanConversion } from '../core/
 import type { TransformationId } from '../core/operations.js';
 import { loadPreferences, type Preferences } from './preferences.js';
 
-export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji';
+export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art';
 export interface Selection { readonly start: number; readonly end: number; readonly revision: number; }
 interface Snapshot { readonly text: string; readonly action: string; }
 export type HanDictionaryStatus = 'unloaded'|'checking'|'loading'|'failed';

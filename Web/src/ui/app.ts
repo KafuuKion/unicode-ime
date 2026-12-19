@@ -1,20 +1,32 @@
 // Application shell: owns the model, wires navigation, the editor, the catalog, results, and overlays.
 // Views own their nodes and update in place; this class only routes state between them.
+import type { ArtPage } from '../art/page.js';
 import { downloadAllHanDictionaries } from '../core/han.js';
 import type { KaomojiPage } from '../kaomoji/page.js';
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
-import { button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, moveIndicator, reducedMotion, setIconLabel, type IconName } from './dom.js';
+import { button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setIconLabel } from './dom.js';
 import { LayoutSync } from './layout.js';
+import { SectionNavigation } from './navigation.js';
 import { Toast, UpdateController } from './notices.js';
 import { computeResult } from './result.js';
 import { FullResult, ResultSurface } from './results.js';
 import { SettingsPanel } from './settings.js';
 
-const SECTIONS: readonly SectionId[] = ['styles', 'transformations', 'escapes', 'kaomoji'];
-const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji'>, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code' };
+type StandaloneSection = 'kaomoji' | 'art';
+
+function isStandalone(section: SectionId): section is StandaloneSection {
+  return section === 'kaomoji' || section === 'art';
+}
+
+function sectionFromHash(hash: string): StandaloneSection | null {
+  if (hash === '#kaomoji') return 'kaomoji';
+  if (hash === '#art') return 'art';
+  return null;
+}
+
 // The canvas of each design, which the status bar continues; index.html restores the same pair at startup.
 const THEME_COLORS = {
   liquidGlass: { light: '#edf3f2', dark: '#141b1b' },
@@ -65,18 +77,15 @@ function brandMark(): SVGSVGElement {
   return svg;
 }
 
-interface NavEntry {
-  readonly section: SectionId;
-  readonly control: HTMLButtonElement;
-  readonly full: HTMLSpanElement;
-  readonly short: HTMLSpanElement;
-}
-
 export class UnicodeImeApp implements CatalogHost {
   readonly model = new AppModel();
   private readonly navigation = element('aside', 'navigation');
-  private readonly sections = element('nav', 'sections');
-  private readonly navEntries: NavEntry[] = [];
+  private readonly sections = new SectionNavigation(section => this.setSection(section), open => {
+    if (open) this.settings.setOpen(false);
+    this.syncOverlays();
+  });
+  private readonly panelScrim = element('div', 'scrim settings-scrim');
+  private readonly showScrim = layerVisibility(this.panelScrim);
   private readonly settingsTrigger = button('', () => this.settings.setOpen(!this.settings.isOpen), 'settings-trigger');
   private readonly settingsTriggerLabel = element('span', 'nav-label');
   private readonly main = element('main', 'main');
@@ -96,6 +105,13 @@ export class UnicodeImeApp implements CatalogHost {
   private readonly libraryTools = element('div', 'kaomoji-tools');
   private kaomoji: KaomojiPage | null = null;
   private libraryLoading = false;
+  private readonly art = element('section', 'art-page');
+  private readonly artTools = element('div', 'art-tools');
+  private readonly artMessage = element('p', 'section-label');
+  private readonly artRetry = button('', () => void this.loadArt(), 'pill-button');
+  private artPage: ArtPage | null = null;
+  private artStatus: 'idle' | 'loading' | 'failed' = 'idle';
+  private editorSection: Exclude<SectionId, StandaloneSection> = 'styles';
   private editorScroll = 0;
   private readonly dock = element('section', 'result-dock glass');
   private readonly dockSurface: ResultSurface;
@@ -147,7 +163,10 @@ export class UnicodeImeApp implements CatalogHost {
         await this.restoreHanResult(true);
       },
       hideUpdate: () => this.updates.setVisible(false),
-      changed: () => this.syncOverlays(),
+      changed: open => {
+        if (open) this.sections.close();
+        this.syncOverlays();
+      },
       fallbackFocus: () => this.settingsTrigger,
     });
     this.updates = new UpdateController({
@@ -158,9 +177,12 @@ export class UnicodeImeApp implements CatalogHost {
     this.build();
     this.applyTheme(this.model.preferences.theme, false);
     this.applyAppearance(this.model.preferences.appearance);
-    if (location.hash === '#kaomoji') this.model.activeSection = 'kaomoji';
+    this.model.activeSection = sectionFromHash(location.hash) ?? this.model.activeSection;
     this.localize();
-    new LayoutSync(this.root, this.navigation, this.dock, () => this.dock.classList.remove('presenting'), () => this.full.relayout());
+    new LayoutSync(this.root, this.navigation, this.dock, keyboard => {
+      this.dock.classList.remove('presenting');
+      if (keyboard) this.sections.close();
+    }, () => this.full.relayout());
   }
 
   attachServiceWorker(registration: ServiceWorkerRegistration): void {
@@ -191,28 +213,16 @@ export class UnicodeImeApp implements CatalogHost {
     this.root.className = 'app-shell';
     const brand = element('div', 'brand');
     brand.append(brandMark(), element('span', 'visually-hidden', 'Unicode IME'));
-    this.sections.append(element('span', 'indicator'));
-    this.sections.style.setProperty('--n', String(SECTIONS.length));
-    for (const section of SECTIONS) {
-      const full = element('span', 'nav-label full');
-      const short = element('span', 'nav-label short');
-      const control = button('', () => this.setSection(section), 'nav-item');
-      control.dataset.section = section;
-      const mark = section === 'kaomoji' ? element('span', 'icon icon-kaomoji', '|ω･)') : icon(SECTION_ICONS[section]);
-      mark.setAttribute('aria-hidden', 'true');
-      control.append(mark, full, short);
-      this.sections.append(control);
-      this.navEntries.push({ section, control, full, short });
-    }
     this.settingsTrigger.dataset.settingsTrigger = '';
     this.settingsTrigger.setAttribute('aria-controls', 'settings');
     this.settingsTrigger.setAttribute('aria-expanded', 'false');
     this.settingsTrigger.append(icon('settings'), this.settingsTriggerLabel);
-    this.navigation.append(brand, this.sections, this.settingsTrigger);
+    this.navigation.append(brand, this.sections.root, this.sections.popup, this.settingsTrigger);
 
     const header = element('header', 'page-header');
     this.toolbar.append(this.undoButton, this.redoButton, this.scrollBottomButton);
-    header.append(this.title, this.toolbar, this.libraryTools);
+    header.append(this.title, this.toolbar, this.libraryTools, this.artTools);
+    this.artMessage.setAttribute('role', 'status');
     this.buildEditor();
     this.dock.setAttribute('aria-labelledby', 'result-title');
     this.dock.addEventListener('pointerdown', event => {
@@ -220,15 +230,24 @@ export class UnicodeImeApp implements CatalogHost {
       if (isTextInputTarget(document.activeElement) && event.target instanceof Element && event.target.closest('button')) event.preventDefault();
     });
     this.dock.addEventListener('animationend', event => { if (event.animationName === 'dock-in') this.dock.classList.remove('presenting'); });
-    this.main.append(header, this.editor, this.catalog, this.dock, this.library);
+    this.main.append(header, this.editor, this.catalog, this.dock, this.library, this.art);
 
     const notices = element('div', 'notices');
     notices.append(this.updates.root, this.toast.root);
-    this.root.append(element('div', 'scroll-edge'), this.navigation, this.main, this.full.scrim, this.full.dialog, this.settings.scrim, this.settings.root, notices);
+    this.panelScrim.addEventListener('click', () => {
+      if (this.sections.isOpen) this.sections.close(true);
+      else this.settings.setOpen(false);
+    });
+    this.root.append(element('div', 'scroll-edge'), this.navigation, this.main, this.full.scrim, this.full.dialog, this.panelScrim, this.settings.root, notices);
 
     document.addEventListener('keydown', event => this.keyDown(event));
+    window.addEventListener('hashchange', () => {
+      const section = sectionFromHash(location.hash);
+      if (section) this.setSection(section, false);
+      else if (!location.hash && isStandalone(this.model.activeSection)) this.setSection(this.editorSection, false);
+    });
     document.addEventListener('paste', event => {
-      if (this.model.activeSection === 'kaomoji' || isEditableTarget(event.target)) return;
+      if (isStandalone(this.model.activeSection) || isEditableTarget(event.target)) return;
       const value = event.clipboardData?.getData('text/plain');
       if (value === undefined) return;
       event.preventDefault();
@@ -357,20 +376,25 @@ export class UnicodeImeApp implements CatalogHost {
     const section = this.model.activeSection;
     if (this.shownSection !== section) {
       const browsing = section === 'kaomoji';
+      const artOpen = section === 'art';
+      const standalone = isStandalone(section);
       this.root.classList.toggle('browsing', browsing);
-      this.editor.hidden = this.catalog.hidden = this.dock.hidden = this.toolbar.hidden = browsing;
+      this.root.classList.toggle('art-open', artOpen);
+      this.editor.hidden = this.catalog.hidden = this.dock.hidden = this.toolbar.hidden = standalone;
       this.library.hidden = this.libraryTools.hidden = !browsing;
+      this.art.hidden = this.artTools.hidden = !artOpen;
+      if (this.shownSection === 'art' || artOpen) this.artPage?.setActive(artOpen);
       const animate = this.shownSection !== null;
       this.shownSection = section;
       this.title.textContent = this.text.ui.sections[section];
-      for (const entry of this.navEntries) {
-        if (entry.section === section) entry.control.setAttribute('aria-current', 'page');
-        else entry.control.removeAttribute('aria-current');
-      }
-      moveIndicator(this.sections, SECTIONS.indexOf(section), animate);
+      this.sections.setCurrent(section, animate);
     }
     if (section === 'kaomoji') {
       if (!this.kaomoji && !this.libraryLoading) void this.loadLibrary();
+      return;
+    }
+    if (section === 'art') {
+      if (this.artStatus === 'idle' && !this.artPage) void this.loadArt();
       return;
     }
     let view = this.views.get(section);
@@ -400,12 +424,14 @@ export class UnicodeImeApp implements CatalogHost {
   private syncOverlays(): void {
     const settings = this.settings.isOpen;
     const result = this.full.dialog.open;
-    for (const node of [this.editor, this.catalog, this.dock, this.library, this.libraryTools]) node.inert = settings || result;
-    this.full.dialog.inert = settings;
+    const panel = settings || this.sections.isOpen;
+    this.showScrim(panel);
+    for (const node of [this.editor, this.catalog, this.dock, this.library, this.libraryTools, this.art, this.artTools]) node.inert = panel || result;
+    this.full.dialog.inert = panel;
     this.dock.classList.toggle('concealed', result);
     this.settingsTrigger.setAttribute('aria-expanded', String(settings));
-    this.root.classList.toggle('overlay-open', settings || result);
-    if (result && this.model.activeSection !== 'kaomoji') this.full.surface.render(computeResult(this.model, this.locale), this.text, this.model.draft);
+    this.root.classList.toggle('overlay-open', panel || result);
+    if (result && !isStandalone(this.model.activeSection)) this.full.surface.render(computeResult(this.model, this.locale), this.text, this.model.draft);
   }
 
   private async loadLibrary(): Promise<void> {
@@ -424,20 +450,55 @@ export class UnicodeImeApp implements CatalogHost {
     }
   }
 
-  private setSection(section: SectionId): void {
-    const same = this.model.activeSection === section;
+  private async loadArt(): Promise<void> {
+    if (this.artStatus === 'loading') return;
+    this.artStatus = 'loading';
+    this.localizeArtStatus();
+    this.art.replaceChildren(this.artMessage);
+    try {
+      const { mount } = await import('../art/page.js');
+      const page = await mount(this.art, this.artTools, (text: string, error?: boolean) => this.toast.show(text, error));
+      this.artMessage.remove();
+      page.localize(this.locale);
+      page.setActive(this.model.activeSection === 'art');
+      this.artPage = page;
+      this.artStatus = 'idle';
+    } catch {
+      this.artTools.replaceChildren();
+      this.artStatus = 'failed';
+      this.localizeArtStatus();
+      this.art.replaceChildren(this.artMessage, this.artRetry);
+    }
+  }
+
+  private localizeArtStatus(): void {
+    const ui = this.text.ui;
+    this.artMessage.textContent = this.artStatus === 'failed' ? ui.artError : ui.artLoading;
+    this.artRetry.textContent = ui.artRetry;
+  }
+
+  private setSection(section: SectionId, updateUrl = true): void {
+    const previous = this.model.activeSection;
+    const same = previous === section;
+    this.sections.close();
     this.settings.setOpen(false);
-    const returning = this.model.activeSection === 'kaomoji' && !same;
-    if (section === 'kaomoji' && !same) this.editorScroll = window.scrollY;
+    const standalone = isStandalone(section);
+    const wasStandalone = isStandalone(previous);
+    const focus = document.activeElement;
+    if (!same && (standalone || wasStandalone) && (this.main.contains(focus) || this.full.dialog.contains(focus))) {
+      this.sections.focusSection(section);
+    }
+    if (standalone && !wasStandalone) this.editorScroll = window.scrollY;
+    if (!standalone) this.editorSection = section;
     this.model.activeSection = section;
-    if (!same && (section === 'kaomoji' || returning)) {
+    if (updateUrl && !same && (standalone || wasStandalone)) {
       const url = new URL(location.href);
-      url.hash = section === 'kaomoji' ? 'kaomoji' : '';
+      url.hash = standalone ? section : '';
       window.history.replaceState(window.history.state, '', url);
     }
     this.restoreHanResult();
-    if (returning) window.scrollTo(0, this.editorScroll);
-    if (section === 'kaomoji') {
+    if (!standalone && wasStandalone) window.scrollTo(0, this.editorScroll);
+    if (standalone && (!same || section === 'kaomoji')) {
       this.full.close();
       window.scrollTo(0, 0);
       if (same) this.kaomoji?.toStart();
@@ -448,14 +509,7 @@ export class UnicodeImeApp implements CatalogHost {
     document.documentElement.lang = this.locale;
     document.title = 'Unicode IME';
     this.navigation.setAttribute('aria-label', ui.applicationSections);
-    this.sections.setAttribute('aria-label', ui.applicationSections);
-    for (const entry of this.navEntries) {
-      // Touch shows the short label under the symbol; a fine pointer widens the rail to the full name.
-      // Either way the name is visible, so there is no tooltip.
-      entry.full.textContent = ui.sections[entry.section];
-      entry.short.textContent = ui.mobileSections[entry.section];
-      entry.control.setAttribute('aria-label', ui.sections[entry.section]);
-    }
+    this.sections.localize(ui);
     this.settingsTriggerLabel.textContent = ui.settings;
     this.settingsTrigger.setAttribute('aria-label', ui.settings);
     setIconLabel(this.undoButton, ui.undo);
@@ -471,6 +525,8 @@ export class UnicodeImeApp implements CatalogHost {
     this.settings.localize();
     this.updates.localize();
     this.kaomoji?.localize(this.locale);
+    this.artPage?.localize(this.locale);
+    this.localizeArtStatus();
     // Catalog views bake localized names into their rows; rebuild them for the new language.
     this.views.clear();
     this.update();
@@ -530,6 +586,11 @@ export class UnicodeImeApp implements CatalogHost {
     window.scrollTo({ top: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight), behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   private keyDown(event: KeyboardEvent): void {
+    if (this.sections.dismissOnEscape(event)) return;
+    if (this.sections.isOpen) {
+      containTab(event, [this.navigation, this.toolbar]);
+      return;
+    }
     // Overlays keep navigation and the toolbar reachable, so Tab cycles through those plus the overlay.
     const overlay = this.settings.isOpen ? this.settings.root : this.full.isOpen ? this.full.dialog : null;
     if (overlay) {
@@ -541,7 +602,7 @@ export class UnicodeImeApp implements CatalogHost {
       }
       if (containTab(event, [this.navigation, this.toolbar, overlay])) return;
     }
-    if (this.model.activeSection === 'kaomoji' || !(event.metaKey || event.ctrlKey)) return;
+    if (isStandalone(this.model.activeSection) || !(event.metaKey || event.ctrlKey)) return;
     if (event.target !== this.textarea && isEditableTarget(event.target)) return;
     const key = event.key.toLowerCase();
     if (key === 'z') {

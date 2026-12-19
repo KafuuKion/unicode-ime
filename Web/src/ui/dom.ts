@@ -57,6 +57,8 @@ const ICON_PATHS = {
   terminal: ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z', 'm7 9 3 3-3 3m6 0h4'],
   swap: ['M4 8h16m-4-4 4 4-4 4', 'M20 16H4m4-4-4 4 4 4'],
   code: ['m8.5 7-5 5 5 5M15.5 7l5 5-5 5', 'm13.5 4.5-3 15'],
+  art: ['M5 4.5h14A1.5 1.5 0 0 1 20.5 6v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z', 'm6 15.5 3.5-5 3 4 2-2.5 3.5 3.5M15.75 8.5h.01'],
+  more: ['M5 12h.01m6.99 0h.01m6.99 0h.01'],
   // Six-tooth gear generated on a 60° grid so every tooth and fillet is identical.
   settings: ['M12 9.25a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 1 1 0-5.5Z', 'M10.03 4.05Q10.08 2.95 11.18 2.95L12.82 2.95Q13.92 2.95 13.97 4.05L13.98 4.4Q14.02 5.4 14.66 5.68L15.45 6.02L16.14 6.54Q16.71 6.95 17.59 6.49L17.9 6.32Q18.87 5.81 19.42 6.76L20.25 8.19Q20.8 9.14 19.87 9.73L19.57 9.91Q18.72 10.45 18.8 11.15L18.9 12L18.8 12.85Q18.72 13.55 19.57 14.09L19.87 14.27Q20.8 14.86 20.25 15.81L19.42 17.24Q18.87 18.19 17.9 17.68L17.59 17.51Q16.71 17.05 16.14 17.46L15.45 17.98L14.66 18.32Q14.02 18.6 13.98 19.6L13.97 19.95Q13.92 21.05 12.82 21.05L11.18 21.05Q10.08 21.05 10.03 19.95L10.02 19.6Q9.98 18.6 9.34 18.32L8.55 17.98L7.86 17.46Q7.29 17.05 6.41 17.51L6.1 17.68Q5.13 18.19 4.58 17.24L3.75 15.81Q3.2 14.86 4.13 14.27L4.43 14.09Q5.28 13.55 5.2 12.85L5.1 12L5.2 11.15Q5.28 10.45 4.43 9.91L4.13 9.73Q3.2 9.14 3.75 8.19L4.58 6.76Q5.13 5.81 6.1 6.32L6.41 6.49Q7.29 6.95 7.86 6.54L8.55 6.02L9.34 5.68Q9.98 5.4 10.02 4.4Z'],
   undo: ['M8.5 13.5 4 9l4.5-4.5', 'M4.5 9h10a5 5 0 0 1 0 10H11'],
@@ -163,6 +165,24 @@ export function paintSlider(node: HTMLInputElement): void {
 /** Forces a style flush so a following class change transitions from the current state. */
 export function reflow(node: HTMLElement): void {
   void node.offsetWidth;
+}
+
+/** The two popovers and their shared scrim can reverse direction before dismissal ends. */
+export function layerVisibility(node: HTMLElement): (visible: boolean) => void {
+  let timer = 0;
+  node.hidden = true;
+  return visible => {
+    if (node.classList.contains('visible') === visible) return;
+    window.clearTimeout(timer);
+    if (visible) {
+      node.hidden = false;
+      reflow(node);
+      node.classList.add('visible');
+    } else {
+      node.classList.remove('visible');
+      timer = window.setTimeout(() => { node.hidden = true; }, reducedMotion() ? 0 : 320);
+    }
+  };
 }
 
 const FOCUSABLE = 'button, input, select, textarea, [href], [tabindex], [contenteditable="true"]';

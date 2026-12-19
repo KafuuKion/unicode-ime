@@ -301,6 +301,7 @@ dialog::backdrop { display: none; }
    pointer shows symbols only and widens the rail to the full names while it is over the rail. The wrapper
    itself has no material. */
 .navigation {
+  --navigation-brand-space: 88px;
   position: fixed;
   inset: var(--gutter) auto var(--gutter) var(--edge-start);
   z-index: 50;
@@ -322,7 +323,7 @@ dialog::backdrop { display: none; }
   --nav-inset: 6px;
   position: relative;
   display: grid;
-  grid-auto-rows: 60px;
+  grid-auto-rows: clamp(28px, calc((100dvh - 2 * var(--gutter) - var(--navigation-brand-space) - 72px - 2 * var(--nav-inset)) / var(--n)), 60px);
   inline-size: 100%;
   padding: var(--nav-inset);
   border-radius: 999px;
@@ -368,11 +369,25 @@ dialog::backdrop { display: none; }
   place-content: center;
   white-space: nowrap;
   font: 650 15px/1 var(--font);
+  translate: 0 -1px;
   letter-spacing: -.04em;
 }
-.nav-item[aria-current="page"] { color: var(--tint); }
+.nav-item:is([aria-current="page"], .current) { color: var(--tint); }
 .nav-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-label.full { display: none; }
+
+.sections.more-popup {
+  position: absolute;
+  z-index: 2;
+  inline-size: min(100%, clamp(168px, 48vw, 208px));
+  background: var(--glass-sheen), var(--dock-tint);
+  box-shadow: var(--lift-dock), var(--glass-volume);
+  opacity: 0;
+  scale: .94;
+}
+@media (min-width: 760px) {
+  .sections.more-popup { display: none; }
+}
 
 .settings-trigger {
   position: relative;
@@ -1139,7 +1154,7 @@ select option { color: CanvasText; background: Canvas; }
 /* Pointer feedback. Hover only where hover exists, so touch never leaves a stuck highlight. Beads keep their
    gradient under a veil instead of swapping to a flat fill. */
 @media (hover: hover) {
-  .nav-item:hover:not([aria-current="page"]) { background: var(--fill-hover); }
+  .nav-item:hover:not([aria-current="page"], .current) { background: var(--fill-hover); }
   .toolbar .icon-button:hover:not(:disabled) { background: linear-gradient(var(--hover-veil), var(--hover-veil)), var(--bead); }
   :is(.action-button, .pill-button, .close-button, .read-clipboard):hover:not(:disabled):not(.action-copy, .prominent) { background: linear-gradient(var(--hover-veil), var(--hover-veil)), var(--bead); }
   :is(.action-copy, .pill-button.prominent):hover:not(:disabled) { filter: brightness(1.07); }
@@ -1201,8 +1216,11 @@ select option { color: CanvasText; background: Canvas; }
 }
 
 @media (min-width: 760px) and (max-height: 456px) {
+  .navigation { --navigation-brand-space: 0px; }
   .navigation .brand { display: none; }
-  .navigation .sections { grid-auto-rows: clamp(42px, calc((100dvh - 128px) / 4), 60px); }
+}
+@media (min-width: 760px) and (max-height: 318px) {
+  .navigation .nav-label.short { display: none; }
 }
 @media (max-width: 355px) {
   .navigation .settings-trigger { inline-size: 62px; block-size: 62px; }
@@ -1213,14 +1231,14 @@ select option { color: CanvasText; background: Canvas; }
     inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));
     inline-size: auto;
     block-size: 72px;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     transition: transform 320ms var(--spring);
   }
   .brand { display: none; }
   /* Settings keeps the trailing edge; the capsule takes the rest of the row. */
   .sections {
-    flex: 1;
     min-inline-size: 0;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
@@ -1231,6 +1249,11 @@ select option { color: CanvasText; background: Canvas; }
     /* The button grid and the bead share the same gutters on both axes. */
     inset: var(--nav-inset) var(--trailing) var(--nav-inset) var(--leading);
     transition: left var(--start-duration, 380ms) var(--spring), right var(--end-duration, 380ms) var(--spring);
+  }
+  .more-popup {
+    grid-column: 1 / 2;
+    inset-inline-end: 0;
+    inset-block-end: calc(100% + 8px);
   }
   .settings-trigger { margin: 0; }
 
@@ -1276,11 +1299,13 @@ select option { color: CanvasText; background: Canvas; }
     inline-size: auto;
     max-block-size: calc(var(--visible-viewport-height) - var(--mobile-shelf-height) - max(10px, env(safe-area-inset-bottom)) - env(safe-area-inset-top) - 84px);
     border-radius: 30px;
+  }
+  .settings, .sections.more-popup {
     transform-origin: right bottom;
     translate: 0 14px;
     transition: opacity 200ms ease, scale 360ms var(--spring), translate 360ms var(--spring), transform 320ms var(--spring);
   }
-  .settings.visible { translate: 0 0; }
+  .settings.visible, .sections.more-popup.visible { opacity: 1; scale: 1; translate: 0 0; }
 
   .notices {
     inset: auto 16px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom) + var(--dock-height) + 24px);
@@ -1481,8 +1506,8 @@ select option { color: CanvasText; background: Canvas; }
 @media (prefers-reduced-motion: reduce) {
   :root.theme-morph { transition: none; }
   .sections .indicator, .segmented .indicator, .disclosure, .controls, .row-check, .checkbox::after, .switch::after,
-  .navigation, .nav-item, .settings-trigger, .nav-label, .result-dock, .notices, .update-notice, .settings, .scrim { transition-duration: 0s !important; }
-  .settings, .update-notice, .controls { scale: none; translate: none; }
+  .navigation, .nav-item, .settings-trigger, .nav-label, .result-dock, .notices, .update-notice, .settings, .more-popup, .scrim { transition-duration: 0s !important; }
+  .settings, .sections.more-popup, .update-notice, .controls { scale: none; translate: none; }
   .result-dock.presenting { animation: none; }
   .toast.visible { animation-name: toast; animation-timing-function: linear; }
   @keyframes toast { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
@@ -1508,8 +1533,8 @@ select option { color: CanvasText; background: Canvas; }
   .nav-item, .settings-trigger, .segment, .nav-item .icon, .settings-trigger .icon, .action-clear .icon { color: ButtonText; }
   .toolbar .icon-button:disabled { color: GrayText; opacity: 1; }
   .icon { forced-color-adjust: auto; }
-  .nav-item[aria-current="page"], .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
-  .nav-item[aria-current="page"] .icon { color: HighlightText; }
+  .nav-item:is([aria-current="page"], .current), .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
+  .nav-item:is([aria-current="page"], .current) .icon { color: HighlightText; }
   :is(.result-dock, .full-result)::before { background: Canvas; border-color: CanvasText; }
   .result-label::after { background: CanvasText; }
   .row.selected { outline: 2px solid Highlight; outline-offset: -2px; }

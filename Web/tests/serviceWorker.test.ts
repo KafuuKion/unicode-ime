@@ -8,6 +8,7 @@ const PREFIX = `unicode-ime-shell:${encodeURIComponent(SCOPE)}:`;
 const HAN_CACHE = `unicode-ime-han:${encodeURIComponent(SCOPE)}`;
 const KAOMOJI = ['./assets/kaomoji/page.js', './assets/kaomoji/library.json', './assets/kaomoji/library.css'];
 const NOTICE = './assets/kaomoji/NOTICE.txt';
+const ART = ['./assets/art/page.js', './assets/art/engine.js', './assets/art/art.css', './assets/art/sample.avif'];
 const DESIGN = ['./assets/designs/snowMiku/character.avif', './assets/designs/snowMiku/character.webp',
   './assets/designs/snowMiku/scenery.css', './assets/designs/snowMiku/scenery.js'];
 const HAN = ['./assets/core/han/cjkCompatibility-1111111111111111.json',
@@ -54,6 +55,7 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
     .replace('/* __SHELL_ASSETS__ */[]', JSON.stringify(['./OpenCC-LICENSE.txt', NOTICE, './assets/main.js', './assets/core/hanConversionRoutes.js']))
     .replace('/* __DESIGN_ASSETS__ */{}', JSON.stringify({ snowMiku: DESIGN }))
     .replace('/* __KAOMOJI_FILES__ */[]', JSON.stringify(KAOMOJI))
+    .replace('/* __ART_FILES__ */[]', JSON.stringify(ART))
     .replace('/* __HAN_FILES__ */[]', JSON.stringify(HAN));
   new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, fetch, Request);
   const dispatch = async (name: string, request?: { url: string; method: string; mode: string }): Promise<unknown> => {
@@ -64,6 +66,20 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
   };
   return { added, fetched, dispatch, stores, setOnline(value: boolean) { online = value; } };
 }
+
+test('character art loads on demand, stays offline, and upgrades independently of kaomoji', async () => {
+  const fresh = worker([KAOMOJI[0]!]);
+  await fresh.dispatch('install');
+  assert.ok(!fresh.added.some(file => file.url.includes('/art/')));
+  for (const file of ART) await fresh.dispatch('fetch', { url: at(file), method: 'GET', mode: 'cors' });
+  fresh.setOnline(false);
+  for (const file of ART) await fresh.dispatch('fetch', { url: at(file), method: 'GET', mode: 'cors' });
+  assert.equal(fresh.fetched.length, ART.length);
+  const update = worker(ART);
+  await update.dispatch('install');
+  assert.deepEqual(update.added.filter(file => file.url.includes('/art/')).map(file => file.url), ART.map(at));
+  assert.ok(!update.added.some(file => file.url.endsWith('/library.json')));
+});
 
 test('kaomoji is optional at install and carried across upgrades only after use', async () => {
   const fresh = worker([NOTICE]);

@@ -2,7 +2,7 @@
 import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
 import type { AppModel } from '../state/model.js';
 import { APPEARANCE_STYLES, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
-import { button, element, field, iconButton, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { button, element, field, iconButton, input, layerVisibility, option, paintSlider, segmented, setIconLabel, slider, type Segmented } from './dom.js';
 
 type Text = ReturnType<typeof messages>;
 
@@ -17,7 +17,7 @@ export interface SettingsHost {
   checkForUpdate(manual: boolean): Promise<void>;
   downloadHanDictionaries(): Promise<void>;
   hideUpdate(): void;
-  /** Called after the panel opened or finished closing. */
+  /** Called when the panel starts opening or closing. */
   changed(open: boolean): void;
   fallbackFocus(): HTMLElement;
 }
@@ -26,7 +26,7 @@ const BLUR_MAX = 42;
 
 export class SettingsPanel {
   readonly root = element('section', 'settings glass');
-  readonly scrim = element('div', 'scrim settings-scrim');
+  private readonly showPanel = layerVisibility(this.root);
   private readonly title = element('h2', 'settings-title');
   private readonly close = iconButton('close', () => this.setOpen(false), 'close-button');
   private readonly theme: Segmented<ThemePreference>;
@@ -50,7 +50,6 @@ export class SettingsPanel {
   private readonly creditsList = element('div', 'credits-list');
   private readonly footnote = element('p', 'settings-footnote');
   private returnFocus: HTMLElement | null = null;
-  private hideTimer = 0;
   private open = false;
   private checkingUpdates = false;
   private dictionaryDownload: 'idle' | 'loading' | 'success' | 'failed' = 'idle';
@@ -72,11 +71,8 @@ export class SettingsPanel {
     this.root.id = 'settings';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-labelledby', 'settings-title');
-    this.root.hidden = true;
     this.root.inert = true;
     this.title.id = 'settings-title';
-    this.scrim.hidden = true;
-    this.scrim.addEventListener('click', () => this.setOpen(false));
 
     this.blurInput.min = '0';
     this.blurInput.max = String(BLUR_MAX);
@@ -237,15 +233,10 @@ export class SettingsPanel {
   setOpen(open: boolean): void {
     if (open === this.open) return;
     this.open = open;
-    clearTimeout(this.hideTimer);
     if (open) {
       this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      this.root.hidden = false;
-      this.scrim.hidden = false;
       this.root.inert = false;
-      reflow(this.root);
-      this.root.classList.add('visible');
-      this.scrim.classList.add('visible');
+      this.showPanel(true);
       this.host.changed(true);
       queueMicrotask(() => { if (this.open) this.close.focus({ preventScroll: true }); });
       return;
@@ -253,8 +244,7 @@ export class SettingsPanel {
     // Only move focus back when it was inside the panel; a tap on navigation keeps its own focus.
     const active = document.activeElement;
     const restore = !active || active === document.body || this.root.contains(active);
-    this.root.classList.remove('visible');
-    this.scrim.classList.remove('visible');
+    this.showPanel(false);
     this.root.inert = true;
     this.host.changed(false);
     const target = this.returnFocus;
@@ -263,11 +253,6 @@ export class SettingsPanel {
       const usable = target?.isConnected && !(target instanceof HTMLButtonElement && target.disabled) && !target.closest('[inert], [hidden]');
       (usable && target ? target : this.host.fallbackFocus()).focus({ preventScroll: true });
     }
-    this.hideTimer = window.setTimeout(() => {
-      if (this.open) return;
-      this.root.hidden = true;
-      this.scrim.hidden = true;
-    }, reducedMotion() ? 0 : 320);
   }
 }
 
@@ -295,6 +280,8 @@ function creditRows(text: Text): HTMLElement[] {
     return section;
   };
   return [
+    row(labels.author, '香風基音 @KafuuKion'),
+    row(labels.photo, '© 香風基音 @KafuuKion · ' + labels.photoLicense),
     row(labels.kaomoji, link('顔文字屋 · 顔文字館 · MIT', './assets/kaomoji/NOTICE.txt')),
     row('OpenCC 1.4.1 · Unicode', link('Apache 2.0 · Unicode License v3', './OpenCC-LICENSE.txt')),
     row(text.codecs.emoji,

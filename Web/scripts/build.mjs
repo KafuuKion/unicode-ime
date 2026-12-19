@@ -15,9 +15,10 @@ const serviceWorkerSource=await readFile('public/service-worker.js','utf8');
 const marker='__BUILD_VERSION__';
 const designMarker='/* __DESIGN_ASSETS__ */{}';
 const kaomojiMarker='/* __KAOMOJI_FILES__ */[]';
+const artMarker='/* __ART_FILES__ */[]';
 const hanMarker='/* __HAN_FILES__ */[]';
 const shellMarker='/* __SHELL_ASSETS__ */[]';
-for (const required of [marker, designMarker, kaomojiMarker, hanMarker, shellMarker]) {
+for (const required of [marker, designMarker, kaomojiMarker, artMarker, hanMarker, shellMarker]) {
   if (!serviceWorkerSource.includes(required)) throw new Error(`Missing ${required} in public/service-worker.js`);
 }
 let html=await readFile('index.html','utf8');
@@ -35,6 +36,8 @@ deepStrictEqual(webRoutes, routes, 'Web and Swift Han routes differ. Run scripts
 const { stageFiles } = routes;
 const hanDestination = join(out, 'assets/core/han');
 const kaomoji = join(out, 'assets/kaomoji');
+const artPage = join(out, 'assets/art');
+const sample = join(artPage, 'sample.avif');
 const shellFiles = {
   'styles.css': 'src/styles.css',
   'manifest.webmanifest': 'public/manifest.webmanifest',
@@ -45,6 +48,8 @@ await mkdir(hanDestination, { recursive: true });
 await buildKaomoji(kaomoji);
 await Promise.all([
   cp('src/kaomoji/library.css', join(kaomoji, 'library.css')),
+  cp('src/art/art.css', join(artPage, 'art.css')),
+  cp('src/art/sample.avif', sample),
   writeFile(`${out}/index.html`,html),
   ...Object.entries(shellFiles).map(([name, source]) => cp(source, join(out, name))),
   ...Object.entries(stageFiles).map(async ([id, name]) => {
@@ -71,25 +76,30 @@ if(local){
 // The license is available from Settings offline. Reading it never opts into the full library.
 const kaomojiNotice=url(join(kaomoji, 'NOTICE.txt'));
 const kaomojiFiles=(await files(kaomoji)).map(url).filter(file=>file!==kaomojiNotice).sort();
+const artFiles=(await files(artPage)).map(url).sort();
 const designs={};
 for(const id of await readdir(`${out}/assets/designs`))designs[id]=(await files(`${out}/assets/designs/${id}`)).map(url).sort();
-const optionalFiles=new Set([...kaomojiFiles,...Object.values(designs).flat()]);
+const optionalFiles=new Set([...kaomojiFiles,...artFiles,...Object.values(designs).flat()]);
 const hanFiles = Object.values(stageFiles).map(name => url(join(hanDestination, name))).sort();
 const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
 const shellModules=emitted.filter(path=>!optionalFiles.has(path)).sort();
 const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), kaomojiNotice, ...shellModules];
 const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion)
   .replace(kaomojiMarker,JSON.stringify(kaomojiFiles))
+  .replace(artMarker,JSON.stringify(artFiles))
   .replace(designMarker,JSON.stringify(designs)).replace(hanMarker,JSON.stringify(hanFiles))
   .replace(shellMarker,JSON.stringify(shellAssets));
 if(serviceWorker.includes(marker))throw new Error(`Failed to replace ${marker} in service worker build output`);
 await writeFile(`${out}/service-worker.js`,serviceWorker);
 for(const path of shellModules){
   const source=await readFile(join(out,path),'utf8');
-  if(/(?:from|import)\s*['"][^'"]*\/(?:designs|kaomoji)\//.test(source))throw new Error(`${path} imports an optional feature statically; use import()`);
+  if(/(?:from|import)\s*['"][^'"]*\/(?:designs|kaomoji|art)\//.test(source))throw new Error(`${path} imports an optional feature statically; use import()`);
 }
-// The local art may not be redistributed, so the public site carries no raster images and no sweet balloons.
+// The only licensed public photo is this reduced and credited character-art sample.
+// The local edition’s theme images and sweet balloons must stay out of the public site.
 if(!local){
-  const art=(await files(out)).filter(path=>/\.(?:avif|webp|png|jpe?g|gif)$/i.test(path)||/(?:^|[\\/])sweets\.json$/.test(path));
+  const digest = createHash('sha256').update(await readFile(sample)).digest('hex');
+  if(digest!=='d8783aa4472541f22cda0f85024b70281df5e5c732ff33f2c3e2fca0f6c41495')throw new Error('The licensed sample photo has changed. Check its attribution and distribution rights.');
+  const art=(await files(out)).filter(path=>path!==sample).filter(path=>/\.(?:avif|webp|png|jpe?g|gif)$/i.test(path)||/(?:^|[\\/])sweets\.json$/.test(path));
   if(art.length||html.includes('data-edition'))throw new Error(`The public build must not contain local art: ${art.join(', ')}`);
 }
