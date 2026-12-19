@@ -90,7 +90,8 @@ test('scenery puts one leading balloon beside each heading through catalog reatt
     const shell = new ElementFixture('main');
     const editor = new ElementFixture('section', 'editor');
     const editorCard = new ElementFixture('div', 'editor-card');
-    editor.append(new ElementFixture('h2', 'section-label'), editorCard);
+    editorCard.append(new ElementFixture('header', 'editor-head'));
+    editor.append(editorCard);
     const catalog = new ElementFixture('div', 'catalog');
     const view = new TransformationsView({ text: messages('zh-Hans') } as CatalogHost).root;
     const transformationGroups = (view as unknown as ElementFixture).querySelectorAll('.group');
@@ -318,6 +319,16 @@ test('the result tint meets the top of the dock even while typing on a narrow sc
   const tint = /:is\(\.result-dock, \.full-result\)::before\s*\{([^}]*)\}/.exec(css)?.[1];
   assert.ok(tint?.includes('grid-area: 1 / 1 / 2 / -1'));
   assert.ok(tint?.includes('border-radius: inherit'));
+});
+
+test('the input and result tints cover only the title row and share its rounded edge', () => {
+  const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  const tint = /\.editor-card::before, :is\(\.result-dock, \.full-result\)::before\s*\{([^}]*)\}/.exec(css)?.[1];
+  assert.ok(tint?.includes('grid-area: 1 / 1 / 2 / -1;'));
+  assert.ok(tint?.includes('border-radius: inherit;'));
+  assert.ok(tint?.includes('border-end-start-radius: 0;') && tint.includes('border-end-end-radius: 0;'));
+  assert.ok(tint?.includes('var(--accent)'));
+  assert.ok(/\.editor-head\s*\{[^}]*grid-area: 1 \/ 1 \/ 2 \/ -1;/.test(css));
 });
 
 test('the local character shrinks and fades together, by one measure and with no width threshold',()=>{

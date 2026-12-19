@@ -198,7 +198,7 @@ export async function mountScenery(shell: HTMLElement, random: Random = createSc
       hideTimer = window.setTimeout(() => { scenery.hidden = true; }, reducedMotion() ? 0 : 420);
     },
     decorate(root) {
-      for (const host of root.querySelectorAll<HTMLElement>('.editor:has(> .section-label), .result-dock')) balloons.tie(host);
+      for (const host of root.querySelectorAll<HTMLElement>('.editor:has(> .editor-card), .result-dock')) balloons.tie(host);
       for (const host of root.querySelectorAll<HTMLElement>('.group:has(> .group-heading)')) balloons.tie(host);
     },
   };

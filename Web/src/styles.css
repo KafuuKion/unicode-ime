@@ -510,17 +510,22 @@ dialog::backdrop { display: none; }
 .editor-card {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border-radius: var(--radius-l);
-  background: var(--card);
   box-shadow: var(--lift-1), var(--card-volume);
   transition: box-shadow 200ms ease;
 }
+.editor-head { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; }
+.editor-label { margin: 0; }
+.drop-hint { margin-inline-end: auto; color: var(--ink-2); font-size: 13px; line-height: 18px; text-wrap: balance; }
 .editor-card:focus-within { box-shadow: 0 0 0 1.5px rgb(53 199 195 / .75), 0 0 0 5px rgb(53 199 195 / .14), var(--lift-1), var(--card-volume); }
 .editor-card.drag-active { background: var(--tint-fill); box-shadow: 0 0 0 2px var(--accent), var(--lift-1); }
 .editor-input {
   display: block;
-  inline-size: 100%;
-  padding: 16px 18px 12px;
+  /* Keep the native resize grip inside the curved lower corner. */
+  inline-size: calc(100% - 12px);
+  padding: 14px 8px 16px 20px;
+  margin-block-end: 6px;
   border: 0;
   background: none;
   font: 400 16px/1.55 var(--mono);
@@ -531,9 +536,6 @@ dialog::backdrop { display: none; }
 }
 .editor-input:focus-visible { outline: none; }
 .editor-input::placeholder { color: var(--ink-3); }
-.editor-footer { display: flex; align-items: center; gap: 8px; padding: 0 10px 8px; }
-.read-clipboard { color: var(--tint); background: var(--bead); box-shadow: var(--lift-2), var(--bead-volume); }
-.drop-hint { margin-inline-start: auto; padding-inline-end: 8px; color: var(--ink-3); font-size: 13px; }
 
 /* Catalog: inset grouped lists. */
 .catalog, .catalog-view { display: grid; gap: 28px; }
@@ -884,11 +886,13 @@ select option { color: CanvasText; background: Canvas; }
   column-gap: 12px;
   padding: 0;
   border-radius: var(--radius-l);
+}
+.editor-card, .result-dock, .full-result {
   background: var(--glass-sheen), color-mix(in srgb, var(--dock-tint) 78%, var(--canvas));
 }
 /* The tint shares the header's grid row and follows its height at any text size.
    Only the top corners round off, so the glass rim and balloon remain intact. */
-:is(.result-dock, .full-result)::before {
+.editor-card::before, :is(.result-dock, .full-result)::before {
   content: "";
   grid-area: 1 / 1 / 2 / -1;
   align-self: stretch;
@@ -916,16 +920,17 @@ select option { color: CanvasText; background: Canvas; }
 .result-output { grid-area: output; }
 .result-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 0; }
 
-.result-title { display: flex; align-items: center; gap: 8px; min-inline-size: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-.result-label {
+.result-title { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.editor-label, .result-title { font-size: 15px; line-height: 20px; font-weight: 600; }
+.editor-label, .result-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: none;
   color: color-mix(in srgb, var(--tint) 68%, var(--ink));
 }
-.result-label .icon { inline-size: 19px; block-size: 19px; translate: 0 1px; }
-.result-label::after {
+.editor-label .icon, .result-label .icon { inline-size: 19px; block-size: 19px; translate: 0 1px; }
+.editor-label::after, .result-label::after {
   content: "";
   block-size: 16px;
   inline-size: 1px;
@@ -996,9 +1001,9 @@ select option { color: CanvasText; background: Canvas; }
 .action-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Expand and Close swap places as the dock becomes Full Result, so both stay icon-only and the same size. */
 @media (min-width: 1100px) {
-  :is(.result-dock, .full-result) :not(.action-full, .action-close) > .action-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+  :is(.editor-head, .result-dock, .full-result) :not(.action-full, .action-close) > .action-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
   /* Offset the icon and label as a pair without resizing the button or its hit area. */
-  :is(.result-dock, .full-result) .action-button:not(.action-full, .action-close) { padding-inline: 12px 16px; }
+  :is(.editor-head, .result-dock, .full-result) .action-button:not(.action-full, .action-close) { padding-inline: 12px 16px; }
   :is(.result-dock, .full-result) .action-button.action-copy { padding-inline-end: 18px; }
 }
 
@@ -1205,7 +1210,14 @@ select option { color: CanvasText; background: Canvas; }
     -webkit-mask: linear-gradient(to bottom, #000 45%, transparent);
     mask: linear-gradient(to bottom, #000 45%, transparent);
   }
-  .editor-card, .list { border-radius: 22px; }
+  .list { border-radius: 22px; }
+  .editor-card { border-radius: 28px; }
+  .editor-head { padding: 4px 4px 4px 18px; gap: 7px; }
+  .editor-head .read-clipboard { min-inline-size: 36px; min-block-size: 36px; padding: 0; }
+  .read-clipboard::before { content: ""; position: absolute; inset: -4px; }
+  .read-clipboard .icon { inline-size: 19px; block-size: 19px; }
+  .editor-input { padding-inline: 18px 6px; }
+  .drop-hint { font-size: 12px; line-height: 16px; }
   .row-main { padding-inline: 16px; }
   .row + .row::before { inset-inline-start: 16px; }
   .row-preview { font-size: 18px; }
@@ -1275,9 +1287,9 @@ select option { color: CanvasText; background: Canvas; }
     transition: transform 320ms var(--spring);
   }
   .result-head { padding: 11px 18px; }
-  .result-title { font-size: 14px; gap: 7px; }
-  .result-label { gap: 5px; }
-  .result-label::after { margin-inline: 4px 2px; }
+  .editor-label, .result-title { font-size: 14px; gap: 7px; }
+  .editor-label, .result-label { gap: 5px; }
+  .editor-label::after, .result-label::after { margin-inline: 4px 2px; }
   .result-messages { padding: 9px 18px; }
   .result-output { min-block-size: 48px; max-block-size: 7rem; padding: 12px 18px; font-size: 18px; border-radius: 0; }
   .result-dock .result-output { min-block-size: 56px; }
@@ -1535,8 +1547,8 @@ select option { color: CanvasText; background: Canvas; }
   .icon { forced-color-adjust: auto; }
   .nav-item:is([aria-current="page"], .current), .segment[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
   .nav-item:is([aria-current="page"], .current) .icon { color: HighlightText; }
-  :is(.result-dock, .full-result)::before { background: Canvas; border-color: CanvasText; }
-  .result-label::after { background: CanvasText; }
+  .editor-card::before, :is(.result-dock, .full-result)::before { background: Canvas; border-color: CanvasText; }
+  .editor-label::after, .result-label::after { background: CanvasText; }
   .row.selected { outline: 2px solid Highlight; outline-offset: -2px; }
   .row-check { color: Highlight; }
   .checkbox, .switch, .slider { appearance: auto; -webkit-appearance: auto; background: none; box-shadow: none; }

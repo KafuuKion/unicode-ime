@@ -7,7 +7,7 @@ import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
-import { button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setIconLabel } from './dom.js';
+import { actionButton, button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setActionLabel, setIconLabel } from './dom.js';
 import { LayoutSync } from './layout.js';
 import { SectionNavigation } from './navigation.js';
 import { Toast, UpdateController } from './notices.js';
@@ -95,10 +95,10 @@ export class UnicodeImeApp implements CatalogHost {
   private readonly redoButton = iconButton('redo', () => this.history('redo'));
   private readonly scrollBottomButton = iconButton('bottom', () => this.scrollToBottom());
   private readonly editor = element('section', 'editor');
-  private readonly editorLabel = element('h2', 'section-label');
+  private readonly editorLabel = element('span');
   private readonly editorCard = element('div', 'editor-card');
   private readonly textarea = element('textarea', 'editor-input');
-  private readonly readClipboardButton = iconButton('clipboard', () => void this.readClipboard(), 'read-clipboard');
+  private readonly readClipboardButton = actionButton('clipboard', () => void this.readClipboard(), 'read-clipboard');
   private readonly dropHint = element('span', 'drop-hint');
   private readonly catalog = element('div', 'catalog');
   private readonly library = element('section', 'kaomoji');
@@ -320,10 +320,12 @@ export class UnicodeImeApp implements CatalogHost {
         window.scrollBy({ top: event.deltaY, left: 0, behavior: 'auto' });
       }
     }, { passive: false });
-    const footer = element('div', 'editor-footer');
-    footer.append(this.readClipboardButton, this.dropHint);
-    this.editorCard.append(textarea, footer);
-    this.editor.append(this.editorLabel, this.editorCard);
+    const head = element('header', 'editor-head');
+    const title = element('h2', 'editor-label');
+    title.append(icon('compose'), this.editorLabel);
+    head.append(title, this.dropHint, this.readClipboardButton.button);
+    this.editorCard.append(head, textarea);
+    this.editor.append(this.editorCard);
     // Tapping the card outside its controls dismisses the keyboard instead of moving the caret.
     this.editorCard.addEventListener('pointerdown', event => {
       if (event.target === textarea || (event.target instanceof Element && event.target.closest('button, a, input, select, [role="button"]'))) return;
@@ -515,7 +517,7 @@ export class UnicodeImeApp implements CatalogHost {
     setIconLabel(this.undoButton, ui.undo);
     setIconLabel(this.redoButton, ui.redo);
     setIconLabel(this.scrollBottomButton, ui.scrollBottom);
-    setIconLabel(this.readClipboardButton, ui.readClipboard);
+    setActionLabel(this.readClipboardButton, ui.readClipboard);
     this.editorLabel.textContent = ui.input;
     this.textarea.setAttribute('aria-label', ui.unicodeInput);
     this.dropHint.textContent = ui.pasteOrDrop;
