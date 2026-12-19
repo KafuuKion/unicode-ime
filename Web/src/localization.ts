@@ -1,3 +1,4 @@
+import type { SectionId } from './state/model.js';
 import type { CodecId } from './core/codecs.js';
 import type { HanRegion } from './core/han.js';
 import type { TransformationGroupId, TransformationId } from './core/operations.js';
@@ -7,13 +8,13 @@ import type { TextStyleId } from './core/textStyles.js';
 
 export const LOCALE_IDS = ['en','ja','zh-Hans'] as const;
 export type LocaleId = typeof LOCALE_IDS[number];
-type SectionId = 'styles'|'transformations'|'escapes';
 
 const en = {
   languageName:'English',
   ui:{
-    sections:{styles:'Text Styles',transformations:'Transformations',escapes:'Encode/Decode'} satisfies Record<SectionId,string>,
-    mobileSections:{styles:'Styles',transformations:'Transform',escapes:'Codecs'} satisfies Record<SectionId,string>,
+    kaomojiLoading:'Loading kaomoji…',kaomojiError:'Couldn’t load the kaomoji library.',kaomojiRetry:'Retry',
+    sections:{styles:'Text Styles',transformations:'Transformations',escapes:'Encode/Decode',kaomoji:'Kaomoji'} satisfies Record<SectionId,string>,
+    mobileSections:{styles:'Styles',transformations:'Transform',escapes:'Codecs',kaomoji:'Kaomoji'} satisfies Record<SectionId,string>,
     applicationSections:'Application sections', input:'Input', unicodeInput:'Unicode input', scrollBottom:'Scroll to Bottom',
     readClipboard:'Read Clipboard', pasteOrDrop:'Paste or drop text', textPasted:'Text pasted.', textDropped:'Text dropped.',
     settings:'Settings', theme:'Theme', themeSystem:'System', themeLight:'Light', themeDark:'Dark', design:'Design', designLiquidGlass:'Liquid Glass', designSnowMiku:'Snow Miku', language:'Language',
@@ -139,8 +140,9 @@ type Messages = Widen<typeof en>;
 const ja: Messages = {
   languageName:'日本語',
   ui:{
-    sections:{styles:'文字スタイル',transformations:'変換',escapes:'エンコード/デコード'},
-    mobileSections:{styles:'スタイル',transformations:'変換',escapes:'コーデック'},
+    kaomojiLoading:'顔文字を読み込み中…',kaomojiError:'顔文字を読み込めませんでした。',kaomojiRetry:'再試行',
+    sections:{styles:'文字スタイル',transformations:'変換',escapes:'エンコード/デコード',kaomoji:'顔文字'},
+    mobileSections:{styles:'スタイル',transformations:'変換',escapes:'コーデック',kaomoji:'顔文字'},
     applicationSections:'アプリケーションのセクション',input:'入力',unicodeInput:'Unicode 入力',scrollBottom:'ページ下部へ',
     readClipboard:'クリップボードを読み取る',pasteOrDrop:'テキストを貼り付けるかドロップ',textPasted:'テキストを貼り付けました。',textDropped:'テキストをドロップしました。',
     settings:'設定',theme:'テーマ',themeSystem:'システム',themeLight:'ライト',themeDark:'ダーク',design:'デザイン',designLiquidGlass:'リキッドグラス',designSnowMiku:'雪ミク',language:'言語',
@@ -262,8 +264,9 @@ const ja: Messages = {
 const zhHans: Messages = {
   languageName:'简体中文',
   ui:{
-    sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码'},
-    mobileSections:{styles:'样式',transformations:'转换',escapes:'编码/解码'},
+    kaomojiLoading:'正在加载颜文字…',kaomojiError:'颜文字库加载失败。',kaomojiRetry:'重试',
+    sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字'},
+    mobileSections:{styles:'样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字'},
     applicationSections:'应用程序分区',input:'输入',unicodeInput:'Unicode 输入',scrollBottom:'滚动到底部',
     readClipboard:'读取剪贴板',pasteOrDrop:'可粘贴或拖入文本',textPasted:'已粘贴文本。',textDropped:'已拖入文本。',
     settings:'设置',theme:'主题样式',themeSystem:'系统',themeLight:'浅色',themeDark:'深色',design:'界面风格',designLiquidGlass:'液态玻璃',designSnowMiku:'雪ミク',language:'语言',

@@ -3,6 +3,7 @@ import { extname, join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { deepStrictEqual } from 'node:assert';
 import { pathToFileURL } from 'node:url';
+import { buildKaomoji } from './kaomoji.mjs';
 
 // `npm run build` writes the public site to dist/. `npm run build:local` writes a personal edition to
 // dist-local/: the same site plus licensed character art, which stays outside Git and is never deployed.
@@ -13,9 +14,10 @@ const deploymentVersion=(process.env.CF_PAGES_COMMIT_SHA??process.env.GITHUB_SHA
 const serviceWorkerSource=await readFile('public/service-worker.js','utf8');
 const marker='__BUILD_VERSION__';
 const designMarker='/* __DESIGN_ASSETS__ */{}';
+const kaomojiMarker='/* __KAOMOJI_FILES__ */[]';
 const hanMarker='/* __HAN_FILES__ */[]';
 const shellMarker='/* __SHELL_ASSETS__ */[]';
-for (const required of [marker, designMarker, hanMarker, shellMarker]) {
+for (const required of [marker, designMarker, kaomojiMarker, hanMarker, shellMarker]) {
   if (!serviceWorkerSource.includes(required)) throw new Error(`Missing ${required} in public/service-worker.js`);
 }
 let html=await readFile('index.html','utf8');
@@ -32,6 +34,7 @@ const { default: webRoutes } = await import(pathToFileURL(join(out, 'assets/core
 deepStrictEqual(webRoutes, routes, 'Web and Swift Han routes differ. Run scripts/generate-han-conversion.py.');
 const { stageFiles } = routes;
 const hanDestination = join(out, 'assets/core/han');
+const kaomoji = join(out, 'assets/kaomoji');
 const shellFiles = {
   'styles.css': 'src/styles.css',
   'manifest.webmanifest': 'public/manifest.webmanifest',
@@ -39,7 +42,9 @@ const shellFiles = {
   'OpenCC-LICENSE.txt': join(hanSource, 'OpenCC-LICENSE.txt'),
 };
 await mkdir(hanDestination, { recursive: true });
+await buildKaomoji(kaomoji);
 await Promise.all([
+  cp('src/kaomoji/library.css', join(kaomoji, 'library.css')),
   writeFile(`${out}/index.html`,html),
   ...Object.entries(shellFiles).map(([name, source]) => cp(source, join(out, name))),
   ...Object.entries(stageFiles).map(async ([id, name]) => {
@@ -62,23 +67,24 @@ if(local){
   }
 }
 
-// Every shell module must be precached, or the installed app breaks offline. Designs stay out of the shell:
-// the service worker fetches each one when it is first chosen.
-const isDesign=path=>path.startsWith('./assets/designs/');
+// Optional features are cached on first use, then carried across PWA upgrades together.
+const kaomojiFiles=(await files(kaomoji)).map(url).sort();
 const designs={};
 for(const id of await readdir(`${out}/assets/designs`))designs[id]=(await files(`${out}/assets/designs/${id}`)).map(url).sort();
+const optionalFiles=new Set([...kaomojiFiles,...Object.values(designs).flat()]);
 const hanFiles = Object.values(stageFiles).map(name => url(join(hanDestination, name))).sort();
 const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
-const shellModules=emitted.filter(path=>!isDesign(path)).sort();
+const shellModules=emitted.filter(path=>!optionalFiles.has(path)).sort();
 const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), ...shellModules];
 const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion)
+  .replace(kaomojiMarker,JSON.stringify(kaomojiFiles))
   .replace(designMarker,JSON.stringify(designs)).replace(hanMarker,JSON.stringify(hanFiles))
   .replace(shellMarker,JSON.stringify(shellAssets));
 if(serviceWorker.includes(marker))throw new Error(`Failed to replace ${marker} in service worker build output`);
 await writeFile(`${out}/service-worker.js`,serviceWorker);
 for(const path of shellModules){
   const source=await readFile(join(out,path),'utf8');
-  if(/(?:from|import)\s*['"][^'"]*\/designs\//.test(source))throw new Error(`${path} imports a design statically; use import()`);
+  if(/(?:from|import)\s*['"][^'"]*\/(?:designs|kaomoji)\//.test(source))throw new Error(`${path} imports an optional feature statically; use import()`);
 }
 // The local art may not be redistributed, so the public site carries no raster images and no sweet balloons.
 if(!local){

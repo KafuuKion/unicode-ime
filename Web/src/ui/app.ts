@@ -1,6 +1,7 @@
 // Application shell: owns the model, wires navigation, the editor, the catalog, results, and overlays.
 // Views own their nodes and update in place; this class only routes state between them.
 import { downloadAllHanDictionaries } from '../core/han.js';
+import type { KaomojiPage } from '../kaomoji/page.js';
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
@@ -12,8 +13,8 @@ import { computeResult } from './result.js';
 import { FullResult, ResultSurface } from './results.js';
 import { SettingsPanel } from './settings.js';
 
-const SECTIONS: readonly SectionId[] = ['styles', 'transformations', 'escapes'];
-const SECTION_ICONS: Record<SectionId, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code' };
+const SECTIONS: readonly SectionId[] = ['styles', 'transformations', 'escapes', 'kaomoji'];
+const SECTION_ICONS: Record<SectionId, IconName> = { styles: 'style', transformations: 'transform', escapes: 'code', kaomoji: 'smile' };
 // The canvas of each design, which the status bar continues; index.html restores the same pair at startup.
 const THEME_COLORS = {
   liquidGlass: { light: '#edf3f2', dark: '#141b1b' },
@@ -91,6 +92,11 @@ export class UnicodeImeApp implements CatalogHost {
   private readonly readClipboardButton = iconButton('clipboard', () => void this.readClipboard(), 'read-clipboard');
   private readonly dropHint = element('span', 'drop-hint');
   private readonly catalog = element('div', 'catalog');
+  private readonly library = element('section', 'kaomoji');
+  private readonly libraryTools = element('div', 'kaomoji-tools');
+  private kaomoji: KaomojiPage | null = null;
+  private libraryLoading = false;
+  private editorScroll = 0;
   private readonly dock = element('section', 'result-dock glass');
   private readonly dockSurface: ResultSurface;
   private readonly full: FullResult;
@@ -152,6 +158,7 @@ export class UnicodeImeApp implements CatalogHost {
     this.build();
     this.applyTheme(this.model.preferences.theme, false);
     this.applyAppearance(this.model.preferences.appearance);
+    if (location.hash === '#kaomoji') this.model.activeSection = 'kaomoji';
     this.localize();
     new LayoutSync(this.root, this.navigation, this.dock, () => this.dock.classList.remove('presenting'), () => this.full.relayout());
   }
@@ -203,7 +210,7 @@ export class UnicodeImeApp implements CatalogHost {
 
     const header = element('header', 'page-header');
     this.toolbar.append(this.undoButton, this.redoButton, this.scrollBottomButton);
-    header.append(this.title, this.toolbar);
+    header.append(this.title, this.toolbar, this.libraryTools);
     this.buildEditor();
     this.dock.setAttribute('aria-labelledby', 'result-title');
     this.dock.addEventListener('pointerdown', event => {
@@ -211,7 +218,7 @@ export class UnicodeImeApp implements CatalogHost {
       if (isTextInputTarget(document.activeElement) && event.target instanceof Element && event.target.closest('button')) event.preventDefault();
     });
     this.dock.addEventListener('animationend', event => { if (event.animationName === 'dock-in') this.dock.classList.remove('presenting'); });
-    this.main.append(header, this.editor, this.catalog, this.dock);
+    this.main.append(header, this.editor, this.catalog, this.dock, this.library);
 
     const notices = element('div', 'notices');
     notices.append(this.updates.root, this.toast.root);
@@ -219,7 +226,7 @@ export class UnicodeImeApp implements CatalogHost {
 
     document.addEventListener('keydown', event => this.keyDown(event));
     document.addEventListener('paste', event => {
-      if (isEditableTarget(event.target)) return;
+      if (this.model.activeSection === 'kaomoji' || isEditableTarget(event.target)) return;
       const value = event.clipboardData?.getData('text/plain');
       if (value === undefined) return;
       event.preventDefault();
@@ -346,6 +353,24 @@ export class UnicodeImeApp implements CatalogHost {
   /** Re-renders everything derived from the model. Cheap enough to run on every keystroke. */
   update(): void {
     const section = this.model.activeSection;
+    if (this.shownSection !== section) {
+      const browsing = section === 'kaomoji';
+      this.root.classList.toggle('browsing', browsing);
+      this.editor.hidden = this.catalog.hidden = this.dock.hidden = this.toolbar.hidden = browsing;
+      this.library.hidden = this.libraryTools.hidden = !browsing;
+      const animate = this.shownSection !== null;
+      this.shownSection = section;
+      this.title.textContent = this.text.ui.sections[section];
+      for (const entry of this.navEntries) {
+        if (entry.section === section) entry.control.setAttribute('aria-current', 'page');
+        else entry.control.removeAttribute('aria-current');
+      }
+      moveIndicator(this.sections, SECTIONS.indexOf(section), animate);
+    }
+    if (section === 'kaomoji') {
+      if (!this.kaomoji && !this.libraryLoading) void this.loadLibrary();
+      return;
+    }
     let view = this.views.get(section);
     if (!view) {
       view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new CodecsView(this);
@@ -363,16 +388,6 @@ export class UnicodeImeApp implements CatalogHost {
     const canRedo = this.model.canRedo;
     if (this.undoButton.disabled === canUndo) this.undoButton.disabled = !canUndo;
     if (this.redoButton.disabled === canRedo) this.redoButton.disabled = !canRedo;
-    if (this.shownSection !== section) {
-      const animate = this.shownSection !== null;
-      this.shownSection = section;
-      this.title.textContent = this.text.ui.sections[section];
-      for (const entry of this.navEntries) {
-        if (entry.section === section) entry.control.setAttribute('aria-current', 'page');
-        else entry.control.removeAttribute('aria-current');
-      }
-      moveIndicator(this.sections, SECTIONS.indexOf(section), animate);
-    }
     if (!this.presented) {
       this.presented = true;
       if (!reducedMotion()) this.dock.classList.add('presenting');
@@ -383,20 +398,48 @@ export class UnicodeImeApp implements CatalogHost {
   private syncOverlays(): void {
     const settings = this.settings.isOpen;
     const result = this.full.dialog.open;
-    for (const node of [this.editor, this.catalog, this.dock]) node.inert = settings || result;
+    for (const node of [this.editor, this.catalog, this.dock, this.library, this.libraryTools]) node.inert = settings || result;
     this.full.dialog.inert = settings;
     this.dock.classList.toggle('concealed', result);
     this.settingsTrigger.setAttribute('aria-expanded', String(settings));
     this.root.classList.toggle('overlay-open', settings || result);
-    if (result) this.full.surface.render(computeResult(this.model, this.locale), this.text, this.model.draft);
+    if (result && this.model.activeSection !== 'kaomoji') this.full.surface.render(computeResult(this.model, this.locale), this.text, this.model.draft);
+  }
+
+  private async loadLibrary(): Promise<void> {
+    this.libraryLoading = true;
+    this.library.replaceChildren(element('p', 'section-label', this.text.ui.kaomojiLoading));
+    try {
+      const { mount } = await import('../kaomoji/page.js');
+      this.kaomoji = await mount(this.library, this.libraryTools, (text, error) => this.toast.show(text, error));
+      this.kaomoji.localize(this.locale);
+    } catch {
+      const ui = this.text.ui;
+      this.library.replaceChildren(element('p', 'section-label', ui.kaomojiError),
+        button(ui.kaomojiRetry, () => void this.loadLibrary(), 'pill-button'));
+    } finally {
+      this.libraryLoading = false;
+    }
   }
 
   private setSection(section: SectionId): void {
     const same = this.model.activeSection === section;
     this.settings.setOpen(false);
+    const returning = this.model.activeSection === 'kaomoji' && !same;
+    if (section === 'kaomoji' && !same) this.editorScroll = window.scrollY;
     this.model.activeSection = section;
+    if (!same && (section === 'kaomoji' || returning)) {
+      const url = new URL(location.href);
+      url.hash = section === 'kaomoji' ? 'kaomoji' : '';
+      window.history.replaceState(window.history.state, '', url);
+    }
     this.restoreHanResult();
-    if (same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if (returning) window.scrollTo(0, this.editorScroll);
+    if (section === 'kaomoji') {
+      this.full.close();
+      window.scrollTo(0, 0);
+      if (same) this.kaomoji?.toStart();
+    } else if (same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   private localize(): void {
     const ui = this.text.ui;
@@ -425,6 +468,7 @@ export class UnicodeImeApp implements CatalogHost {
     this.full.surface.localize(this.text);
     this.settings.localize();
     this.updates.localize();
+    this.kaomoji?.localize(this.locale);
     // Catalog views bake localized names into their rows; rebuild them for the new language.
     this.views.clear();
     this.update();
@@ -495,7 +539,7 @@ export class UnicodeImeApp implements CatalogHost {
       }
       if (containTab(event, [this.navigation, this.toolbar, overlay])) return;
     }
-    if (!(event.metaKey || event.ctrlKey)) return;
+    if (this.model.activeSection === 'kaomoji' || !(event.metaKey || event.ctrlKey)) return;
     if (event.target !== this.textarea && isEditableTarget(event.target)) return;
     const key = event.key.toLowerCase();
     if (key === 'z') {

@@ -2,15 +2,25 @@
 
 更新日期：2026-12-19。
 
+## Web颜文字
+
+Web版已通过96项自动测试和浏览器验收。主导航[「颜文字」](https://unicode-ime.pages.dev/#kaomoji)可直接从`#kaomoji`打开，收录12个大类、547个细分类目的37,208条内容，含119条多行。已排除单符号和纯Emoji，保留带Emoji装饰的颜文字。卡片沿用主题背景模糊，进度数字与滑杆独立排版。支持三语混合搜索、收藏、复制、按序号跳转和恢复浏览位置。词库首次进入时按需加载。[数据来源、构建和验证记录](data/kaomoji/README.md)
+
+本次只改Web。字符画留到后续版本，原生端按Web验收顺序安排。
+
 ## 编码/解码
 
-Web、macOS、iOS和键盘本地版已接入九个模块。字符编码、二进制和十六进制统一在「文本编码转换」，支持十种字符编码和任意字节互转。另提供Unicode转义、JSON字符串转义、Base64、IDN/Punycode、英文六点盲文、标签字符、URL百分号和Emoji藏字。结果浮窗和完整结果使用主题色标题栏。
+Web、macOS、iOS和键盘已接入九个模块。字符编码、二进制和十六进制统一在「文本编码转换」，支持十种字符编码和任意字节互转。另提供Unicode转义、JSON字符串转义、Base64、IDN/Punycode、英文六点盲文、标签字符、URL百分号和Emoji藏字。结果浮窗和完整结果使用主题色标题栏。
 
 Web验收通过，macOS测试构建以及iOS宿主和键盘构建通过。详情见[验证记录](data/encode-decode-2026-12-19/README.md)。新页面先完成Web开发和验收，再做原生端。
 
 ## Web生产发布
 
-GitHub `main`的`e8c1942`已部署到Cloudflare Pages。生产站的PWA版本和干净构建一致，线上浏览器已验证首次按需下载、字典缓存后随输入即时转换、设置中下载全部词典，以及标题旁的气球。[生产站](https://unicode-ime.pages.dev/) · [本次部署快照](https://e42a9e02.unicode-ime.pages.dev/)
+Cloudflare Pages从GitHub [main分支](https://github.com/KafuuKion/unicode-ime/commits/main/)自动部署[生产站](https://unicode-ime.pages.dev/)。[线上PWA脚本](https://unicode-ime.pages.dev/service-worker.js)的缓存版本使用当前部署的完整提交ID，可与GitHub核对。[颜文字词库](https://unicode-ime.pages.dev/assets/kaomoji/library.json)和[许可](https://unicode-ime.pages.dev/assets/kaomoji/NOTICE.txt)随Web版发布。
+
+## 字符画与颜文字需求记录
+
+[原始需求与评估](data/web-page-assessment-2026-12-19/README.md)保留字符画的本地转换、彩色导出、工作量和加载成本。颜文字采用上方全量方案。
 
 ## 标题气球与全仓审计
 

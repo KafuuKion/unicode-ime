@@ -1,0 +1,77 @@
+{
+  "runtime": "v24.19.0",
+  "faces": 37208,
+  "single": 37089,
+  "multi": 119,
+  "groups": 12,
+  "topics": 547,
+  "topicSearchKeysChecked": 7064,
+  "shell": {
+    "files": 36,
+    "raw": 364406,
+    "brotli6": 96797
+  },
+  "firstVisit": {
+    "files": 6,
+    "raw": 1324985,
+    "brotli6": 408536
+  },
+  "dictionary": {
+    "files": 1,
+    "raw": 1280920,
+    "brotli6": 395320
+  },
+  "queries": [
+    {
+      "query": "",
+      "all": 37208,
+      "multi": 119
+    },
+    {
+      "query": "猫",
+      "all": 348,
+      "multi": 38
+    },
+    {
+      "query": "ねこ",
+      "all": 348,
+      "multi": 38
+    },
+    {
+      "query": "kitty",
+      "all": 348,
+      "multi": 38
+    },
+    {
+      "query": "猫 ﾈｺ KITTY",
+      "all": 348,
+      "multi": 38
+    },
+    {
+      "query": "猫 tea",
+      "all": 7,
+      "multi": 7
+    },
+    {
+      "query": "Happy tears",
+      "all": 50,
+      "multi": 0
+    },
+    {
+      "query": "抱抱",
+      "all": 238,
+      "multi": 0
+    },
+    {
+      "query": "可爱",
+      "all": 696,
+      "multi": 46
+    }
+  ],
+  "searchAndLayoutMs": {
+    "samples": 90,
+    "p50": 0.35,
+    "p95": 1.41,
+    "max": 1.86
+  }
+}

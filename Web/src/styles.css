@@ -226,7 +226,7 @@ dialog::backdrop { display: none; }
   box-shadow: var(--lift-dock), var(--glass-volume);
 }
 
-.editor-card, .list {
+.editor-card, .list, .kao-card {
   -webkit-backdrop-filter: var(--card-blur);
   backdrop-filter: var(--card-blur);
 }
@@ -237,7 +237,7 @@ dialog::backdrop { display: none; }
 
 /* The specular rim: a 1px gradient ring masked out of a pseudo-element, so it follows any radius and lets
    the light catch the top-left edge and glint off the far corner. A descendant, so it never flattens glass. */
-:where(.glass, .toolbar, .editor-card, .list, .settings-group, .sections, .settings-trigger, .sections .indicator,
+:where(.glass, .toolbar, .editor-card, .list, .kao-card, .settings-group, .sections, .settings-trigger, .sections .indicator,
   .segmented .indicator, .toolbar .icon-button, .action-button, .pill-button, .close-button, .read-clipboard)::after {
   content: "";
   position: absolute;
@@ -1159,6 +1159,14 @@ select option { color: CanvasText; background: Canvas; }
   .segment-row { padding: 10px 12px; }
 }
 
+@media (min-width: 760px) and (max-height: 456px) {
+  .navigation .brand { display: none; }
+  .navigation .sections { grid-auto-rows: clamp(42px, calc((100dvh - 128px) / 4), 60px); }
+}
+@media (max-width: 355px) {
+  .navigation .settings-trigger { inline-size: 62px; block-size: 62px; }
+  .sections .nav-item { padding-inline: 0; font-size: 10px; }
+}
 @media (max-width: 759px) {
   .navigation {
     inset: auto 10px calc(max(10px, env(safe-area-inset-bottom)) + var(--visual-viewport-bottom));

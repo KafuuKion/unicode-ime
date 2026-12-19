@@ -13,25 +13,26 @@ const hanUrls=new Set(HAN_FILES.map(file=>new URL(file,SCOPE).href));
 // any other request; an update carries forward only the designs the previous version already held. Of a design's
 // images it carries only those already fetched, since a browser takes one of a picture's alternative formats.
 const DESIGNS=/* __DESIGN_ASSETS__ */{};
+const KAOMOJI_FILES=/* __KAOMOJI_FILES__ */[];
 const isImage=file=>/\.(?:avif|webp|png|jpe?g)$/i.test(file);
 // Whatever a version caches is asked of the server again, never taken from the HTTP cache as it stands: a server
 // that sends no Cache-Control lets the browser treat a file as fresh for a while after fetching it, and an update
 // would then seal the previous build's copy into the new version's cache.
 const fresh=file=>new Request(file,{cache:'no-cache'});
-async function carryDesigns(cache){
+async function carryOptionalFiles(cache){
   const previous=(await caches.keys()).filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE);
-  for(const files of Object.values(DESIGNS)){
+  for(const files of [...Object.values(DESIGNS),KAOMOJI_FILES]){
     for(const key of previous){
       const old=await caches.open(key);
       const held=await Promise.all(files.map(file=>old.match(file)));
       if(!held.some(Boolean))continue;
-      // A design that cannot be refreshed now is fetched again the next time it is shown.
+      // An optional feature that cannot be refreshed now is fetched again the next time it is shown.
       await cache.addAll(files.filter((file,index)=>!isImage(file)||held[index]).map(fresh)).catch(()=>{});
       break;
     }
   }
 }
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(SHELL.map(fresh));await carryDesigns(cache);})));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(SHELL.map(fresh));await carryOptionalFiles(cache);})));
 async function removeOutdatedHanStages(){
   if(!(await caches.has(HAN_CACHE)))return;
   const cache=await caches.open(HAN_CACHE);

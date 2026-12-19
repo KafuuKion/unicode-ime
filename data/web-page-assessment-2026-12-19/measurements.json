@@ -1,0 +1,242 @@
+{
+  "app": {
+    "precache": {
+      "files": 36,
+      "raw": 360849,
+      "gzip9": 104001,
+      "brotli6": 96000
+    },
+    "designs": {
+      "snowMiku": {
+        "files": 3,
+        "raw": 41507,
+        "gzip9": 14697,
+        "brotli6": 13970
+      }
+    },
+    "currentCatalogJS": {
+      "raw": 24746,
+      "gzip9": 5652,
+      "brotli6": 5434
+    },
+    "currentResultsJS": {
+      "raw": 11248,
+      "gzip9": 3516,
+      "brotli6": 3337
+    },
+    "currentByteToolsJS": {
+      "raw": 11430,
+      "gzip9": 3359,
+      "brotli6": 3186
+    }
+  },
+  "sources": {
+    "kaomojikan.json": {
+      "upstream": "https://github.com/kaomojikan/kaomoji-data/blob/main/kaomoji.json",
+      "gitBlob": "86189cb48575c8ee328c69a7d206ae892a95c6ad",
+      "bytes": {
+        "raw": 439007,
+        "gzip9": 34622,
+        "brotli6": 29968
+      }
+    },
+    "kaomojiya.json": {
+      "upstream": "https://github.com/kaomojiya-collection/kaomoji-collection/blob/main/kaomoji.json",
+      "gitBlob": "e2d530b72acd8fd6f931165af6b637b405bade79",
+      "bytes": {
+        "raw": 1378383,
+        "gzip9": 407247,
+        "brotli6": 342497
+      }
+    },
+    "reviewed.jsonl": {
+      "upstream": "https://github.com/Unjuno/open-text-art-dataset/blob/main/data/reviewed/v0.1.jsonl",
+      "gitBlob": "e754db22bfe02956a03d079220d22efc5c942181",
+      "bytes": {
+        "raw": 39447,
+        "gzip9": 6423,
+        "brotli6": 5823
+      }
+    }
+  },
+  "kaomoji": {
+    "kaomojikan": {
+      "rows": 1808,
+      "unique": 1708,
+      "single": 1661,
+      "multiline": 47,
+      "multilineWithEntity": 0,
+      "hasEntity": 0,
+      "compact": {
+        "raw": 58187,
+        "gzip9": 14403,
+        "brotli6": 14170
+      },
+      "aaCategoryRows": 58
+    },
+    "kaomojiya": {
+      "rows": 41596,
+      "unique": 36071,
+      "single": 35999,
+      "multiline": 72,
+      "multilineWithEntity": 19,
+      "hasEntity": 2963,
+      "compact": {
+        "raw": 1493715,
+        "gzip9": 411840,
+        "brotli6": 353061
+      },
+      "categories": 535
+    },
+    "union": {
+      "rows": 43404,
+      "unique": 37418,
+      "single": 37299,
+      "multiline": 119,
+      "multilineWithEntity": 19,
+      "hasEntity": 2963,
+      "compact": {
+        "raw": 1545252,
+        "gzip9": 424926,
+        "brotli6": 364280
+      }
+    },
+    "multilineOnly": {
+      "rows": 120,
+      "unique": 119,
+      "single": 0,
+      "multiline": 119,
+      "multilineWithEntity": 19,
+      "hasEntity": 19,
+      "compact": {
+        "raw": 10538,
+        "gzip9": 4054,
+        "brotli6": 4055
+      }
+    },
+    "themeSubset": {
+      "rows": 1861,
+      "unique": 1810,
+      "single": 1810,
+      "multiline": 0,
+      "multilineWithEntity": 0,
+      "hasEntity": 114,
+      "compact": {
+        "raw": 69328,
+        "gzip9": 19087,
+        "brotli6": 18882
+      },
+      "groupA": [
+        "cute",
+        "animal",
+        "tereru",
+        "ryosangata",
+        "kirakira",
+        "nadenade",
+        "suki",
+        "tehepero"
+      ],
+      "groupB": [
+        "cute",
+        "yumekawa",
+        "mochimochi",
+        "cat",
+        "rabbit",
+        "kuma",
+        "animal",
+        "happy",
+        "shy",
+        "heart",
+        "hug"
+      ]
+    },
+    "visualReview": {
+      "byDecision": {
+        "不选": 38,
+        "候选": 46,
+        "复核": 35
+      },
+      "withLeadingSpaces": 29,
+      "candidateTextWithEntities": 11,
+      "selected": {
+        "rows": 47,
+        "unique": 46,
+        "single": 0,
+        "multiline": 46,
+        "multilineWithEntity": 11,
+        "hasEntity": 11,
+        "compact": {
+          "raw": 3503,
+          "gzip9": 1679,
+          "brotli6": 1684
+        }
+      }
+    },
+    "unjuno": {
+      "rows": 55,
+      "multiline": 8,
+      "multilineOriginalCC0": 8
+    }
+  },
+  "output": [
+    {
+      "columns": 80,
+      "rows": 40,
+      "cells": 3200,
+      "asciiTextBytes": 3239,
+      "perCell": {
+        "spans": 3200,
+        "bytes": 115333
+      },
+      "fourCellRuns": {
+        "spans": 800,
+        "bytes": 31333
+      }
+    },
+    {
+      "columns": 160,
+      "rows": 80,
+      "cells": 12800,
+      "asciiTextBytes": 12879,
+      "perCell": {
+        "spans": 12800,
+        "bytes": 460973
+      },
+      "fourCellRuns": {
+        "spans": 3200,
+        "bytes": 124973
+      }
+    },
+    {
+      "columns": 320,
+      "rows": 160,
+      "cells": 51200,
+      "asciiTextBytes": 51359,
+      "perCell": {
+        "spans": 51200,
+        "bytes": 1843453
+      },
+      "fourCellRuns": {
+        "spans": 12800,
+        "bytes": 499453
+      }
+    }
+  ],
+  "rgba": [
+    {
+      "width": 4000,
+      "height": 3000,
+      "bytes": 48000000
+    },
+    {
+      "width": 1600,
+      "height": 1200,
+      "bytes": 7680000
+    },
+    {
+      "width": 160,
+      "height": 80,
+      "bytes": 51200
+    }
+  ]
+}

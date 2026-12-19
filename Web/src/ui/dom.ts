@@ -50,6 +50,9 @@ export function isTextInputTarget(target: EventTarget | null): target is HTMLInp
 
 // 24×24 stroke glyphs drawn to sit with SF Symbols: round caps, 1.75 stroke, optical centering.
 const ICON_PATHS = {
+  smile: ['M21.25 12a9.25 9.25 0 1 1-18.5 0 9.25 9.25 0 0 1 18.5 0Z', 'M6.8 10q1.6-2.6 3.2 0m4 0q1.6-2.6 3.2 0M8.6 14.2q3.4 4.5 6.8 0'],
+  search: ['M17 10.5a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 1 1 13.5 0ZM15.5 15.5l5 5'],
+  grid: ['M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z'],
   style: ['M3 18.5 8 5.5h1.3l5 13M4.9 14h7.4', 'M21 11.6v6.9M21 13.6a3 3 0 1 0 0 3'],
   transform: ['M4.5 19.5 15 9', 'm13.4 7.4 3.2 3.2', 'M18.5 2.75v3.5M16.75 4.5h3.5', 'M20 11.75v2.5M18.75 13h2.5', 'M9.25 3.25v2.5M8 4.5h2.5'],
   terminal: ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z', 'm7 9 3 3-3 3m6 0h4'],
