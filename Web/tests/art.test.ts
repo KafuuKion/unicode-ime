@@ -321,6 +321,33 @@ test('compact navigation centers the selection, labels and gear in both shelf he
   }
 });
 
+test('continuous corners are opt-in at the CSS feature boundary and leave layout and glass intact', () => {
+  const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  const boundary = css.indexOf('@supports (corner-shape: superellipse(2)) and (corner-shape: superellipse(1.3))');
+  assert.ok(boundary > 0);
+  assert.ok(!css.slice(0, boundary).includes('corner-shape:'));
+  const shapes = css.slice(boundary);
+  assert.ok(/\.editor-card, \.list, \.result-dock, \.full-result[^{}]*\{\s*corner-shape: superellipse\(2\)/.test(shapes));
+  assert.ok(shapes.includes('.result-dock, .full-result)::before,'));
+  assert.ok(shapes.includes('::after { corner-shape: inherit; }'));
+  assert.ok(!/(?:clip-path|mask|backdrop-filter|transform|padding|grid-template-columns):/.test(shapes));
+});
+
+test('navigation, capsule controls, switches and both native slider thumbs retain circular arcs', () => {
+  const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  const shapes = css.slice(css.indexOf('@supports (corner-shape:'));
+  const pill = /([^{}]+)\{\s*corner-shape: round;\s*border-radius: 999px;/.exec(shapes)?.[1];
+  const circle = /([^{}]+)\{\s*corner-shape: round;\s*border-radius: 50%;/.exec(shapes)?.[1];
+  for (const item of ['.sections', '.indicator', '.settings-trigger', '.switch', '.slider', '.pill-button', '.action-button']) {
+    assert.ok(pill?.includes(item), item);
+  }
+  for (const item of ['.icon-button', '.switch::after', '.update-badge']) assert.ok(circle?.includes(item), item);
+  for (const thumb of ['-webkit-slider-thumb', '-moz-range-thumb']) {
+    assert.ok(shapes.includes('::' + thumb + ' { corner-shape: round; border-radius: 50%; }'));
+  }
+  assert.ok(shapes.includes('nav.sections { border-radius: calc(var(--rail) / 2); }'));
+});
+
 test('the result tint meets the top of the dock even while typing on a narrow screen', () => {
   const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
   const compactDock = /\.app-shell\.keyboard-open \.result-dock\s*\{([^}]*)\}/.exec(css)?.[1];

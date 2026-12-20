@@ -2,6 +2,12 @@
 
 更新日期为2026-12-20。
 
+## Web圆角
+
+支持CSS超椭圆的浏览器使用连续圆角卡片，其他浏览器保留原有半径。图标按钮和手柄使用正圆，导航栏、选中项、分段按钮、滑块轨道和开关使用药丸。桌面侧栏展开时端部保持36px半径，与高亮的30px半径和6px间距对齐。[参考说明](https://github.com/SeraphicQAQ/css-continuous-corners)和[页面样式](Web/src/styles.css)。
+
+内置浏览器复测五个分区和浮窗共36组，5,814次元素比对的最大位移为0px。文本样式与颜文字各测390px和1180px宽度，原版与新版均约60fps。样式合并到现有CSS，按Brotli质量6估算主程序预缓存增加910字节。类型检查、公开构建、118项Web测试和7,064组词库搜索词校验通过。[本次回退点](https://github.com/KafuuKion/unicode-ime/commit/64cbf04f10ff97a59f6c3a3274cf94a5f4b80ba4)。
+
 ## Web字符画
 
 [字符画](https://unicode-ime.pages.dev/#art)支持本机选图、拖放和粘贴，按字体生成彩色或单色字符画。可调整行列、字符集、明暗和边缘，复制文本或导出TXT、HTML、PNG和SVG。默认经典ASCII、等宽96列，行数按比例计算，底色跟随浏览器。对比度10、Gamma 0.8，其余图像调整为0。照片和站点署名均为香風基音 @KafuuKion。详见[参数、授权、加载与验收记录](data/web-art-2026-12-20/README.md)。

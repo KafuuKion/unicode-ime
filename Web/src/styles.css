@@ -1560,3 +1560,94 @@ select option { color: CanvasText; background: Canvas; }
   .star.on .icon { fill: Highlight; color: Highlight; }
   :focus-visible { outline-color: Highlight; }
 }
+
+/* Continuous corners. Preserve native radii on browsers without superellipse support.
+   Reference geometry: https://github.com/SeraphicQAQ/css-continuous-corners */
+@supports (corner-shape: superellipse(2)) and (corner-shape: superellipse(1.3)) {
+  /* Large surfaces. Keep the radius of the title fill below the height of its row. */
+  :root :is(.editor-card, .list, .result-dock, .full-result, .update-notice, .art-dialog) {
+    corner-shape: superellipse(2);
+    border-radius: calc(var(--radius-l) * 1.84);
+  }
+  :root :is(.settings, .kao-dialog, .art-drop) {
+    corner-shape: superellipse(2);
+    border-radius: calc(var(--radius-xl) * 1.84);
+  }
+  :root .result-output {
+    corner-shape: inherit;
+    border-radius: 0 0 calc(var(--radius-l) * 1.84) calc(var(--radius-l) * 1.84);
+  }
+  :root :is(.controls, .kao-card, .kao-choice, .art-stage, .art-status) {
+    corner-shape: superellipse(1.6);
+    border-radius: calc(var(--radius-m) * 1.43);
+  }
+  :root .settings-group {
+    corner-shape: superellipse(2);
+    border-radius: calc(var(--radius-xl) * 1.84 - 12px * 1.75);
+  }
+  :root :is(select, .text-field, .number-field, .settings-credits summary, .kao-manual, .art-alphabet code, .art-zoom, .art-id canvas) {
+    corner-shape: superellipse(1.3);
+    border-radius: calc(var(--radius-s) * 1.19);
+  }
+  :root .checkbox { corner-shape: superellipse(1.3); border-radius: calc(8px * 1.19); }
+  :root .checkbox::after { corner-shape: superellipse(1.3); border-radius: 1.19px; }
+
+  /* The long axis can change as the rail expands or a button gains a label.
+     Equal absolute radii clamp to half the short side, including during animation. */
+  :root :is(.sections, .nav-item, .settings-trigger, .toolbar,
+    .switch, .slider, .segmented, .segment, .pill-button,
+    .action-button, .result-scope, .toast, .kao-search, .kao-chip, .kao-categories,
+    .kao-topic, .kao-position), :root :is(.sections, .segmented) .indicator {
+    corner-shape: round;
+    border-radius: 999px;
+  }
+  /* Equal-sided controls and dots keep true circular edges. */
+  :root .icon-button, :root .kao-card .kao-star, :root .update-badge,
+  :root .switch::after, :root .result-message::before, :root .art-paper .segment::before {
+    corner-shape: round;
+    border-radius: 50%;
+  }
+  :root .slider::-webkit-slider-thumb { corner-shape: round; border-radius: 50%; }
+  :root .slider::-moz-range-thumb { corner-shape: round; border-radius: 50%; }
+  /* On expansion the rail widens, its first and last rows do not grow taller.
+     Keep their ends concentric with the glass shell throughout the transition. */
+  @media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+    :root nav.sections { border-radius: calc(var(--rail) / 2); }
+  }
+  /* Only the star's focus ring is painted. Keep its wider hit area intact. */
+  :root .kao-card .kao-star:focus-visible { outline: none; }
+  :root .kao-card .kao-star:focus-visible::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    corner-shape: round;
+    outline: 2.5px solid var(--accent);
+    outline-offset: -2.5px;
+    pointer-events: none;
+  }
+  :root :is(.row-main, .kao-copy),
+  :root :is(.editor-card, .result-dock, .full-result)::before,
+  :root :is(.glass, .toolbar, .editor-card, .list, .kao-card, .settings-group, .sections,
+    .settings-trigger, .sections .indicator, .segmented .indicator, .toolbar .icon-button,
+    .action-button, .pill-button, .close-button, .read-clipboard)::after { corner-shape: inherit; }
+
+  @media (max-width: 759px) {
+    :root .list { border-radius: calc(22px * 1.84); }
+    :root :is(.editor-card, .result-dock, .full-result) {
+      corner-shape: superellipse(1.6);
+      border-radius: calc(28px * 1.43);
+    }
+    :root .keyboard-open .result-dock {
+      corner-shape: superellipse(1.3);
+      border-radius: calc(28px * 1.19);
+    }
+    :root .result-output { border-radius: 0; }
+    :root .art-id canvas { border-radius: calc(9px * 1.19); }
+    :root .art-stage { border-radius: calc(14px * 1.43); }
+    :root .kao-dialog { border-radius: calc(var(--radius-l) * 1.84); }
+  }
+}
