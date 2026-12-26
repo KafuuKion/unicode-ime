@@ -9,9 +9,12 @@ import type { TextStyleId } from './core/textStyles.js';
 export const LOCALE_IDS = ['en','ja','zh-Hans'] as const;
 export type LocaleId = typeof LOCALE_IDS[number];
 
+const fullWidthNote = (name: string, note: string): string => `${name}（${note}）`;
+
 const en = {
   languageName:'English',
   ui:{
+    withNote:(name:string, note:string) => `${name} (${note})`,
     kaomojiLoading:'Loading kaomoji…',kaomojiError:'Couldn’t load the kaomoji library.',kaomojiRetry:'Retry',
     artLoading:'Loading ASCII Art…',artError:'Couldn’t load ASCII Art.',artRetry:'Retry',more:'More',
     sections:{styles:'Text Styles',transformations:'Transformations',escapes:'Encode/Decode',kaomoji:'Kaomoji',art:'ASCII Art'} satisfies Record<SectionId,string>,
@@ -20,13 +23,13 @@ const en = {
     readClipboard:'Read Clipboard', pasteOrDrop:'Paste or drop text', textPasted:'Text pasted.', textDropped:'Text dropped.',
     settings:'Settings', theme:'Theme', themeSystem:'System', themeLight:'Light', themeDark:'Dark', design:'Design', designLiquidGlass:'Liquid Glass', designSnowMiku:'Snow Miku', language:'Language',
     autoUpdate:'Automatically check for PWA updates',
-    credits:{title:'Licenses & Credits',author:'Site author',photo:'Character art sample photo',photoLicense:'Licensed for use as a sample on this site',kaomoji:'Kaomoji dictionaries',standards:'Web standards',inspiration:'Theme inspiration',design:'Costume design by cold_air · Key visual by ぶーた'},
+    credits:{title:'Licenses & Credits',author:'Site author',photo:'Character art sample photo',photoLicense:'Licensed for use as a sample on this site',kaomoji:'Kaomoji dictionaries',standards:'Web standards',inspiration:'Theme inspiration',design:'Costume design by cold_air',visual:'Key visual by ぶーた'},
     manualUpdate:'Check for updates', checkingUpdate:'Checking for updates…', updateCurrent:'The app is up to date.', updateCheckFailed:'Unable to check for updates.',
     downloadAllDictionaries:'Download all dictionaries',downloadingAllDictionaries:'Downloading all Han dictionaries…',
     downloadAllDictionariesSuccess:'All Han dictionaries are available offline.',
     downloadAllDictionariesFailed:'Could not save all Han dictionaries for offline use. Check your connection or browser storage and retry.',retryDictionaryDownload:'Retry download',
     updateReady:'A new version is ready', updateReadyDetail:'Updated resources are downloaded and ready to use.', updateNow:'Update now', later:'Later', updating:'Enabling the new version…',
-    maximumFileSize:'Maximum file size', blurAmount:'Blur amount', preferencesHelp:'Only preferences, favorites, and language are stored in this browser. Draft text and history remain in memory.',
+    maximumFileSize:'Maximum file size', blurAmount:'Blur amount', preferencesHelp:'This browser saves your preferences, favorites and last input (up to 1 KiB). Clearing the input or exceeding the limit removes the saved text. Undo history stays in memory.',
     undo:'Undo', redo:'Redo', favorites:'Favorites', styles:'Styles', noInput:'No input',
     addFavorite:(name:string)=>`Add ${name} to Favorites`, removeFavorite:(name:string)=>`Remove ${name} from Favorites`,
     selection:'Selection', entireInput:'Entire Input', options:'Options',
@@ -49,6 +52,7 @@ const en = {
     base64URLSafe:'URL-safe Base64 without padding', emojiCarrier:'Carrier emoji', emojiFormat:'Format',
     emojiHint:'Hidden text may disappear when an app removes invisible characters. Use the same format to decode.',
     encode:'Encode', decode:'Decode', outputFormat:'Output Format', decodeMode:'Decode Mode', common:'Common', broad:'Broad',
+    restoreText:'Restore Text',restoreSource:'Original style',restoreAuto:'Auto-detect',restoreMarks:'Remove added marks',
     styleFallback:'Style', transformationFallback:'Transformation',
     transformationFailed:'The transformation could not be completed.',
     invisibleResult:(count:number)=>`${count} invisible tag ${count===1?'scalar':'scalars'}; unsupported text remains visible.`,
@@ -142,6 +146,7 @@ type Messages = Widen<typeof en>;
 const ja: Messages = {
   languageName:'日本語',
   ui:{
+    withNote:fullWidthNote,
     kaomojiLoading:'顔文字を読み込み中…',kaomojiError:'顔文字を読み込めませんでした。',kaomojiRetry:'再試行',
     artLoading:'アスキーアートを読み込み中…',artError:'アスキーアートを読み込めませんでした。',artRetry:'再試行',more:'その他',
     sections:{styles:'文字スタイル',transformations:'変換',escapes:'エンコード/デコード',kaomoji:'顔文字',art:'アスキーアート'},
@@ -150,13 +155,13 @@ const ja: Messages = {
     readClipboard:'クリップボードを読み取る',pasteOrDrop:'テキストを貼り付けるかドロップ',textPasted:'テキストを貼り付けました。',textDropped:'テキストをドロップしました。',
     settings:'設定',theme:'テーマ',themeSystem:'システム',themeLight:'ライト',themeDark:'ダーク',design:'デザイン',designLiquidGlass:'リキッドグラス',designSnowMiku:'雪ミク',language:'言語',
     autoUpdate:'PWA の更新を自動確認',
-    credits:{title:'ライセンスと謝辞',author:'サイト作者',photo:'文字絵のサンプル写真',photoLicense:'当サイトのサンプルとして使用許諾済み',kaomoji:'顔文字辞書',standards:'ウェブ標準',inspiration:'テーマの着想',design:'衣装原案 cold_air · メインビジュアル ぶーた'},
+    credits:{title:'ライセンスと謝辞',author:'サイト作者',photo:'文字絵のサンプル写真',photoLicense:'当サイトのサンプルとして使用許諾済み',kaomoji:'顔文字辞書',standards:'ウェブ標準',inspiration:'テーマの着想',design:'衣装原案 cold_air',visual:'メインビジュアル ぶーた'},
     manualUpdate:'更新を確認',checkingUpdate:'更新を確認しています…',updateCurrent:'最新バージョンです。',updateCheckFailed:'更新を確認できませんでした。',
     downloadAllDictionaries:'辞書をすべてダウンロード',downloadingAllDictionaries:'すべての漢字辞書をダウンロードしています…',
     downloadAllDictionariesSuccess:'すべての漢字辞書をオフラインで利用できます。',
     downloadAllDictionariesFailed:'漢字辞書をすべて保存できませんでした。接続またはブラウザーの空き容量を確認して再試行してください。',retryDictionaryDownload:'ダウンロードを再試行',
     updateReady:'新しいバージョンを利用できます',updateReadyDetail:'更新済みリソースの準備ができました。',updateNow:'今すぐ更新',later:'後で',updating:'新しいバージョンを有効化しています…',
-    maximumFileSize:'最大ファイルサイズ',blurAmount:'ぼかし量',preferencesHelp:'このブラウザに保存されるのは、設定、お気に入り、言語のみです。下書きと履歴はメモリ内に保持されます。',
+    maximumFileSize:'最大ファイルサイズ',blurAmount:'ぼかし量',preferencesHelp:'設定、お気に入り、直前の入力（1KiBまで）をこのブラウザに保存します。入力を消去するか上限を超えると保存したテキストは削除されます。編集履歴はメモリ内にのみ保持されます。',
     undo:'元に戻す',redo:'やり直す',favorites:'お気に入り',styles:'スタイル',noInput:'入力なし',
     addFavorite:(name:string)=>`${name}をお気に入りに追加`,removeFavorite:(name:string)=>`${name}をお気に入りから削除`,
     selection:'選択範囲',entireInput:'入力全体',options:'オプション',
@@ -179,6 +184,7 @@ const ja: Messages = {
     base64URLSafe:'URLセーフ（パディングなし）',emojiCarrier:'絵文字',emojiFormat:'形式',
     emojiHint:'アプリによっては不可視文字が削除されます。復元には同じ形式を選んでください。',
     encode:'エンコード',decode:'デコード',outputFormat:'出力形式',decodeMode:'デコードモード',common:'一般',broad:'拡張',
+    restoreText:'テキストを復元',restoreSource:'元のスタイル',restoreAuto:'自動判別',restoreMarks:'装飾記号を除去',
     styleFallback:'スタイル',transformationFallback:'変換',
     transformationFailed:'変換を完了できませんでした。',
     invisibleResult:(count:number)=>`不可視タグスカラー ${count} 個。未対応のテキストは表示されたままです。`,
@@ -268,6 +274,7 @@ const ja: Messages = {
 const zhHans: Messages = {
   languageName:'简体中文',
   ui:{
+    withNote:fullWidthNote,
     kaomojiLoading:'正在加载颜文字…',kaomojiError:'颜文字库加载失败。',kaomojiRetry:'重试',
     artLoading:'正在加载字符画…',artError:'字符画页面加载失败。',artRetry:'重试',more:'更多',
     sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',art:'字符画'},
@@ -276,13 +283,13 @@ const zhHans: Messages = {
     readClipboard:'读取剪贴板',pasteOrDrop:'可粘贴或拖入文本',textPasted:'已粘贴文本。',textDropped:'已拖入文本。',
     settings:'设置',theme:'主题样式',themeSystem:'系统',themeLight:'浅色',themeDark:'深色',design:'界面风格',designLiquidGlass:'液态玻璃',designSnowMiku:'雪ミク',language:'语言',
     autoUpdate:'自动检查 PWA 更新',
-    credits:{title:'许可与致谢',author:'本站作者',photo:'字符画示例照片',photoLicense:'已获授权在本站用作示例',kaomoji:'颜文字词库',standards:'Web标准',inspiration:'主题灵感',design:'服装原案 cold_air · 主视觉 ぶーた'},
+    credits:{title:'许可与致谢',author:'本站作者',photo:'字符画示例照片',photoLicense:'已获授权在本站用作示例',kaomoji:'颜文字词库',standards:'Web标准',inspiration:'主题灵感',design:'服装原案 cold_air',visual:'主视觉 ぶーた'},
     manualUpdate:'手动检查更新',checkingUpdate:'正在检查更新…',updateCurrent:'当前已是最新版本。',updateCheckFailed:'无法检查更新。',
     downloadAllDictionaries:'下载全部词典',downloadingAllDictionaries:'正在下载全部汉字词典…',
     downloadAllDictionariesSuccess:'全部汉字词典已下载，可离线使用。',
     downloadAllDictionariesFailed:'未能保存全部汉字词典。请检查网络或浏览器存储空间后重试。',retryDictionaryDownload:'重试下载',
     updateReady:'新版本已准备好',updateReadyDetail:'更新资源已下载，可立即重新载入使用。',updateNow:'立即更新',later:'稍后',updating:'正在启用新版本…',
-    maximumFileSize:'最大文件大小',blurAmount:'模糊量',preferencesHelp:'此浏览器仅存储偏好设置、收藏和语言。草稿文本与历史记录仅保留在内存中。',
+    maximumFileSize:'最大文件大小',blurAmount:'模糊量',preferencesHelp:'此浏览器会保存偏好设置、收藏和上次输入（最多1KiB）。清空输入或超过上限时会移除已保存的文本。编辑历史仅保留在内存中。',
     undo:'撤销',redo:'重做',favorites:'收藏',styles:'样式',noInput:'无输入',
     addFavorite:(name:string)=>`将${name}添加到收藏`,removeFavorite:(name:string)=>`从收藏中移除${name}`,
     selection:'所选内容',entireInput:'全部输入',options:'选项',
@@ -305,6 +312,7 @@ const zhHans: Messages = {
     base64URLSafe:'URL安全格式（省略填充符）',emojiCarrier:'载体Emoji',emojiFormat:'格式',
     emojiHint:'部分应用会过滤不可见字符。解码时请选择与编码时相同的格式。',
     encode:'编码',decode:'解码',outputFormat:'输出格式',decodeMode:'解码模式',common:'常用',broad:'广泛',
+    restoreText:'还原文本',restoreSource:'原样式',restoreAuto:'自动识别',restoreMarks:'移除叠加符号',
     styleFallback:'样式',transformationFallback:'转换',
     transformationFailed:'无法完成转换。',
     invisibleResult:(count:number)=>`${count}个不可见标签字符，其他文字保持原样。`,

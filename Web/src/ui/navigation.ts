@@ -147,6 +147,6 @@ export class SectionNavigation {
     if (!this.ui) return;
     const { more, sections } = this.ui;
     const current = this.extraEntries.has(this.section);
-    this.more.setAttribute('aria-label', current ? `${more} · ${sections[this.section]}` : more);
+    this.more.setAttribute('aria-label', current ? this.ui.withNote(more, sections[this.section]) : more);
   }
 }

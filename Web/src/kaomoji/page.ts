@@ -92,7 +92,7 @@ export class KaomojiPage {
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) this.dialog.close();
     });
     tools.replaceChildren(this.saved);
-    root.replaceChildren(bar, nav, this.grid.viewport, this.empty, foot, this.dialog);
+    root.replaceChildren(bar, nav, this.grid.frame, this.empty, foot, this.dialog);
   }
 
   private t(names: Names): string {
@@ -103,7 +103,7 @@ export class KaomojiPage {
     this.locale = locale;
     const ui = messages(locale).ui;
     this.search.setAttribute('aria-label', this.t(labels.search));
-    this.search.placeholder = this.t(labels.prompt) + ' · 中文 / 日本語 / EN';
+    this.search.placeholder = ui.withNote(this.t(labels.prompt), '中文 / 日本語 / EN');
     setIconLabel(this.clear, ui.clear);
     this.kinds.setLabels({ all: this.t(labels.all), single: this.t(labels.single), multi: this.t(labels.multi) });
     this.kinds.root.setAttribute('aria-label', ui.sections.kaomoji);
@@ -172,7 +172,7 @@ export class KaomojiPage {
     }
     this.chips.replaceChildren(...chips);
     this.empty.hidden = !!faces.length;
-    this.grid.viewport.hidden = !faces.length;
+    this.grid.frame.hidden = !faces.length;
     this.grid.seek.parentElement!.hidden = !faces.length;
     this.total.textContent = faces.length.toLocaleString() + ' ' + messages(this.locale).ui.sections.kaomoji;
     if (!faces.length) {
@@ -195,7 +195,8 @@ export class KaomojiPage {
     setIconLabel(close, messages(this.locale).ui.close);
     if (group) header.append(button('‹ ' + this.t(labels.directory), () => this.browse(null), 'kao-back'));
     header.append(element('h2', '', title), close);
-    const all = button(this.t(labels.all) + (group ? ' · ' + title : ''), () => this.choose(group), 'kao-choice');
+    const allLabel = this.t(labels.all);
+    const all = button(group ? messages(this.locale).ui.withNote(allLabel, title) : allLabel, () => this.choose(group), 'kao-choice');
     list.append(all);
     if (group) {
       const topics = this.library.topics.filter(t => t.group === group && this.visible(t));

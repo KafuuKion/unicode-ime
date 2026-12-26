@@ -76,8 +76,28 @@
 .kao-categories .icon { inline-size: 18px; }
 .kao-chip .icon { inline-size: 15px; }
 .kao-chip.selected, .kao-saved[aria-pressed="true"], .kao-choice[aria-pressed="true"] { background: var(--bead-tint); color: var(--tint); }
-.kao-viewport, .kao-empty { flex: 1; min-block-size: 0; }
-/* Masks on the scrolling ancestors would prevent the cards sampling the scenery. */
+.kao-frame, .kao-viewport, .kao-empty { flex: 1; min-block-size: 0; }
+.kao-frame { display: flex; position: relative; margin-inline: -6px; }
+/* The stationary strips reveal the same wallpaper as the page. Masking the
+   scroller itself would isolate the cards from their individual backdrops. */
+.kao-edges { display: none; }
+@supports (mask-image: linear-gradient(black, transparent)) or (-webkit-mask-image: linear-gradient(black, transparent)) {
+  .kao-edges {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--canvas);
+    --masks: linear-gradient(black, transparent) top / 100% var(--fade-top, 0px) no-repeat,
+      linear-gradient(transparent, black) bottom / 100% var(--fade-bottom, 0px) no-repeat;
+    -webkit-mask: var(--masks);
+    mask: var(--masks);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .kao-edges { transition: -webkit-mask-size 120ms ease-out, mask-size 120ms ease-out; }
+  }
+}
 .kao-viewport {
   overflow-y: auto;
   overflow-x: hidden;
@@ -85,7 +105,6 @@
   overflow-anchor: none;
   scrollbar-width: thin;
   scrollbar-color: var(--ink-3) transparent;
-  margin-inline: -6px;
   padding: 4px 6px 6px;
 }
 .kao-canvas { position: relative; }
@@ -248,20 +267,22 @@
   .kao-chip, .kao-categories { padding-inline: 11px; font-size: 13px; }
 }
 @media (max-height: 460px) and (min-width: 480px) and (max-width: 759px) {
+  /* Reserve the actual compact bar height from the first frame, before LayoutSync measures it. */
+  .browsing { --kao-shelf: 54px; }
   .browsing .main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 44px 44px minmax(0, 1fr) 36px;
     gap: 3px 8px;
-    padding-block: calc(env(safe-area-inset-top) + 6px) calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + 8px);
+    padding-block: calc(env(safe-area-inset-top) + 6px) calc(var(--kao-shelf) + max(10px, env(safe-area-inset-bottom)) + 8px);
   }
   .browsing .page-header { grid-row: 2; grid-column: 2; }
   .browsing .page-title { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
-  .browsing :is(.navigation, .sections, .settings-trigger) { block-size: 54px; }
-  .browsing .settings-trigger { inline-size: 54px; }
+  .browsing :is(.navigation, .sections, .settings-trigger) { block-size: var(--kao-shelf); }
+  .browsing .settings-trigger { inline-size: var(--kao-shelf); }
   .browsing .navigation .icon { block-size: 20px; }
   .kaomoji { display: contents; }
-  .kao-bar, .kao-viewport, .kao-empty, .kao-footer { grid-column: 1 / -1; }
+  .kao-bar, .kao-frame, .kao-empty, .kao-footer { grid-column: 1 / -1; }
   .kao-nav { grid-row: 2; grid-column: 1; }
   .kao-saved { min-block-size: 36px; font-size: 14px; padding-inline: 12px; }
   .kao-bar { flex-direction: row; align-items: center; }
@@ -272,6 +293,9 @@
 }
 @media (forced-colors: active) {
   .kao-chip, .kao-card, .kao-choice, .kao-categories, .kao-search { border: 1px solid ButtonText; }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .kao-edges { display: none; }
 }
 .kao-jump { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
 .kao-jump .number-field { flex: 1; min-inline-size: 0; max-inline-size: none; }

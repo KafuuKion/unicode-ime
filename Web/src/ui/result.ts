@@ -69,6 +69,7 @@ export function computeResult(model: AppModel, locale: LocaleId): Result {
   const ui = text.ui;
   const target = model.target();
   const base = { scope: target.kind, error: null, issues: [] as readonly string[], tagCount: null, lang: null, hanDictionaryStatus: null };
+  if (model.restoring) return { ...base, output: model.restored(target.text), operation: ui.restoreText };
   if (model.activeSection === 'styles') {
     const id = model.preferences.selectedStyle;
     return { ...base, output: transformTextStyle(target.text, id), operation: text.styles[id] ?? ui.styleFallback };
@@ -102,7 +103,7 @@ export function computeResult(model: AppModel, locale: LocaleId): Result {
   }
 }
 
-const PREVIEW_UNITS = 240;
+export const PREVIEW_UNITS = 240;
 
 /**
  * Catalog rows only show a line or two, so previews transform a bounded slice of the target. Backwards

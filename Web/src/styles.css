@@ -257,7 +257,7 @@ dialog::backdrop { display: none; }
 }
 /* Soft light behind the glass so it has something to refract; masked away at the top so the status bar
    area matches the theme colour exactly. */
-.app-shell::before {
+.app-shell::before, .kao-edges::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -540,6 +540,10 @@ dialog::backdrop { display: none; }
 /* Catalog: inset grouped lists. */
 .catalog, .catalog-view { display: grid; gap: 28px; }
 .group { display: grid; }
+.restore-options { margin-inline: 18px; border-top: 1px solid var(--hairline); }
+.restore-options .field-label { color: var(--ink-2); font-size: 14px; }
+.catalog-view.styles-view { row-gap: 16px; }
+.styles-view > .group:not([hidden]) + .style-families { margin-top: 12px; }
 /* Style families: untitled cards under one heading, closer together than titled groups. */
 .style-families .list:not([hidden]) ~ .list { margin-block-start: 16px; }
 .list {
@@ -1463,7 +1467,7 @@ select option { color: CanvasText; background: Canvas; }
     0 0 0 5px color-mix(in srgb, rgb(37 140 168 / .14), rgb(192 241 253 / .14) var(--d)), var(--lift-1), var(--card-volume);
 }
 /* The scenery replaces the shell's soft glows. */
-:root[data-appearance="snow-miku"] .app-shell::before { display: none; }
+:root[data-appearance="snow-miku"] :is(.app-shell, .kao-edges)::before { display: none; }
 
 /* Opaque materials when transparency is reduced or backdrop blur is unavailable. Rims and lifts stay. */
 @media (prefers-reduced-transparency: reduce) {

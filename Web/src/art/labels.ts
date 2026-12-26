@@ -4,7 +4,7 @@ import type { LocaleId } from '../localization.js';
 const en = {
   choose: 'Choose image', source: 'Original', art: 'Art',
   remove: 'Remove image', drop: 'Drop an image here', reset: 'Reset all settings',
-  local: 'Drop or paste an image · Processed locally', resetDone: 'Settings reset',
+  local: 'Drop or paste an image. Images stay on this device.', resetDone: 'Settings reset',
   compare: 'Preview mode', copy: 'Copy text', copied: 'Text copied', download: 'Export', format: 'File format',
   expand: 'Enlarge preview', fit: 'Fit', zoom: 'Actual size', manual: 'Select and copy the text',
   layout: 'Layout', glyphs: 'Characters', tone: 'Adjust', controls: 'Art settings', preset: 'Character set',
@@ -53,7 +53,7 @@ const zh: Labels = {
 const ja: Labels = {
   choose: '画像を選択', source: '元画像', art: '文字絵',
   remove: '画像を外す', drop: 'ここに画像をドロップ', reset: 'すべての設定をリセット',
-  local: 'ドロップ・貼り付け対応 · 端末内で処理', resetDone: '設定をリセットしました',
+  local: '画像のドロップや貼り付けに対応し、端末内で処理します', resetDone: '設定をリセットしました',
   compare: '表示切替', copy: '文字をコピー', copied: 'コピーしました', download: '書き出す', format: '保存形式',
   expand: '拡大表示', fit: '全体表示', zoom: '実寸', manual: 'テキストを選択してコピー',
   layout: 'レイアウト', glyphs: '文字セット', tone: '画像調整', controls: '文字絵の設定', preset: 'プリセット',

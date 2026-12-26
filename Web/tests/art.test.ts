@@ -10,7 +10,7 @@ import {
 import { createSceneryRandom, mountScenery } from '../src/designs/snowMiku/scenery.js';
 import { messages } from '../src/localization.js';
 import { AppModel } from '../src/state/model.js';
-import { CodecsView, TransformationsView, type CatalogHost } from '../src/ui/catalog.js';
+import { CodecsView, StylesView, TransformationsView, type CatalogHost } from '../src/ui/catalog.js';
 
 // A seeded mulberry32, standing in for the fresh randomness each launch draws.
 const seeded=(seed:number):Random=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/2**32;};
@@ -98,6 +98,15 @@ test('scenery puts one leading balloon beside each heading through catalog reatt
     const headings = transformationGroups.map(group => group.querySelector('.group-heading')?.textContent);
     assert.ok(headings.includes('字符交错') && !headings.includes('百分号编码'));
     const codecs = new CodecsView({ text: messages('zh-Hans'), model: new AppModel() } as CatalogHost).root;
+    const styles = new StylesView({ text: messages('zh-Hans') } as CatalogHost).root;
+    for (const section of [styles, view]) {
+      const root = section as unknown as ElementFixture;
+      const cards = root.querySelectorAll('.restore-card');
+      assert.equal(cards.length, 1);
+      assert.equal(cards[0], root.children[0]);
+      assert.equal(cards[0]?.querySelector('.row-caption')?.textContent, '还原文本');
+    }
+    assert.equal((codecs as unknown as ElementFixture).querySelector('.restore-card'), null);
     const codecGroups = (codecs as unknown as ElementFixture).querySelectorAll('.group');
     assert.deepEqual(codecGroups.map(group => group.querySelector('.group-heading')?.textContent),
       ['Unicode转义', '文本编码转换', 'JSON字符串转义', 'Base64', 'IDN/Punycode', '英文六点盲文', '标签字符', 'URL百分号', 'Emoji藏字']);

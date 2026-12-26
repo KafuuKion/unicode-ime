@@ -7,13 +7,14 @@ import type { EscapeFormat, EscapeMode } from '../core/escapes.js';
 import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
 import { INTERLEAVE_CHARACTERS, interleaveDisplay, type InterleavePosition } from '../core/interleave.js';
 import { TRANSFORMATIONS, type TransformationGroupId, type TransformationId } from '../core/operations.js';
+import type { RestoreSource } from '../core/restore.js';
 import { BYTE_FORMATS, CHARSETS, type ByteFormat, type TextCharset } from '../core/textEncoding.js';
 import { HOST_STYLE_ORDER, STYLE_GROUPS, type TextStyleId } from '../core/textStyles.js';
 import type { messages } from '../localization.js';
 import { AppModel } from '../state/model.js';
 import { HAN_REGIONS } from '../state/preferences.js';
 import { button, element, field, icon, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
-import { catalogName, StylePreviews } from './result.js';
+import { catalogName, PREVIEW_UNITS, StylePreviews } from './result.js';
 
 type Text = ReturnType<typeof messages>;
 
@@ -47,6 +48,49 @@ function check(): SVGSVGElement {
   mark.classList.add('row-check');
   return mark;
 }
+
+/** Independent of favorites and the two pages' regular group ordering. */
+class RestoreCard {
+  readonly root = element('ul', 'list restore-card');
+  private readonly item = element('li', 'row transformation-row');
+  private readonly choose = button('', () => {
+    if (this.host.model.restoring) { this.host.openResult(); return; }
+    this.host.model.restoring = true;
+    this.host.update();
+  }, 'row-main');
+  private readonly preview = element('span', 'row-preview');
+  private readonly source = element('select');
+  private readonly options: HTMLElement;
+
+  constructor(private readonly host: CatalogHost) {
+    const { ui, styles } = host.text;
+    const label = element('span', 'row-text');
+    label.append(element('span', 'row-caption', ui.restoreText), this.preview);
+    this.choose.append(label, check());
+    this.source.append(option('auto', ui.restoreAuto), option('marks', ui.restoreMarks));
+    for (const id of HOST_STYLE_ORDER) this.source.append(option(id, styles[id]));
+    this.source.addEventListener('change', () => {
+      this.host.model.restoreSource = this.source.value as RestoreSource;
+      this.host.update();
+    });
+    this.options = field(ui.restoreSource, this.source, 'restore-options');
+    this.item.append(this.choose, this.options);
+    this.root.append(this.item);
+  }
+
+  update(): void {
+    const {model, text} = this.host;
+    const target = model.target().text;
+    const preview = target ? model.restored(target, PREVIEW_UNITS) : text.ui.noInput;
+    if (this.preview.textContent !== preview) this.preview.textContent = preview;
+    this.preview.classList.toggle('placeholder', !target);
+    this.item.classList.toggle('selected', model.restoring);
+    this.choose.setAttribute('aria-pressed', String(model.restoring));
+    this.options.hidden = !model.restoring;
+    if (this.source.value !== model.restoreSource) this.source.value = model.restoreSource;
+  }
+}
+
 interface StyleRow {
   readonly item: HTMLLIElement;
   readonly choose: HTMLButtonElement;
@@ -57,6 +101,7 @@ interface StyleRow {
 
 export class StylesView implements SectionView {
   readonly root = element('div', 'catalog-view styles-view');
+  private readonly restore: RestoreCard;
   private readonly previews = new StylePreviews();
   private readonly rows = new Map<TextStyleId, StyleRow>();
   private readonly favorites: ReturnType<typeof group>;
@@ -64,24 +109,26 @@ export class StylesView implements SectionView {
   private readonly allHeading: HTMLHeadingElement;
   /** One untitled card per style family, in host order. */
   private readonly families: readonly HTMLUListElement[];
-  private selected: TextStyleId | null = null;
+  private selected: TextStyleId | null | undefined;
   private favoritesOrder: string | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const ui = host.text.ui;
+    this.restore = new RestoreCard(host);
     this.favorites = group(ui.favorites);
     this.all = element('section', 'group style-families');
     this.allHeading = element('h2', 'group-heading', ui.styles);
     this.families = STYLE_GROUPS.map(() => element('ul', 'list'));
     this.all.append(this.allHeading, ...this.families);
-    this.root.append(this.favorites.root, this.all);
+    this.root.append(this.restore.root, this.favorites.root, this.all);
     for (const id of HOST_STYLE_ORDER) this.rows.set(id, this.row(id));
   }
 
   update(): void {
     const { model, text } = this.host;
+    this.restore.update();
     const target = model.target().text;
-    const selected = model.preferences.selectedStyle;
+    const selected = model.restoring ? null : model.preferences.selectedStyle;
     const selectionChanged = selected !== this.selected;
     this.selected = selected;
     const previewsChanged = this.previews.setSource(target);
@@ -132,10 +179,11 @@ export class StylesView implements SectionView {
 
   private choose(id: TextStyleId): void {
     const { model } = this.host;
-    if (model.preferences.selectedStyle === id) {
+    if (!model.restoring && model.preferences.selectedStyle === id) {
       this.host.openResult();
       return;
     }
+    model.restoring = false;
     model.preferences.selectedStyle = id;
     this.host.save();
     this.host.update();
@@ -175,12 +223,15 @@ interface TransformationRow {
 
 export class TransformationsView implements SectionView {
   readonly root = element('div', 'catalog-view transformations-view');
+  private readonly restore: RestoreCard;
   private readonly rows = new Map<TransformationId, TransformationRow>();
-  private options: { readonly id: TransformationId; readonly node: HTMLElement | null } | null = null;
+  private options: { readonly id: TransformationId | 'restore'; readonly node: HTMLElement | null } | null = null;
   private hanAction: HTMLButtonElement | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const { text } = host;
+    this.restore = new RestoreCard(host);
+    this.root.append(this.restore.root);
     const groups = new Map<TransformationGroupId, ReturnType<typeof group>>();
     for (const descriptor of TRANSFORMATIONS) {
       let section = groups.get(descriptor.group);
@@ -202,7 +253,8 @@ export class TransformationsView implements SectionView {
   }
 
   update(): void {
-    const selected = this.host.model.selectedTransformation;
+    this.restore.update();
+    const selected = this.host.model.restoring ? 'restore' : this.host.model.selectedTransformation;
     if (this.options?.id !== selected) {
       for (const [id, row] of this.rows) {
         row.choose.setAttribute('aria-pressed', String(id === selected));
@@ -220,23 +272,24 @@ export class TransformationsView implements SectionView {
   }
   private choose(id: TransformationId): void {
     const { model } = this.host;
-    if (model.selectedTransformation === id) {
+    if (!model.restoring && model.selectedTransformation === id) {
       if (id === 'hanConvert' && model.hanDictionaryStatus) return;
       this.host.openResult();
       return;
     }
+    model.restoring = false;
     model.selectedTransformation = id;
     if (id === 'hanConvert') this.host.restoreHanResult();
     else this.host.update();
   }
 
   /** Options disclose under the selected row; the previous panel collapses while the new one opens. */
-  private showOptions(id: TransformationId, animate: boolean): void {
+  private showOptions(id: TransformationId | 'restore', animate: boolean): void {
     const previous = this.options?.node ?? null;
     this.hanAction = null;
-    const body = this.buildOptions(id);
+    const body = id === 'restore' ? null : this.buildOptions(id);
     let node: HTMLElement | null = null;
-    if (body) {
+    if (body && id !== 'restore') {
       node = element('div', 'disclosure');
       const inner = element('div', 'disclosure-inner');
       const controls = element('fieldset', 'controls');

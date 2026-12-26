@@ -8,6 +8,10 @@ export interface Row {
 }
 export const gap = 10;
 
+export function edgeDepth(distance: number, height: number): number {
+  return distance > 0 ? Math.min(32, height / 5) : 0;
+}
+
 // Rows can contain a single wide drawing. Keep whitespace intact and reserve space for the
 // tallest face before painting, so the scroll position never shifts as new rows mount.
 export function layout(faces: readonly Face[], width: number): Row[] {

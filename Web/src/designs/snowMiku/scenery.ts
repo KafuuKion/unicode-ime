@@ -168,6 +168,38 @@ class CardBalloons {
   }
 }
 
+/** Match the page's fixed wallpaper in the two kaomoji edge strips. Reference the
+ *  already drawn SVGs instead of scattering a second set of balloons or copying their paths. */
+function linkWallpaper(scenery: HTMLElement, edges: HTMLElement): void {
+  const paper = layer('scenery');
+  edges.append(paper);
+  let next = 0;
+  function reference(node: Element): Node {
+    if (node.localName === 'svg') {
+      node.id ||= 'sm-paper-' + next++;
+      const svg = document.createElementNS(SVG, 'svg');
+      const use = document.createElementNS(SVG, 'use');
+      use.setAttribute('href', '#' + node.id);
+      svg.append(use);
+      return svg;
+    }
+    const copy = node.cloneNode(false);
+    for (const child of node.children) copy.appendChild(reference(child));
+    return copy;
+  }
+  const sync = (): void => {
+    paper.hidden = scenery.hidden;
+    paper.className = scenery.className;
+  };
+  const draw = (): void => paper.replaceChildren(...Array.from(scenery.children, reference));
+  sync();
+  draw();
+  new MutationObserver(sync).observe(scenery, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  // Only the local edition inserts its field after the character image decodes.
+  const stage = scenery.querySelector('.stage');
+  if (stage) new MutationObserver(draw).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
 /** Snow Miku's patisserie scenery: a fixed layer behind the page that fades in with the design. */
 export async function mountScenery(shell: HTMLElement, random: Random = createSceneryRandom()): Promise<Scenery> {
   const edition: Edition = document.documentElement.dataset.edition === 'local' ? 'local' : 'public';
@@ -198,6 +230,8 @@ export async function mountScenery(shell: HTMLElement, random: Random = createSc
       hideTimer = window.setTimeout(() => { scenery.hidden = true; }, reducedMotion() ? 0 : 420);
     },
     decorate(root) {
+      const edges = root.querySelector<HTMLElement>('.kao-edges');
+      if (edges && !edges.querySelector(':scope > .scenery')) linkWallpaper(scenery, edges);
       for (const host of root.querySelectorAll<HTMLElement>('.editor:has(> .editor-card), .result-dock')) balloons.tie(host);
       for (const host of root.querySelectorAll<HTMLElement>('.group:has(> .group-heading)')) balloons.tie(host);
     },

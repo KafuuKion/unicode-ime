@@ -57,7 +57,7 @@ export function htmlDocument(art: ArtResult): string {
     lines.push(line + (last ? '</span>' : ''));
   }
   return '<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Unicode IME · ASCII Art</title>' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>ASCII Art (Unicode IME)</title>' +
     '<style>body{margin:0;background:' + paper(art) + ';color:' + ink(art, 0) + '}pre{margin:auto;width:max-content;white-space:pre;' +
     'font-size:min(18px,' + (100 / (columns * width)) + 'vw);line-height:' + height + ';font-variant-ligatures:none}i{font-style:normal;display:inline-block;' +
     'text-align:center;vertical-align:top;width:' + width + 'em;height:' + height + 'em}</style></head><body>' +

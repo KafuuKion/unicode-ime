@@ -1,19 +1,22 @@
 import { element, paintSlider, slider } from '../ui/dom.js';
 import type { Face } from './library.js';
-import { layout, locate, type Row } from './rows.js';
+import { edgeDepth, layout, locate, type Row } from './rows.js';
 
 export class FaceGrid {
+  readonly frame = element('div', 'kao-frame');
   readonly viewport = element('div', 'kao-viewport');
   readonly seek = slider(0, 1);
   readonly position = element('button', 'kao-position');
   private readonly rangeStart = document.createTextNode('');
   private readonly rangeEnd = element('span', 'kao-end');
   private readonly rangeTotal = document.createTextNode('');
+  private readonly edges = element('div', 'kao-edges');
+  private fadeTop = 0;
+  private fadeBottom = 0;
   private readonly canvas = element('div', 'kao-canvas');
   private readonly mounted = new Map<number, HTMLElement>();
   private rows: Row[] = [];
   private faces: Face[] = [];
-  private frame = 0;
   private width = 0;
   private readonly bookmarks = new Map<string, number>();
   private key = '';
@@ -26,18 +29,16 @@ export class FaceGrid {
     label.append(this.rangeStart, this.rangeEnd, this.rangeTotal);
     this.position.append(label);
     this.viewport.append(this.canvas);
+    this.edges.setAttribute('aria-hidden', 'true');
+    this.frame.append(this.viewport, this.edges);
     this.viewport.setAttribute('role', 'list');
-    const schedule = (): void => {
-      if (!this.frame) this.frame = requestAnimationFrame(() => {
-        this.frame = 0;
-        this.paint();
-      });
-    };
-    this.viewport.addEventListener('scroll', schedule);
+    // Update the virtual window in the scroll event itself. Waiting another frame
+    // can leave a large jump outside the buffered rows for one paint.
+    this.viewport.addEventListener('scroll', () => this.paint(), { passive: true });
     this.seek.addEventListener('input', () => {
       const row = Number(this.seek.value);
       this.viewport.scrollTop = row >= Number(this.seek.max) ? this.viewport.scrollHeight : this.rows[row]?.top ?? 0;
-      schedule();
+      this.paint();
     });
     this.viewport.addEventListener('keydown', event => this.keydown(event));
     new ResizeObserver(() => {
@@ -102,11 +103,25 @@ export class FaceGrid {
     const end = Math.max(start, locate(this.rows, top + height - 16));
     const bottom = this.viewport.scrollHeight - height;
     const atEnd = bottom > 0 && top >= bottom - 1;
+    // A boundary may change within a row. Let CSS finish the transition
+    // without changing its target on every scroll event.
+    const fadeTop = bottom > 0 ? edgeDepth(top, height) : 0;
+    const fadeBottom = bottom > 0 ? edgeDepth(bottom - top, height) : 0;
+    if (this.fadeTop !== fadeTop) {
+      this.fadeTop = fadeTop;
+      this.edges.style.setProperty('--fade-top', fadeTop + 'px');
+    }
+    if (this.fadeBottom !== fadeBottom) {
+      this.fadeBottom = fadeBottom;
+      this.edges.style.setProperty('--fade-bottom', fadeBottom + 'px');
+    }
     const windowKey = [start, end, height, atEnd].join('/');
     if (this.painted === windowKey) return;
     this.painted = windowKey;
-    const from = Math.max(0, start - 2);
-    const to = Math.min(this.rows.length - 1, end + 2);
+    // Buffer about one screen in either direction for momentum scroll and quick reversals.
+    const buffer = Math.min(8, Math.max(2, end - start + 1));
+    const from = Math.max(0, start - buffer);
+    const to = Math.min(this.rows.length - 1, end + buffer);
     this.first = this.rows[start]!.start;
     const last = this.rows[end]!.end;
     const total = this.faces.length;

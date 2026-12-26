@@ -2,13 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Library, groups, type Data, type Filter } from '../src/kaomoji/library.js';
-import { layout, locate } from '../src/kaomoji/rows.js';
+import { edgeDepth, layout, locate } from '../src/kaomoji/rows.js';
 
 const json = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const library = new Library(json('../kaomoji/library.json') as Data);
 const search = (query: string, filters: Partial<Filter> = {}) =>
   library.select({ group: null, topic: null, kind: 'all', saved: null, query, ...filters });
 const texts = (query: string): string[] => search(query).map(face => face.text);
+
+test('only the stationary edge strips are masked, preserving per-card backdrop sampling', () => {
+  const css = readFileSync(new URL('../../src/kaomoji/library.css', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('mask: var(--masks)'));
+  assert.ok(css.includes('--fade-top, 0px') && css.includes('--fade-bottom, 0px'));
+  assert.ok(css.includes('mask-size 120ms ease-out'));
+  assert.ok(!/\.kao-(frame|viewport|canvas|row|card)\s*\{[^}]*(?:mask(?:-image)?|backdrop-filter):/.test(css));
+  assert.ok(/\.kao-card\s*\{[^}]*backdrop-filter: var\(--card-blur\)/.test(shell));
+});
+
+test('each fade switches between off and full depth even for fractional or elastic scrolling', () => {
+  assert.deepEqual([-12, 0, .25, 1, 4, 16, 31, 32, 50, 10000].map(d => edgeDepth(d, 640)),
+    [0, 0, 32, 32, 32, 32, 32, 32, 32, 32]);
+  assert.equal(edgeDepth(.25, 105), 21);
+  assert.equal(edgeDepth(56, 105), 21);
+  assert.equal(edgeDepth(32, 0), 0);
+});
 
 test('the filtered library preserves all categories and multiline items', () => {
   assert.equal(library.topics.length, 547);

@@ -241,6 +241,11 @@ export class UnicodeImeApp implements CatalogHost {
     this.root.append(element('div', 'scroll-edge'), this.navigation, this.main, this.full.scrim, this.full.dialog, this.panelScrim, this.settings.root, notices);
 
     document.addEventListener('keydown', event => this.keyDown(event));
+    // On touch and in Safari, tapping a result or style may keep the textarea focused.
+    const commit = (): void => this.model.commitDraft();
+    this.catalog.addEventListener('click', commit, true);
+    window.addEventListener('pagehide', commit);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); });
     window.addEventListener('hashchange', () => {
       const section = sectionFromHash(location.hash);
       if (section) this.setSection(section, false);
@@ -268,6 +273,8 @@ export class UnicodeImeApp implements CatalogHost {
     textarea.rows = 3;
     textarea.spellcheck = false;
     textarea.value = this.model.draft;
+    textarea.addEventListener('blur', () => this.model.commitDraft());
+    textarea.addEventListener('copy', () => this.model.commitDraft());
     // A click in the empty area below the last line puts the caret at the end, like a native text view.
     textarea.addEventListener('mousedown', event => {
       if (event.button !== 0) return;
@@ -443,6 +450,7 @@ export class UnicodeImeApp implements CatalogHost {
       const { mount } = await import('../kaomoji/page.js');
       this.kaomoji = await mount(this.library, this.libraryTools, (text, error) => this.toast.show(text, error));
       this.kaomoji.localize(this.locale);
+      this.scenery?.decorate(this.library);
     } catch {
       const ui = this.text.ui;
       this.library.replaceChildren(element('p', 'section-label', ui.kaomojiError),
@@ -480,6 +488,7 @@ export class UnicodeImeApp implements CatalogHost {
   }
 
   private setSection(section: SectionId, updateUrl = true): void {
+    this.model.commitDraft();
     const previous = this.model.activeSection;
     const same = previous === section;
     this.sections.close();
@@ -582,6 +591,7 @@ export class UnicodeImeApp implements CatalogHost {
 
   private syncText(): void {
     if (this.textarea.value !== this.model.draft) this.textarea.value = this.model.draft;
+    this.model.commitDraft();
   }
 
   private scrollToBottom(): void {
@@ -618,8 +628,10 @@ export class UnicodeImeApp implements CatalogHost {
   }
 
   private async copyResult(): Promise<void> {
+    this.model.commitDraft();
     const result = computeResult(this.model, this.locale);
     if (!result.output || result.error) return;
+    this.model.rememberStyle(result.output);
     try {
       await navigator.clipboard.writeText(result.output);
       this.toast.show(this.text.ui.resultCopied);
@@ -631,6 +643,7 @@ export class UnicodeImeApp implements CatalogHost {
   private replaceResult(): void {
     const result = computeResult(this.model, this.locale);
     if (!result.output || result.error) return;
+    this.model.rememberStyle(result.output, true);
     this.model.replaceTarget(result.output, 'Replace Input');
     this.syncText();
     this.update();

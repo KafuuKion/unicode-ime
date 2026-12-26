@@ -264,6 +264,7 @@ function settingsGroup(...rows: HTMLElement[]): HTMLDivElement {
 
 function creditRows(text: Text): HTMLElement[] {
   const labels = text.ui.credits;
+  const credit = text.ui.withNote;
   const link = (title: string, url: string): HTMLAnchorElement => {
     const anchor = element('a', 'credit-link', title);
     anchor.href = url;
@@ -274,21 +275,23 @@ function creditRows(text: Text): HTMLElement[] {
     anchor.append(arrow);
     return anchor;
   };
-  const row = (title: string, ...content: (HTMLAnchorElement | string)[]): HTMLElement => {
+  const row = (title: string, ...content: (HTMLElement | string)[]): HTMLElement => {
     const section = element('div', 'credit-row');
     section.append(element('h3', '', title), ...content);
     return section;
   };
   return [
     row(labels.author, '香風基音 @KafuuKion'),
-    row(labels.photo, '© 香風基音 @KafuuKion · ' + labels.photoLicense),
-    row(labels.kaomoji, link('顔文字屋 · 顔文字館 · MIT', './assets/kaomoji/NOTICE.txt')),
-    row('OpenCC 1.4.1 · Unicode', link('Apache 2.0 · Unicode License v3', './OpenCC-LICENSE.txt')),
+    row(labels.photo, credit('© 香風基音 @KafuuKion', labels.photoLicense)),
+    row(text.ui.sections.styles, link('Unicode Toys', 'https://qaz.wtf/u/')),
+    row(labels.kaomoji, link(credit('顔文字屋 / 顔文字館', 'MIT'), './assets/kaomoji/NOTICE.txt')),
+    row('OpenCC 1.4.1', link('Apache License 2.0', './OpenCC-LICENSE.txt')),
+    row('Unicode', link('Unicode License v3', './OpenCC-LICENSE.txt')),
     row(text.codecs.emoji,
       link('Paul Butler', 'https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/'),
-      link('Bad Apple · kevinlinxc', 'https://github.com/kevinlinxc/badapple-in-an-emoji')),
+      link(credit('Bad Apple', 'kevinlinxc'), 'https://github.com/kevinlinxc/badapple-in-an-emoji')),
     row(labels.standards, link('WHATWG Encoding', 'https://encoding.spec.whatwg.org/'), link('WHATWG URL', 'https://url.spec.whatwg.org/')),
-    row(labels.inspiration, link(text.ui.designSnowMiku + ' 2026', 'https://snowmiku.com/2026/'), labels.design),
+    row(labels.inspiration, link(text.ui.designSnowMiku + ' 2026', 'https://snowmiku.com/2026/'), element('span', '', labels.design), element('span', '', labels.visual)),
   ];
 }
 
