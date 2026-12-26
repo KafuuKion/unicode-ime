@@ -1,0 +1,93 @@
+Web/src/state/draft.ts
+  s_1512b6f0083f50::t_331ecb34963b85 1-2,9
+  s_1512b6f0083f50::t_a0226ec55ced97 3-4,6-8,10-24
+  s_1512b6f0083f50::t_6088e6ce314b9f 5
+Web/src/ui/navigation.ts
+  s_1512b6f0083f50::t_6088e6ce314b9f 150
+Web/src/ui/catalog.ts
+  s_1512b6f0083f50::t_4c6199e8e90e7f 55
+  s_1512b6f0083f50::t_27fcd91f578036 10,17,51-54,56-93,104,112,117,123,129,131,182,186,226,228,233-234,256-257,275,280,287,290,292
+Web/src/art/labels.ts
+  s_1512b6f0083f50::t_4c6199e8e90e7f 7,56
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_979fec80cf30cc 3-4,6-10,12
+  s_1512b6f0083f50::t_441deaac43936a 5,11,13
+Web/tests/art.test.ts
+  s_1512b6f0083f50::t_5ebf8a6c2fa97a 13,101-109
+Web/src/ui/app.ts
+  s_1512b6f0083f50::t_e98e58b1fe0ecf 453
+  s_1512b6f0083f50::t_f9503892ca15ad 244-248,276-277,491,594,631,634,646
+Web/tests/restore.test.ts
+  s_1512b6f0083f50::t_913fb74c3e867e 1-88
+Web/src/core/restore.ts
+  s_1512b6f0083f50::t_da23d990259127 54-62,65-66
+  s_1512b6f0083f50::t_1eaa87df805e5d 35,74-79,82
+  s_1512b6f0083f50::t_38f5d4934a55bf 42-45,67
+  s_1512b6f0083f50::t_a0226ec55ced97 1-34,36-41,46-53,63-64,68-73,80-81,83-94
+Web/tests/draft.test.ts
+  s_1512b6f0083f50::t_913fb74c3e867e 1-84
+Web/tests/kaomoji.test.ts
+  s_1512b6f0083f50::t_29255886c04402 23-26
+  s_1512b6f0083f50::t_e6516d190eb648 14,17,29-30
+  s_3dfdabfb74d881::t_ca1d6650bb4db7 5,13,15-16,18-22,27-28
+Web/src/state/model.ts
+  s_1512b6f0083f50::t_331ecb34963b85 25,63,65-67,71-73,76
+  s_1512b6f0083f50::t_2a4088e528a96b 4-5,15-16,21-24,48-62,64,68-70,74-75,77-83
+Web/src/designs/snowMiku/scenery.ts
+  s_1512b6f0083f50::t_546abfdaf833a7 171-202,233
+Web/src/kaomoji/page.ts
+  s_1512b6f0083f50::t_e8c92940a4e579 95,175
+  s_1512b6f0083f50::t_6088e6ce314b9f 106,198-199
+Web/src/core/combining.ts
+  s_1512b6f0083f50::t_a0226ec55ced97 23
+Web/src/ui/settings.ts
+  s_1512b6f0083f50::t_4c6199e8e90e7f 278,285-289,292,294
+  s_1512b6f0083f50::t_6088e6ce314b9f 267
+Web/src/art/output.ts
+  s_1512b6f0083f50::t_4c6199e8e90e7f 60
+Web/src/kaomoji/library.css
+  s_1512b6f0083f50::t_e98e58b1fe0ecf 80-83,85-95,97-98,298
+  s_1512b6f0083f50::t_e8c92940a4e579 79,84,96,99-100,285,297
+  s_1512b6f0083f50::t_fecf5f0db49685 270-271,277,281-282
+  s_3dfdabfb74d881::t_576166cbed08b9 299
+Web/src/localization.ts
+  s_1512b6f0083f50::t_6088e6ce314b9f 12-13,17,32,149,164,277,292
+  s_1512b6f0083f50::t_4c6199e8e90e7f 26,55,158,187,286,315
+Web/src/styles.css
+  s_1512b6f0083f50::t_e98e58b1fe0ecf 260,1470
+  s_1512b6f0083f50::t_4c6199e8e90e7f 543-546
+Web/src/kaomoji/grid.ts
+  s_1512b6f0083f50::t_29255886c04402 14-15,106-117
+  s_1512b6f0083f50::t_e8c92940a4e579 6,121-124
+  s_1512b6f0083f50::t_e98e58b1fe0ecf 3,13,32-33
+  s_1512b6f0083f50::t_9f47bf4a9344b9 35-37,41
+Web/src/ui/result.ts
+  s_1512b6f0083f50::t_c5dfdca4f9451b 72,106
+Web/src/kaomoji/rows.ts
+  s_1512b6f0083f50::t_e98e58b1fe0ecf 11,13-14
+  s_1512b6f0083f50::t_29255886c04402 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "a2ba60269d4f0ce5d400003cbfe8aa8be0fe4eb4",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    },
+    "s_3dfdabfb74d881": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1a9-f79b-7291-8072-e54ad03313a7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
