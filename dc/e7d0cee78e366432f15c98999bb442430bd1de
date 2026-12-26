@@ -1,0 +1,46 @@
+Web/src/ui/catalog.ts
+  s_1512b6f0083f50::t_5ddd2832e23b2f 142-143
+  s_1512b6f0083f50::t_0f6cc763156610 17,77,90-91,256,296,317,323,328-331,336,370,394,407-408,488,491,494,497,536-538,608
+  s_1512b6f0083f50::t_420da29d042bc8 116,197-218
+Web/src/ui/app.ts
+  s_1512b6f0083f50::t_5ddd2832e23b2f 12,93,254,498,510-514
+  s_1512b6f0083f50::t_0524b95453ec50 496-497,499-509
+Web/src/ui/motion.ts
+  s_1512b6f0083f50::t_0524b95453ec50 47-49,51-53,57,60,67,72,74-83,88-90,92-97,99
+  s_1512b6f0083f50::t_15d29cce23370c 46,86-87
+  s_1512b6f0083f50::t_9d1ba494478edd 15,24,27-28,31-40,42
+  s_1512b6f0083f50::t_0f6cc763156610 1-14,16-23,25-26,29-30,41,43-45,50,54-56,58-59,61-66,68-71,73,84-85,91,98,100-102
+Web/src/art/controls.ts
+  s_1512b6f0083f50::t_5ddd2832e23b2f 2,86,88-92,124-125,129-130,134
+Web/src/ui/settings.ts
+  s_1512b6f0083f50::t_5ddd2832e23b2f 5-6,47,50-51,145-151,154-164,166,170,212
+Web/tests/motion.test.ts
+  s_1512b6f0083f50::t_15d29cce23370c 59-97
+  s_1512b6f0083f50::t_66ccb3fbba7843 1-58,98-161
+Web/src/styles.css
+  s_1512b6f0083f50::t_9d1ba494478edd 547-552,632,1087-1088
+  s_1512b6f0083f50::t_aa5d4eea63c572 614-615,619-623,625-631,660,855,893-894,1090-1092,1098-1099,1108,1541,1543-1544
+  s_1512b6f0083f50::t_420da29d042bc8 545
+Web/src/art/art.css
+  s_1512b6f0083f50::t_aa5d4eea63c572 60-63
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_6d778043c63305 11
+  s_1512b6f0083f50::t_3b1d1a8879c529 5-6,8,10,12
+  s_1512b6f0083f50::t_4f8b81c22f7e85 7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "dce7d0cee78e366432f15c98999bb442430bd1de",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
