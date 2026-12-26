@@ -540,7 +540,7 @@ dialog::backdrop { display: none; }
 /* Catalog: inset grouped lists. */
 .catalog, .catalog-view { display: grid; gap: 28px; }
 .group { display: grid; }
-.restore-options { margin-inline: 18px; border-top: 1px solid var(--hairline); }
+.restore-options { margin-inline: 18px; }
 .restore-options .field-label { color: var(--ink-2); font-size: 14px; }
 .catalog-view.styles-view { row-gap: 16px; }
 .styles-view > .group:not([hidden]) + .style-families { margin-top: 12px; }
