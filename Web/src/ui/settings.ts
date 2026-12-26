@@ -2,7 +2,8 @@
 import { LOCALE_IDS, localeName, type LocaleId, type messages } from '../localization.js';
 import type { AppModel } from '../state/model.js';
 import { APPEARANCE_STYLES, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
-import { button, element, field, iconButton, input, layerVisibility, option, paintSlider, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { button, element, field, iconButton, input, layerVisibility, option, paintSlider, reducedMotion, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { disclosure, expand } from './motion.js';
 
 type Text = ReturnType<typeof messages>;
 
@@ -43,10 +44,11 @@ export class SettingsPanel {
   private readonly manualUpdate = button('', () => void this.checkForUpdates(), 'pill-button');
   private readonly downloadDictionaries = button('', () => void this.downloadAllDictionaries(), 'pill-button');
   private readonly dictionaryStatus = element('p', 'settings-action-status');
+  private readonly dictionaryPanel = disclosure(this.dictionaryStatus);
   private readonly limitLabel = element('span', 'field-label');
   private readonly limitInput = input('number', 'number-field');
-  private readonly credits = element('details', 'settings-credits');
-  private readonly creditsTitle = element('summary', 'field');
+  private readonly credits = element('div', 'settings-credits');
+  private readonly creditsTitle = element('button', 'field credits-toggle');
   private readonly creditsList = element('div', 'credits-list');
   private readonly footnote = element('p', 'settings-footnote');
   private returnFocus: HTMLElement | null = null;
@@ -140,19 +142,32 @@ export class SettingsPanel {
     blurRow.append(blurHead, this.blurSlider);
     // The body scrolls inside a fixed shell so the panel's rim and header stay put.
     const body = element('div', 'settings-body');
-    this.creditsTitle.tabIndex = 0;
-    this.credits.append(this.creditsTitle, this.creditsList);
-    this.credits.addEventListener('toggle', () => {
-      if (!this.credits.open) return;
-      // Reveal the expanded section inside the sheet, leaving the document scroll position alone.
+    const creditsPanel = disclosure(this.creditsList);
+    creditsPanel.id = 'settings-credit-rows';
+    this.creditsTitle.setAttribute('aria-controls', creditsPanel.id);
+    this.creditsTitle.setAttribute('aria-expanded', 'false');
+    this.credits.append(this.creditsTitle, creditsPanel);
+    const revealCredits = (): void => {
+      if (creditsPanel.inert || !this.open) return;
       const section = this.credits.getBoundingClientRect();
       const viewport = body.getBoundingClientRect();
-      body.scrollTop += Math.max(0, Math.min(section.top - viewport.top, section.bottom - viewport.bottom + 8));
+      const distance = Math.min(section.top - viewport.top, section.bottom - viewport.bottom + 8);
+      if (distance > 0) body.scrollBy({top: distance, behavior: reducedMotion() ? 'instant' : 'smooth'});
+    };
+    this.creditsTitle.addEventListener('click', () => {
+      const open = creditsPanel.inert;
+      this.creditsTitle.setAttribute('aria-expanded', String(open));
+      expand(creditsPanel, open);
+      if (open && reducedMotion()) revealCredits();
     });
+    creditsPanel.addEventListener('transitionend', event => {
+      if (event.target === creditsPanel && event.propertyName === 'grid-template-rows') revealCredits();
+    });
+    this.dictionaryPanel.classList.add('dictionary-panel');
     body.append(
       settingsGroup(designRow, themeRow, blurRow),
       settingsGroup(field(this.languageLabel, this.language)),
-      settingsGroup(field(this.autoUpdateLabel, this.autoUpdate, 'switch-field'), actions, this.dictionaryStatus),
+      settingsGroup(field(this.autoUpdateLabel, this.autoUpdate, 'switch-field'), actions, this.dictionaryPanel),
       settingsGroup(field(this.limitLabel, unit(this.limitInput, 'MiB'))),
       settingsGroup(this.credits),
       this.footnote,
@@ -194,7 +209,7 @@ export class SettingsPanel {
     const state = this.dictionaryDownload;
     this.downloadDictionaries.textContent = state === 'failed' ? ui.retryDictionaryDownload : ui.downloadAllDictionaries;
     this.downloadDictionaries.disabled = state === 'loading';
-    this.dictionaryStatus.hidden = state === 'idle';
+    expand(this.dictionaryPanel, state !== 'idle');
     this.dictionaryStatus.dataset.state = state;
     const status = {
       idle: '',

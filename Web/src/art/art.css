@@ -57,6 +57,10 @@
 .art-tabs { margin-inline: -3px; margin-block-end: 8px; }
 .art-controls .segment { font-size: 14px; padding-inline: 5px; }
 .art-tabs .segment { white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .art-pane:not([hidden]) { animation: art-pane-in 180ms ease-out; }
+  @keyframes art-pane-in { from { opacity: 0; } }
+}
 .art-pane > * + * { border-top: 1px solid var(--hairline); }
 .art-pane .field { padding-block: 10px; min-block-size: 58px; }
 .art-pane .field-label, .art-number-head { font-weight: 500; font-size: 15px; }

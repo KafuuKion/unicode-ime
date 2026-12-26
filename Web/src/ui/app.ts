@@ -9,6 +9,7 @@ import { savePreferences, type AppearanceStyle, type ThemePreference } from '../
 import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
 import { actionButton, button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setActionLabel, setIconLabel } from './dom.js';
 import { LayoutSync } from './layout.js';
+import { PageFade } from './motion.js';
 import { SectionNavigation } from './navigation.js';
 import { Toast, UpdateController } from './notices.js';
 import { computeResult } from './result.js';
@@ -89,6 +90,7 @@ export class UnicodeImeApp implements CatalogHost {
   private readonly settingsTrigger = button('', () => this.settings.setOpen(!this.settings.isOpen), 'settings-trigger');
   private readonly settingsTriggerLabel = element('span', 'nav-label');
   private readonly main = element('main', 'main');
+  private readonly pageFade = new PageFade(this.main);
   private readonly title = element('h1', 'page-title');
   private readonly toolbar = element('div', 'toolbar');
   private readonly undoButton = iconButton('undo', () => this.history('undo'));
@@ -249,7 +251,7 @@ export class UnicodeImeApp implements CatalogHost {
     window.addEventListener('hashchange', () => {
       const section = sectionFromHash(location.hash);
       if (section) this.setSection(section, false);
-      else if (!location.hash && isStandalone(this.model.activeSection)) this.setSection(this.editorSection, false);
+      else if (!location.hash) this.setSection(this.editorSection, false);
     });
     document.addEventListener('paste', event => {
       if (isStandalone(this.model.activeSection) || isEditableTarget(event.target)) return;
@@ -489,10 +491,27 @@ export class UnicodeImeApp implements CatalogHost {
 
   private setSection(section: SectionId, updateUrl = true): void {
     this.model.commitDraft();
-    const previous = this.model.activeSection;
-    const same = previous === section;
     this.sections.close();
     this.settings.setOpen(false);
+    const previous = this.model.activeSection;
+    const same = previous === section;
+    if (!same && this.full.isOpen) this.full.close();
+    const swap = (): void => this.displaySection(section, updateUrl);
+    if (isStandalone(previous) || isStandalone(section)) {
+      this.pageFade.show(swap, same);
+      return;
+    }
+    // The toolbar, editor and result dock stay mounted at full opacity. Text
+    // Styles and Transformations also share the first Restore Text card.
+    const sharedRestore = previous !== 'escapes' && section !== 'escapes';
+    this.pageFade.show(swap, same, () => sharedRestore
+      ? [this.title, ...this.catalog.querySelectorAll<HTMLElement>('.catalog-view > .group')]
+      : [this.title, this.catalog]);
+  }
+
+  private displaySection(section: SectionId, updateUrl: boolean): void {
+    const previous = this.model.activeSection;
+    const same = previous === section;
     const standalone = isStandalone(section);
     const wasStandalone = isStandalone(previous);
     const focus = document.activeElement;

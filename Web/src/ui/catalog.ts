@@ -14,6 +14,7 @@ import type { messages } from '../localization.js';
 import { AppModel } from '../state/model.js';
 import { HAN_REGIONS } from '../state/preferences.js';
 import { button, element, field, icon, input, option, paintSlider, reducedMotion, reflow, segmented, setIconLabel, slider, type Segmented } from './dom.js';
+import { disclosure, expand, resizeCards } from './motion.js';
 import { catalogName, PREVIEW_UNITS, StylePreviews } from './result.js';
 
 type Text = ReturnType<typeof messages>;
@@ -73,7 +74,7 @@ class RestoreCard {
       this.host.model.restoreSource = this.source.value as RestoreSource;
       this.host.update();
     });
-    this.options = field(ui.restoreSource, this.source, 'restore-options');
+    this.options = disclosure(field(ui.restoreSource, this.source, 'restore-options'));
     this.item.append(this.choose, this.options);
     this.root.append(this.item);
   }
@@ -86,7 +87,8 @@ class RestoreCard {
     this.preview.classList.toggle('placeholder', !target);
     this.item.classList.toggle('selected', model.restoring);
     this.choose.setAttribute('aria-pressed', String(model.restoring));
-    this.options.hidden = !model.restoring;
+    this.choose.setAttribute('aria-expanded', String(model.restoring));
+    expand(this.options, model.restoring);
     if (this.source.value !== model.restoreSource) this.source.value = model.restoreSource;
   }
 }
@@ -111,6 +113,7 @@ export class StylesView implements SectionView {
   private readonly families: readonly HTMLUListElement[];
   private selected: TextStyleId | null | undefined;
   private favoritesOrder: string | null = null;
+  private departing: Animation | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const ui = host.text.ui;
@@ -136,8 +139,9 @@ export class StylesView implements SectionView {
     const order = favorites.join(' ');
     const favoritesChanged = order !== this.favoritesOrder;
     if (favoritesChanged) {
+      if (this.favoritesOrder === null) this.regroup(favorites);
+      else resizeCards([this.favorites.list, ...this.families], () => this.regroup(favorites));
       this.favoritesOrder = order;
-      this.regroup(favorites);
     }
     if (!selectionChanged && !previewsChanged && !favoritesChanged) return;
 
@@ -190,6 +194,28 @@ export class StylesView implements SectionView {
   }
 
   private toggleFavorite(id: TextStyleId): void {
+    this.departing?.cancel();
+    // Moving the final row also removes its group from the layout. Keep just
+    // its appearance until the next card has slid into place.
+    const list = this.rows.get(id)?.item.parentElement;
+    if (list?.childElementCount === 1 && !reducedMotion()) {
+      const bounds = list.getBoundingClientRect();
+      const root = this.root.getBoundingClientRect();
+      const copy = list.cloneNode(true) as HTMLElement;
+      copy.inert = true;
+      copy.setAttribute('aria-hidden', 'true');
+      copy.style.position = 'absolute';
+      copy.style.top = (bounds.top - root.top) + 'px';
+      copy.style.width = bounds.width + 'px';
+      this.root.append(copy);
+      const flight = copy.animate([{height: bounds.height + 'px', opacity: 1}, {height: '0px', opacity: 0}],
+        {duration: 220, easing: 'cubic-bezier(.2,.82,.2,1)'});
+      this.departing = flight;
+      flight.onfinish = flight.oncancel = () => {
+        copy.remove();
+        if (this.departing === flight) this.departing = null;
+      };
+    }
     const prefs = this.host.model.preferences;
     prefs.favoriteStyles = prefs.favoriteStyles.includes(id)
       ? prefs.favoriteStyles.filter(value => value !== id)
@@ -227,6 +253,7 @@ export class TransformationsView implements SectionView {
   private readonly rows = new Map<TransformationId, TransformationRow>();
   private options: { readonly id: TransformationId | 'restore'; readonly node: HTMLElement | null } | null = null;
   private hanAction: HTMLButtonElement | null = null;
+  private hanPanel: HTMLElement | null = null;
 
   constructor(private readonly host: CatalogHost) {
     const { text } = host;
@@ -266,7 +293,7 @@ export class TransformationsView implements SectionView {
       const status = this.host.model.hanDictionaryStatus;
       const hidden = status !== 'unloaded' && status !== 'failed';
       const label = status === 'failed' ? this.host.text.ui.hanDictionaryRetry : this.host.text.ui.hanConvertAction;
-      if (this.hanAction.hidden !== hidden) this.hanAction.hidden = hidden;
+      if (this.hanPanel) expand(this.hanPanel, !hidden);
       if (this.hanAction.textContent !== label) this.hanAction.textContent = label;
     }
   }
@@ -287,27 +314,26 @@ export class TransformationsView implements SectionView {
   private showOptions(id: TransformationId | 'restore', animate: boolean): void {
     const previous = this.options?.node ?? null;
     this.hanAction = null;
+    this.hanPanel = null;
     const body = id === 'restore' ? null : this.buildOptions(id);
     let node: HTMLElement | null = null;
     if (body && id !== 'restore') {
-      node = element('div', 'disclosure');
-      const inner = element('div', 'disclosure-inner');
       const controls = element('fieldset', 'controls');
       controls.append(element('legend', 'controls-title', this.host.text.ui.options), body);
-      inner.append(controls);
-      node.append(inner);
+      node = disclosure(controls);
       this.rows.get(id)?.item.append(node);
     }
     this.options = { id, node };
     if (previous) {
-      previous.classList.remove('open');
-      previous.inert = true;
-      if (animate) setTimeout(() => previous.remove(), 320);
+      expand(previous, false);
+      // If navigation detaches the catalog mid-transition, the animations cancel.
+      const running = animate ? previous.getAnimations() : [];
+      if (running.length) void Promise.allSettled(running.map(a => a.finished)).then(() => previous.remove());
       else previous.remove();
     }
     if (node) {
       if (animate) reflow(node);
-      node.classList.add('open');
+      expand(node, true);
     }
   }
   private buildOptions(id: TransformationId): HTMLElement | null {
@@ -341,6 +367,7 @@ export class TransformationsView implements SectionView {
       to.value = prefs.hanTo;
       const regionalTerms = input('checkbox', 'checkbox');
       this.hanAction = button('', () => host.convertHanResult(), 'pill-button');
+      this.hanPanel = disclosure(this.hanAction);
       const changedHan = (): void => { host.save(); host.restoreHanResult(); };
       const syncRegionalTerms = (): void => {
         regionalTerms.disabled = !supportsRegionalTerms(prefs.hanFrom, prefs.hanTo);
@@ -364,7 +391,7 @@ export class TransformationsView implements SectionView {
         field(ui.hanFrom, from, 'han-region-field'),
         field(ui.hanTo, to, 'han-region-field'),
         field(ui.hanRegionalTerms, regionalTerms, 'check-field'),
-        this.hanAction,
+        this.hanPanel,
       );
     } else if (id === 'interleave') {
       const character = element('select');
@@ -377,8 +404,8 @@ export class TransformationsView implements SectionView {
       const custom = input('text', 'text-field');
       custom.value = prefs.interleaveCustom;
       custom.spellcheck = false;
-      const customField = field(ui.customCharacters, custom);
-      const syncCustom = (): void => { customField.hidden = INTERLEAVE_CHARACTERS.find(item => item.id === character.value)?.value !== null; };
+      const customField = disclosure(field(ui.customCharacters, custom));
+      const syncCustom = (): void => { expand(customField, INTERLEAVE_CHARACTERS.find(item => item.id === character.value)?.value === null); };
       syncCustom();
       character.addEventListener('change', () => { prefs.interleaveCharacter = character.value; syncCustom(); changed(); });
       position.addEventListener('change', () => { prefs.interleavePosition = position.value as InterleavePosition; changed(); });
@@ -458,15 +485,16 @@ function byteFields(host: CatalogHost, changed: () => void): { text: HTMLElement
   formats.append(field(ui.sourceFormat, sourceFormat), swap, field(ui.targetFormat, targetFormat));
   const encodings = element('div', 'byte-pair');
   encodings.append(field(ui.sourceCharset, sourceCharset), field(ui.targetCharset, targetCharset));
+  const charsetPanel = disclosure(encodings);
   const transcode = input('checkbox', 'checkbox');
   transcode.checked = prefs.transcode;
-  encodings.hidden = !prefs.transcode;
+  expand(charsetPanel, prefs.transcode);
   transcode.addEventListener('change', () => {
     prefs.transcode = transcode.checked;
-    encodings.hidden = !prefs.transcode;
+    expand(charsetPanel, prefs.transcode);
     changed();
   });
-  convert.append(formats, field(ui.transcode, transcode, 'check-field'), encodings);
+  convert.append(formats, field(ui.transcode, transcode, 'check-field'), charsetPanel);
   return { text, convert };
 }
 
@@ -505,8 +533,9 @@ export class CodecsView implements SectionView {
       this.root.append(section.root);
 
       const addOption = (content: HTMLElement, direction?: Direction | 'text'): void => {
-        const row = element('li', 'row field-row');
-        row.append(content);
+        const fieldRow = element('div', 'field-row');
+        fieldRow.append(content);
+        const row = disclosure(fieldRow, 'li');
         section.list.append(row);
         this.options.push({ row, codec, ...(direction && { direction }) });
       };
@@ -576,7 +605,7 @@ export class CodecsView implements SectionView {
     }
     for (const { row, codec, direction } of this.options) {
       const visible = direction === 'text' ? codecDirection !== 'convert' : !direction || direction === codecDirection;
-      row.hidden = codec !== selectedCodec || !visible;
+      expand(row, codec === selectedCodec && visible);
     }
     this.selected = selectedCodec;
     this.direction = codecDirection;

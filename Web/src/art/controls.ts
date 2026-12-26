@@ -1,4 +1,5 @@
 import { button, element, field, input, option, paintSlider, segmented, slider, type Segmented } from '../ui/dom.js';
+import { disclosure, expand, resizeCards } from '../ui/motion.js';
 import { characterSet, MAX_COLUMNS, MAX_ROWS, type ArtSettings } from './engine.js';
 import { family, type Font } from './output.js';
 import type { Labels } from './labels.js';
@@ -82,8 +83,13 @@ export class ArtControls {
     this.labels = labels;
     const panels = { layout: this.layout(), glyphs: this.glyphs(), tone: this.tone() };
     const activate = (key: Panel, animate = true): void => {
+      if (animate && this.panel === key) return;
       this.panel = key;
-      for (const [id, node] of Object.entries(panels)) node.hidden = key !== id;
+      const show = (): void => {
+        for (const [id, node] of Object.entries(panels)) node.hidden = key !== id;
+      };
+      if (animate) resizeCards([this.root], show);
+      else show();
       tabs.select(key, animate);
     };
     const tabs = segmented<Panel>(['layout', 'glyphs', 'tone'], key => activate(key));
@@ -115,16 +121,17 @@ export class ArtControls {
     fontName.setAttribute('aria-label', l.localFont);
     fontName.value = v.name;
     fontName.maxLength = 80;
-    fontName.hidden = v.font !== 'local';
+    const localFont = disclosure(fontName);
+    expand(localFont, v.font === 'local');
     fontName.addEventListener('input', () => { v.name = fontName.value; this.changed(); });
     font.addEventListener('change', () => {
       v.font = font.value as Font;
-      fontName.hidden = v.font !== 'local';
-      if (!fontName.hidden) fontName.focus();
+      expand(localFont, v.font === 'local');
+      if (v.font === 'local') fontName.focus({ preventScroll: true });
       this.changed();
     });
     const type = element('div', 'art-type');
-    type.append(field(l.font, font), fontName);
+    type.append(field(l.font, font), localFont);
     const mode = segmented(['color', 'grayscale'] as const, value => {
       v.color = value === 'color';
       mode.select(value, true);

@@ -542,8 +542,14 @@ dialog::backdrop { display: none; }
 .group { display: grid; }
 .restore-options { margin-inline: 18px; }
 .restore-options .field-label { color: var(--ink-2); font-size: 14px; }
-.catalog-view.styles-view { row-gap: 16px; }
+.catalog-view.styles-view { position: relative; row-gap: 16px; }
 .styles-view > .group:not([hidden]) + .style-families { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .styles-view > .group:not([hidden]) > .group-heading:not(.visually-hidden) {
+    animation: heading-in 220ms var(--ease-out);
+  }
+  @keyframes heading-in { from { opacity: 0; } }
+}
 /* Style families: untitled cards under one heading, closer together than titled groups. */
 .style-families .list:not([hidden]) ~ .list { margin-block-start: 16px; }
 .list {
@@ -605,24 +611,32 @@ dialog::backdrop { display: none; }
 
 .transformation-row .row-main { min-block-size: 64px; }
 
+/* Animate the grid track itself so the following cards move with the content.
+   Closed panels remain in the grid for reversal but cannot take focus. */
 .disclosure {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms var(--spring);
+  min-inline-size: 0;
+  overflow: clip;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 280ms var(--spring), opacity 155ms ease, visibility 0s 280ms;
 }
-.disclosure.open { grid-template-rows: 1fr; }
-.disclosure-inner { min-block-size: 0; overflow: hidden; }
+.disclosure.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.disclosure-inner { min-block-size: 0; min-inline-size: 0; overflow: hidden; }
+.disclosure[inert] { pointer-events: none; }
 .controls {
   margin: 16px 14px;
   padding: 4px 16px;
   border-radius: var(--radius-m);
   background: var(--tray);
   box-shadow: var(--recess-soft);
-  opacity: 0;
-  translate: 0 -6px;
-  transition: opacity 220ms ease, translate 320ms var(--spring);
 }
-.disclosure.open .controls { opacity: 1; translate: 0 0; }
 .controls-title {
   float: left;
   inline-size: 100%;
@@ -643,7 +657,7 @@ dialog::backdrop { display: none; }
   min-block-size: 52px;
   padding: 6px 0;
 }
-.controls-body > .field + .field, .settings-group > .field + .field { border-block-start: 1px solid var(--hairline); }
+.controls-body > .field + .field, .controls-body > .disclosure .field, .settings-group > .field + .field { border-block-start: 1px solid var(--hairline); }
 .field-label { flex: 1 1 auto; min-inline-size: 0; font-size: 16px; line-height: 21px; }
 .field.stacked, .field.slider-field { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding-block: 12px; }
 .check-field { cursor: pointer; }
@@ -838,7 +852,7 @@ select option { color: CanvasText; background: Canvas; }
 .field-row { padding: 2px 18px; }
 .carrier-field > .text-field { flex: 0 1 5rem; text-align: center; font-size: 22px; }
 .codec-hint { padding-block: 10px; }
-.byte-settings > * + * { border-block-start: 1px solid var(--hairline); }
+.byte-settings > :not(.disclosure) + :not(.disclosure), .byte-settings > .disclosure .byte-pair { border-block-start: 1px solid var(--hairline); }
 .byte-pair { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 0; }
 .byte-pair .field:last-child { grid-column: 3; }
 .byte-pair .field { min-inline-size: 0; gap: 8px; }
@@ -876,7 +890,8 @@ select option { color: CanvasText; background: Canvas; }
   transition: scale 200ms var(--spring);
 }
 .pill-button .icon { inline-size: 20px; block-size: 20px; }
-.controls-body > .pill-button { justify-self: start; margin-block: 8px 12px; }
+.controls-body > .pill-button { justify-self: start; }
+.controls-body .pill-button { margin-block: 8px 12px; }
 .pill-button.prominent { background: var(--bead-prominent); color: var(--on-glass-prominent); box-shadow: var(--lift-2), var(--prominent-volume); }
 
 /* Results dock: the highest glass in the column, sticky at the bottom; its lift says it floats over the list.
@@ -1069,17 +1084,19 @@ select option { color: CanvasText; background: Canvas; }
 .settings-actions { display: flex; gap: 8px; padding-block: 12px; }
 .settings-actions .pill-button { min-inline-size: 0; padding-inline: clamp(10px, 3vw, 18px); overflow-wrap: anywhere; }
 .settings-actions .pill-button:disabled { opacity: .55; }
-.settings-group > .settings-action-status { border: 0; padding-block-end: 12px; color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.settings-group > .dictionary-panel { border: 0; }
+.settings-action-status { padding-block-end: 12px; color: var(--ink-2); font-size: 13px; line-height: 18px; }
 .settings-credits { min-inline-size: 0; }
-.settings-credits summary {
-  list-style: none;
+.credits-toggle {
+  inline-size: 100%;
+  text-align: start;
   cursor: pointer;
   font-size: 16px;
   font-weight: 550;
   border-radius: var(--radius-s);
 }
-.settings-credits summary::-webkit-details-marker { display: none; }
-.settings-credits summary::after {
+.credits-toggle::after {
+  transition: transform 240ms var(--spring);
   content: "";
   inline-size: 8px;
   block-size: 8px;
@@ -1088,7 +1105,7 @@ select option { color: CanvasText; background: Canvas; }
   border-block-end: 2px solid var(--tint);
   transform: rotate(-45deg);
 }
-.settings-credits[open] summary::after { transform: rotate(45deg); }
+.credits-toggle[aria-expanded="true"]::after { transform: rotate(45deg); }
 .credit-row {
   display: flex;
   flex-wrap: wrap;
@@ -1521,9 +1538,10 @@ select option { color: CanvasText; background: Canvas; }
 
 @media (prefers-reduced-motion: reduce) {
   :root.theme-morph { transition: none; }
-  .sections .indicator, .segmented .indicator, .disclosure, .controls, .row-check, .checkbox::after, .switch::after,
+  .sections .indicator, .segmented .indicator, .disclosure, .credits-toggle::after, .row-check, .checkbox::after, .switch::after,
   .navigation, .nav-item, .settings-trigger, .nav-label, .result-dock, .notices, .update-notice, .settings, .more-popup, .scrim { transition-duration: 0s !important; }
-  .settings, .sections.more-popup, .update-notice, .controls { scale: none; translate: none; }
+  .disclosure { transition: none; }
+  .settings, .sections.more-popup, .update-notice { scale: none; translate: none; }
   .result-dock.presenting { animation: none; }
   .toast.visible { animation-name: toast; animation-timing-function: linear; }
   @keyframes toast { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
