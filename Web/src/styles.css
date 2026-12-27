@@ -1218,18 +1218,42 @@ select option { color: CanvasText; background: Canvas; }
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
   }
-  .scroll-edge {
-    display: block;
-    position: fixed;
-    z-index: 8;
-    inset: 0 0 auto;
-    block-size: calc(env(safe-area-inset-top) + 64px);
-    pointer-events: none;
-    background: linear-gradient(to bottom, var(--canvas) 0, color-mix(in srgb, var(--canvas) 72%, transparent) 40%, transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask: linear-gradient(to bottom, #000 45%, transparent);
-    mask: linear-gradient(to bottom, #000 45%, transparent);
+  /* Only the two masked layers sample the backdrop. Their parent must not
+     isolate them from the scrolling page. No colour wash or opaque fallback. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and ((mask-image: linear-gradient(black, transparent)) or (-webkit-mask-image: linear-gradient(black, transparent))) {
+    .scroll-edge {
+      display: block;
+      position: fixed;
+      z-index: 8;
+      inset: 0 0 auto;
+      block-size: calc(env(safe-area-inset-top) + 64px);
+      pointer-events: none;
+    }
+    .scroll-edge::before, .scroll-edge::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      visibility: hidden;
+      opacity: 0;
+      -webkit-mask-image: var(--edge-mask);
+      mask-image: var(--edge-mask);
+      -webkit-backdrop-filter: blur(var(--edge-radius));
+      backdrop-filter: blur(var(--edge-radius));
+      transition: opacity 150ms ease-out, visibility 0s 150ms;
+    }
+    .scroll-edge::before {
+      --edge-radius: min(3px, calc(var(--blur-radius, 14px) * .18));
+      --edge-mask: linear-gradient(black 20%, transparent);
+    }
+    .scroll-edge::after {
+      --edge-radius: min(10px, calc(var(--blur-radius, 14px) * .55));
+      --edge-mask: linear-gradient(black, transparent 70%);
+    }
+    .scroll-edge.active::before, .scroll-edge.active::after {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 95ms ease-out;
+    }
   }
   .list { border-radius: 22px; }
   .editor-card { border-radius: 28px; }
@@ -1510,7 +1534,7 @@ select option { color: CanvasText; background: Canvas; }
     --glass-blur: none; --card-blur: none; --control-blur: none;
   }
   .app-shell::before { display: none; }
-  .scroll-edge { background: var(--canvas); -webkit-mask: none; mask: none; block-size: calc(env(safe-area-inset-top) + 64px); }
+  .scroll-edge { display: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
@@ -1533,14 +1557,13 @@ select option { color: CanvasText; background: Canvas; }
     --knob: linear-gradient(in srgb, color-mix(in srgb, #fff, #fafcff var(--d)), color-mix(in srgb, #eef3f9, #d2deec var(--d)));
     --glass-blur: none; --card-blur: none; --control-blur: none;
   }
-  .scroll-edge { background: var(--canvas); -webkit-mask: none; mask: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root.theme-morph { transition: none; }
   .sections .indicator, .segmented .indicator, .disclosure, .credits-toggle::after, .row-check, .checkbox::after, .switch::after,
   .navigation, .nav-item, .settings-trigger, .nav-label, .result-dock, .notices, .update-notice, .settings, .more-popup, .scrim { transition-duration: 0s !important; }
-  .disclosure { transition: none; }
+  .disclosure, .scroll-edge::before, .scroll-edge::after { transition: none; }
   .settings, .sections.more-popup, .update-notice { scale: none; translate: none; }
   .result-dock.presenting { animation: none; }
   .toast.visible { animation-name: toast; animation-timing-function: linear; }

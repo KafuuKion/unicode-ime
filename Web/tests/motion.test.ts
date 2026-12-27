@@ -159,3 +159,43 @@ test('a changed card pushes later cards in flow and only extra heading movement 
     assert.equal(animations[2]!.keyframes[1]!.translate, '0 0');
   });
 });
+
+test('only mobile document scrolling shows the top edge, which retires on idle, top and resize', async () => {
+  const { trackScrollEdge } = await import('../src/ui/layout.js');
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const oldMedia = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+  const media = Object.assign(new EventTarget(), { matches: true });
+  let idle: (() => void) | undefined;
+  let active = false;
+  const win = Object.assign(new EventTarget(), {
+    scrollY: 0,
+    setTimeout(fn: () => void, delay: number) { assert.equal(delay, 100); idle = fn; return 1; },
+    clearTimeout() { idle = undefined; },
+  });
+  Object.defineProperty(globalThis, 'window', {value: win, configurable: true});
+  Object.defineProperty(globalThis, 'matchMedia', {value: () => media, configurable: true});
+  try {
+    trackScrollEdge({classList: { add() {active = true;}, remove() {active = false;} }} as unknown as HTMLElement);
+    const scroll = (y: number): void => { win.scrollY = y; win.dispatchEvent(new Event('scroll')); };
+    assert.equal(active, false);
+    scroll(40);
+    assert.equal(active, true);
+    idle!();
+    assert.equal(active, false);
+    scroll(10);
+    assert.equal(active, true);
+    scroll(0);
+    assert.equal(active, false);
+    scroll(-2);
+    assert.equal(active, false);
+    media.matches = false;
+    media.dispatchEvent(new Event('change'));
+    scroll(200);
+    assert.equal(active, false);
+  } finally {
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+    if (oldMedia) Object.defineProperty(globalThis, 'matchMedia', oldMedia);
+    else Reflect.deleteProperty(globalThis, 'matchMedia');
+  }
+});

@@ -1,6 +1,5 @@
 /* The preview stays in reach while the controls change. A single canvas carries the whole grid. */
 .art-open .main { --column: 1100px; gap: 22px; padding-block-end: 32px; }
-.art-open .scroll-edge { display: none; }
 .art-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + 32px); }
 .art-open .page-header { gap: 10px; }
 .art-tools, .art-head, .art-id, .art-foot, .art-dialog-head, .art-alphabet > div {

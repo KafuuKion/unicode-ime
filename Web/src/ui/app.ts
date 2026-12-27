@@ -8,7 +8,7 @@ import { AppModel, type SectionId } from '../state/model.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
 import { actionButton, button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setActionLabel, setIconLabel } from './dom.js';
-import { LayoutSync } from './layout.js';
+import { LayoutSync, trackScrollEdge } from './layout.js';
 import { PageFade } from './motion.js';
 import { SectionNavigation } from './navigation.js';
 import { Toast, UpdateController } from './notices.js';
@@ -240,7 +240,10 @@ export class UnicodeImeApp implements CatalogHost {
       if (this.sections.isOpen) this.sections.close(true);
       else this.settings.setOpen(false);
     });
-    this.root.append(element('div', 'scroll-edge'), this.navigation, this.main, this.full.scrim, this.full.dialog, this.panelScrim, this.settings.root, notices);
+    const edge = element('div', 'scroll-edge');
+    edge.setAttribute('aria-hidden', 'true');
+    trackScrollEdge(edge);
+    this.root.append(edge, this.navigation, this.main, this.full.scrim, this.full.dialog, this.panelScrim, this.settings.root, notices);
 
     document.addEventListener('keydown', event => this.keyDown(event));
     // On touch and in Safari, tapping a result or style may keep the textarea focused.

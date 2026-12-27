@@ -2,6 +2,31 @@
 // the visible area without resizing the layout viewport.
 import { isCompact, isTextInputTarget } from './dom.js';
 
+// Keep a stationary toolbar crisp. Only document scrolling activates the edge,
+// not scrolling inside an editor, dialog or the independent kaomoji grid.
+export function trackScrollEdge(edge: HTMLElement): void {
+  const compact = matchMedia('(max-width: 759px)');
+  let timer = 0;
+  const stop = (): void => {
+    window.clearTimeout(timer);
+    edge.classList.remove('active');
+  };
+  const scroll = (): void => {
+    if (window.scrollY <= 0) { stop(); return; }
+    edge.classList.add('active');
+    window.clearTimeout(timer);
+    timer = window.setTimeout(stop, 100);
+  };
+  const sync = (): void => {
+    stop();
+    if (compact.matches) window.addEventListener('scroll', scroll, { passive: true });
+    else window.removeEventListener('scroll', scroll);
+  };
+  compact.addEventListener('change', sync);
+  window.addEventListener('pagehide', stop);
+  sync();
+}
+
 export class LayoutSync {
   private frame = 0;
 
