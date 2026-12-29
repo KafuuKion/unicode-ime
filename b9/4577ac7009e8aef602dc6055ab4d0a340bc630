@@ -1,0 +1,168 @@
+"Unicode IME Keyboard/KeyboardViewController.swift"
+  s_1512b6f0083f50::t_4c451a9358d982 17,50,62
+  s_1512b6f0083f50::t_41635972f5e234 77-81
+"Unicode IME/ArtPage.swift"
+  s_1512b6f0083f50::t_ab90b729c1a9c6 1-161
+"Unicode IME/KaomojiGrid.swift"
+  s_1512b6f0083f50::t_db82fe76218e70 82,110,166,249
+  s_1512b6f0083f50::t_74ade74d220502 60,98
+  s_1512b6f0083f50::t_8e247fd71a7043 1-59,61-81,83-97,99-109,111-165,167,172,174,176-248,250-285
+  s_1512b6f0083f50::t_286145c0843945 168-171,173,175
+data/native-parity-2026-12-28/kaomoji/README.md
+  s_1512b6f0083f50::t_3bb543e1b6a33a 1-29
+"Unicode IME/HostVisuals.swift"
+  s_1512b6f0083f50::t_9565634376a380 10-13
+  s_1512b6f0083f50::t_7311c2e34ff6f8 60-64,70,73-78,80-91,93,96,98-101,104-108,111-152,156-158
+  s_1512b6f0083f50::t_286145c0843945 208,350,398-399,416,422
+  s_1512b6f0083f50::t_cdf18a4a1c2e46 236-238,240,242,244,249,257,266,273,277-278,292-294,299-307,309-314,316-319,327-345,352,354-357,367-373,375-385,387-389,392-397,400,402-403,406,411,417-418,421
+"Unicode IMEUITests/PlatformParityTests.swift"
+  s_1512b6f0083f50::t_ee29fdfdc2690b 158,168,180,188,199,202,227,233
+  s_1512b6f0083f50::t_929175f7511fa4 104-141
+Packages/UnicodeCore/Sources/UnicodeCore/KaomojiLayout.swift
+  s_1512b6f0083f50::t_74ade74d220502 10-38
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/index.json
+  s_1512b6f0083f50::t_5001dc9a5dd4f2 1
+"Unicode IME/FloatingResultPane.swift"
+  s_1512b6f0083f50::t_9565634376a380 3-5,7-18,24-28,43-45,47-52,56-58,65-80,82,91-93,96,98-116,118-119,121-127,130,132,137-157,159-161
+"Unicode IME/ja.lproj/Localizable.strings"
+  s_1512b6f0083f50::t_ee29fdfdc2690b 17,425-442
+data/native-parity-2026-12-28/validation.json
+  s_1512b6f0083f50::t_ea9a8c6975c2a6 2,33-51
+  s_1512b6f0083f50::t_275c5368f40ff4 1,3-32,52-137
+"Unicode IME Keyboard/KeyboardModels.swift"
+  s_1512b6f0083f50::t_41635972f5e234 298-303
+  s_1512b6f0083f50::t_bff6ae812a82ad 304-305
+Packages/UnicodeCore/Tests/UnicodeCoreTests/TextRestorerTests.swift
+  s_1512b6f0083f50::t_2049ffe2125cd3 1-91
+Packages/UnicodeCore/KaomojiResources.mjs
+  s_1512b6f0083f50::t_5001dc9a5dd4f2 1-38
+"Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings"
+  s_1512b6f0083f50::t_f5470e1482c6ff 100-101,302,346-349,361-385
+Shared/NativeBackdropBlur.swift
+  s_1512b6f0083f50::t_24cab16a56a42c 40
+data/native-parity-2026-12-28/keyboard/keyboard-state-regression-output.txt
+  s_1512b6f0083f50::t_8057b869d28294 1-213
+Packages/UnicodeCore/Package.swift
+  s_1512b6f0083f50::t_29a9dc8d1d8754 16
+Packages/UnicodeCore/Sources/UnicodeCore/HanConverter.swift
+  s_1512b6f0083f50::t_ee29fdfdc2690b 8-19
+"Unicode IME Keyboard/ja.lproj/Localizable.strings"
+  s_1512b6f0083f50::t_f5470e1482c6ff 16,65,100-101,135,175,275,302,314,320,346-349,361-385
+"Unicode IME/HostGlassControls.swift"
+  s_1512b6f0083f50::t_7311c2e34ff6f8 9-11,14,20,26-29,34,36,44,49,53-54,67,100,113-114
+data/native-parity-2026-12-28/art/README.md
+  s_1512b6f0083f50::t_eb0174106956ab 1-22
+"Unicode IME Keyboard/KeyboardOperations.swift"
+  s_1512b6f0083f50::t_70765f83f5ddd2 58-59,61,63,65,67,150,157,167-173
+Packages/UnicodeCore/Tests/UnicodeCoreTests/KaomojiTests.swift
+  s_1512b6f0083f50::t_2342044cc5abdd 107-128
+"Unicode IME Keyboard/KeyboardKaomoji.swift"
+  s_1512b6f0083f50::t_bff6ae812a82ad 14,48
+  s_1512b6f0083f50::t_6af61bc16262c9 1-13,15,17,20-21,24-29,31-33,39-45,47,49-67,69-71,74-75,82-130,132-136,139-140,142,144-149,151-152,154,156-157,159,162,164,166-169,171-178,180-196,204-218,220-231
+  s_1512b6f0083f50::t_41635972f5e234 16,18-19,22,30,34-35,37-38,46,68,72-73,77-81,131,137-138,141,143,150,153,155,158,160-161,163,165,170,179,197-203,219,235-236,238-239,269,276,279,282,286,288-293,298-299,304,353-354,356,367
+  s_1512b6f0083f50::t_8fa4895934c926 23,36,76,250,271,274,285,364,366,369-371
+  s_1512b6f0083f50::t_887a87b845c3d6 232-234,237,240-249,251-268,270,272-273,275,277-278,280-281,283-284,287,294-297,300-303,305-352,355,357-363,365,368,372-383
+"Unicode IME.xcodeproj/project.pbxproj"
+  s_1512b6f0083f50::t_acff7fef34f288 531,577
+"Unicode IME/HostSnowScenery.swift"
+  s_1512b6f0083f50::t_967a42e9d93317 38-58,126
+  s_1512b6f0083f50::t_7d8a329f4d118c 28-36,59,127
+"Unicode IME/ArtEngineRaster.swift"
+  s_1512b6f0083f50::t_72ebc9f3312f09 1-182
+data/native-parity-2026-12-28/keyboard/keyboard-regression.patch
+  s_1512b6f0083f50::t_8fa4895934c926 6-120
+"Unicode IME/ArtPagePreview.swift"
+  s_1512b6f0083f50::t_93e07038bda6c0 40-182
+  s_1512b6f0083f50::t_18823aef27ec3e 17-20
+data/native-parity-2026-12-28/README.md
+  s_1512b6f0083f50::t_a1d0a268a8dd2d 30-33
+  s_1512b6f0083f50::t_06486a950719cb 1-29,34-43
+Packages/UnicodeCore/Sources/UnicodeCore/TextRestorer.swift
+  s_1512b6f0083f50::t_d3c383cb69e64c 1-52,54-86,88,91-102,105-118,123-158,160-183,185-196,198-200
+  s_1512b6f0083f50::t_d3187f4371bdc4 53,87,89-90,103-104,119-122,159,184,197
+"Unicode IME/ArtEngine.swift"
+  s_1512b6f0083f50::t_e563fb8e26c0cc 1-162
+"Unicode IME/HostCredits.swift"
+  s_1512b6f0083f50::t_ee29fdfdc2690b 1-97
+"Unicode IME/ArtPageLabels.swift"
+  s_1512b6f0083f50::t_43b3b2d8e4f377 1-92
+"Unicode IME Keyboard/KeyboardViews.swift"
+  s_1512b6f0083f50::t_08d6c699be951b 602-664
+  s_1512b6f0083f50::t_aa474bc7bd8363 24-26,28-35,41,81-88,99,102,474-482,485,509-513,532,534,552-554,667-668,676-677,699-700,720,752-753,758,771-772
+"Unicode IME/KaomojiPage.swift"
+  s_1512b6f0083f50::t_db82fe76218e70 156-157
+  s_1512b6f0083f50::t_96976677722f76 1-155,158-385
+"Unicode IME/DraftModel.swift"
+  s_1512b6f0083f50::t_acff7fef34f288 3,5,7-12,15-19,21-33,36-50,58-59,62-83
+"Unicode IME/ArtEngineExport.swift"
+  s_1512b6f0083f50::t_4d4a2117380764 1-119
+"Unicode IME/HostLocalization.swift"
+  s_1512b6f0083f50::t_824f7cde8af12f 5-8
+Packages/UnicodeCore/Sources/UnicodeCore/KaomojiLibrary.swift
+  s_1512b6f0083f50::t_db82fe76218e70 10-51
+  s_1512b6f0083f50::t_7f39fa16670233 253
+"Unicode IME/zh-Hans.lproj/Localizable.strings"
+  s_1512b6f0083f50::t_ee29fdfdc2690b 17,425-442
+PROJECT_STATUS.md
+  s_1512b6f0083f50::t_b524b5633cd4c4 3,7,9,12
+  s_1512b6f0083f50::t_a1d0a268a8dd2d 4-6,8,10-11,13
+"Unicode IMETests/ArtEngineTests.swift"
+  s_1512b6f0083f50::t_ffa64340700f4c 181-184
+  s_1512b6f0083f50::t_849a85228ef583 1-11,13-33,35-61,63-167,170-180,185-203
+  s_1512b6f0083f50::t_bcc448bfc9748d 12,34,62,168-169
+"Unicode IME Keyboard/KeyboardState.swift"
+  s_1512b6f0083f50::t_3d7438f0e1c953 46-49
+  s_1512b6f0083f50::t_41635972f5e234 25-26,586-598
+  s_1512b6f0083f50::t_496e93193f2f28 23-24,40-45,287-298,582,599-621,667,740
+Packages/UnicodeCore/Sources/UnicodeCore/CombiningEffectMappings.swift
+  s_1512b6f0083f50::t_6ec7a9004f61b9 2
+data/native-parity-2026-12-28/art/compare.mjs
+  s_1512b6f0083f50::t_07d2b87867bd6d 1-66
+data/native-parity-2026-12-28/kaomoji/reference.mjs
+  s_1512b6f0083f50::t_db82fe76218e70 4-22
+data/native-parity-2026-12-28/keyboard/README.md
+  s_1512b6f0083f50::t_f2a47c1489bd24 1-21
+"Unicode IME/ArtPageSession.swift"
+  s_1512b6f0083f50::t_1943f70dc52600 1-71,73-219
+  s_1512b6f0083f50::t_93e07038bda6c0 72
+"Unicode IME/ArtEngineSource.swift"
+  s_1512b6f0083f50::t_2036bcd589574e 1-105
+"Unicode IME/FeatureSectionView.swift"
+  s_1512b6f0083f50::t_286145c0843945 236,349,351,414
+  s_1512b6f0083f50::t_0763de36668956 350
+  s_1512b6f0083f50::t_a2f90fa669958a 1-235,237-348,352-413,415-527,529-553,555-577,579-1433
+  s_1512b6f0083f50::t_c0b2a690fbbd1c 528,554,578
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/NOTICE.txt
+  s_1512b6f0083f50::t_5001dc9a5dd4f2 1-47
+data/native-parity-2026-12-28/art/Compare.swift
+  s_1512b6f0083f50::t_07d2b87867bd6d 1-45
+"Unicode IME/Unicode_IMEApp.swift"
+  s_1512b6f0083f50::t_286145c0843945 24-26
+"Unicode IME/ArtEngineProcessing.swift"
+  s_1512b6f0083f50::t_86687134bb7da6 1-138
+"Unicode IME/ContentView.swift"
+  s_1512b6f0083f50::t_1a19395e7c0542 14-19,71-75,82-87,91-95,102-103,108,110,132,134,183-209,211-222,224-256,259-265,285-286,304-305,312-317,319-324,326-329,333,338-341,346,353,355-356,364,366-368,374,574,578-583,591-592,601-602,611-612,616,620,631,763,773
+  s_1512b6f0083f50::t_286145c0843945 32-33,271-284,287-289,291-294,311,325,330,336,342,354,650-651,688
+"Unicode IME/ArtPageControls.swift"
+  s_1512b6f0083f50::t_286145c0843945 296
+  s_1512b6f0083f50::t_8287a0b71e28dd 1-43,52,56-71,73-78,80-88,103,105-128,132-155,157-158,160-295,297-316
+  s_1512b6f0083f50::t_6310adc7c2e74c 44-51,53-55,72,79,89-102,104,129-131,156,159
+Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/faces.txt
+  s_1512b6f0083f50::t_5001dc9a5dd4f2 1-37582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "b94577ac7009e8aef602dc6055ab4d0a340bc630",
+  "prompts": {},
+  "sessions": {
+    "s_1512b6f0083f50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28df4-e6be-71b2-a2ca-3ca8126f0d9d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
