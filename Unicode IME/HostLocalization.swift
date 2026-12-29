@@ -2,7 +2,10 @@ import Foundation
 import UnicodeCore
 
 enum SharedHostSettings {
-    static let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing") || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? String) == "YES" || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? Bool) == true
+    static let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? String) == "YES"
+        || (Bundle.main.object(forInfoDictionaryKey: "UnicodeIMEAcceptanceMode") as? Bool) == true
     static let store: UserDefaults = {
         if isUITesting {
             let name = "com.kafuukion.Unicode-IME.ui-testing"

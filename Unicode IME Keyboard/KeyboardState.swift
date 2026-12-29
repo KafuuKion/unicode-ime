@@ -20,6 +20,10 @@ final class KeyboardState: ObservableObject {
     }
     @Published var shiftState: KeyboardShiftState = .off
     @Published var isUtilityExpanded = false
+    @Published private(set) var isBrowsingKaomoji = false
+    @Published var hasFullAccess = false
+    @Published var kaomojiFilter = KeyboardKaomojiFilter()
+    private var faceBookmarks: [KeyboardKaomojiFilter: Int] = [:]
     @Published var selectedPanel: KeyboardPanel {
         didSet { defaults.set(selectedPanel.rawValue, forKey: SharedKeyboardDefaults.selectedPanel) }
     }
@@ -33,7 +37,16 @@ final class KeyboardState: ObservableObject {
     }
     @Published private(set) var favoriteStyles: Set<TextStyle>
     @Published private(set) var favoriteStyleOrder: [TextStyle]
-    @Published var activeOperation: KeyboardOperationDescriptor
+    @Published var activeOperation: KeyboardOperationDescriptor {
+        didSet {
+            if case .restore(let source) = activeOperation { restoreSource = source }
+        }
+    }
+    private(set) var restoreSource: RestoreSource = .auto
+    var isRestoring: Bool {
+        if case .restore = activeOperation { return true }
+        return false
+    }
     @Published private(set) var lastSuccessfulOperation: KeyboardOperationDescriptor?
     @Published private(set) var targetLabel: KeyboardTargetLabel = .sentence
     @Published private(set) var hasSelection = false
@@ -269,6 +282,18 @@ final class KeyboardState: ObservableObject {
 
     func stylePreview(_ style: TextStyle, source: String) -> String {
         stylePreviews.get(source, style: style)
+    }
+
+    func restorePreview(_ text: String) -> String {
+        // Keep the catalog sample bounded. Applying or copying always uses the whole target.
+        let sample: String
+        switch restoreSource {
+        case .style(.invertedBackwards), .style(.reversedBackwards):
+            sample = String(text.unicodeScalars.suffix(240))
+        default:
+            sample = String(text.unicodeScalars.prefix(240))
+        }
+        return TextRestorer.restore(sample, source: restoreSource)
     }
 
     var supportsHanRegionalTerms: Bool {
@@ -554,7 +579,44 @@ final class KeyboardState: ObservableObject {
         guard documentIdentifier != interactionDocumentIdentifier else { return false }
         interactionDocumentIdentifier = documentIdentifier
         cancelTransientInteractions()
+        closeKaomoji()
         return true
+    }
+
+    func kaomojiBookmark(for filter: KeyboardKaomojiFilter) -> Int {
+        faceBookmarks[filter] ?? 0
+    }
+
+    func rememberKaomojiPosition(_ firstIndex: Int, for filter: KeyboardKaomojiFilter) {
+        if firstIndex == 0 {
+            faceBookmarks[filter] = nil
+        } else {
+            if faceBookmarks.count >= 80, faceBookmarks[filter] == nil, let other = faceBookmarks.keys.first {
+                faceBookmarks[other] = nil
+            }
+            faceBookmarks[filter] = firstIndex
+        }
+    }
+
+    func openKaomoji() {
+        cancelTransientInteractionsIfDocumentChanged()
+        cancelTransientInteractions()
+        notice = nil
+        isBrowsingKaomoji = true
+    }
+
+    func closeKaomoji() {
+        if isBrowsingKaomoji { isBrowsingKaomoji = false }
+    }
+
+    func insertKaomoji(_ text: String) {
+        guard isBrowsingKaomoji, !text.isEmpty, !cancelTransientInteractionsIfDocumentChanged() else { return }
+        cancelTransientInteractions()
+        pendingAccent = nil
+        notice = nil
+        // One insertion preserves line breaks, spacing and the editor's normal selection behavior.
+        proxy.insert(text)
+        refreshDocumentContext()
     }
 
     func insertSpace() {
@@ -602,7 +664,7 @@ final class KeyboardState: ObservableObject {
         switch operation {
         case .style(let style):
             selectedStyle = style
-        case .transformation, .codec:
+        case .restore, .transformation, .codec:
             break
         }
     }
@@ -675,7 +737,7 @@ final class KeyboardState: ObservableObject {
             activeOperation = .codec(.emojiEncode(carrier: emojiCarrier, badApple: badApple))
         case .codec(.emojiDecode):
             activeOperation = .codec(.emojiDecode(badApple: badApple))
-        case .style, .transformation, .codec:
+        case .style, .restore, .transformation, .codec:
             break
         }
     }

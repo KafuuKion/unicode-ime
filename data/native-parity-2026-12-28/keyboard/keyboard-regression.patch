@@ -1,0 +1,121 @@
+--- keyboard-regression-2026-12-19.py
++++ keyboard-regression.py
+@@ -439 +439 @@
+-        expect(KeyboardText.string("Escape Encode · %@", language: "zh-Hans", bundle: localizationBundle) == "转义编码·%@", "Dynamic escape-operation titles have localized format templates")
++        expect(KeyboardText.string("Escape Encode (%@)", language: "zh-Hans", bundle: localizationBundle) == "转义编码（%@）", "Dynamic escape-operation titles have localized format templates")
+@@ -597,0 +598,110 @@
++        let restoreDocument = FakeDocumentProxy()
++        let restoreState = makeState(restoreDocument)
++        let priorStyle = restoreState.selectedStyle
++        let priorFavorites = restoreState.displayedFavoriteStyles
++        restoreState.selectOperation(.restore(.auto))
++        expect(restoreState.isRestoring && restoreState.restoreSource == .auto, "Restore starts with automatic detection")
++        expect(restoreState.selectedStyle == priorStyle && restoreState.displayedFavoriteStyles == priorFavorites, "Restoring preserves the direct-entry style and favorites")
++        restoreDocument.selectedText = "𝐀𝖡３"
++        expect(restoreState.operationPreview?.output == "AB3", "Mixed styles use the exposed selection")
++        restoreState.copyResult()
++        expect(UIPasteboard.general.string == "AB3" && restoreDocument.text.isEmpty, "Copying a restored result leaves the document untouched")
++        restoreState.applyActiveOperation()
++        expect(restoreDocument.text == "AB3" && restoreDocument.deletionCount == 0, "Selection Apply sends restored text in one insertion")
++        restoreDocument.selectedText = nil
++        restoreDocument.setDocument("ɘↄi ")
++        restoreState.selectOperation(.restore(.style(.reversedBackwards)))
++        restoreState.applyActiveOperation()
++        expect(restoreState.fieldConfirmation?.output == " ice" && restoreDocument.deletionCount == 0, "Manual backwards conversion requires Field confirmation")
++        restoreDocument.documentIdentifier = UUID()
++        restoreState.confirmFieldReplacement()
++        expect(restoreDocument.text == "ɘↄi " && restoreDocument.deletionCount == 0, "Restore confirmation rejects another document")
++        restoreState.applyActiveOperation()
++        restoreState.confirmFieldReplacement()
++        expect(restoreDocument.text == " ice" && restoreState.lastSuccessfulOperation == .restore(.style(.reversedBackwards)), "Confirmed restoration preserves its source style")
++        restoreDocument.setDocument("ɘↄi ")
++        restoreState.selectOperation(.restore(.marks))
++        restoreState.repeatLastOperation()
++        expect(restoreState.fieldConfirmation?.output == " ice", "Repeat uses the previously confirmed source")
++        restoreState.confirmFieldReplacement()
++        expect(restoreState.restoreSource == .style(.reversedBackwards), "After Repeat the picker and tool agree")
++        restoreState.selectedPanel = .transformations
++        expect(restoreState.isRestoring && restoreState.restoreSource == .style(.reversedBackwards), "Switching utility pages preserves the restore source")
++        let longReversed = String(repeating: "7", count: 300) + "ɘↄi"
++        expect(restoreState.restorePreview(longReversed).hasPrefix("ice") && restoreState.restorePreview(longReversed).count == 240, "The backwards row preview uses a bounded suffix")
++        restoreDocument.selectedText = longReversed
++        expect(restoreState.operationPreview?.output.count == 303, "Full restoration is not truncated to the catalog sample")
++        restoreState.selectOperation(.restore(.marks))
++        restoreDocument.selectedText = "A\u{0305}"
++        expect(restoreState.operationPreview?.output == "A", "Explicit removal strips an overlay")
++        let untouched = restoreDocument.text
++        let priorDeletions = restoreDocument.deletionCount
++        restoreDocument.selectedText = "\u{0305}"
++        restoreState.applyActiveOperation()
++        expect(restoreDocument.text == untouched && restoreDocument.deletionCount == priorDeletions && restoreState.notice == KeyboardText.string("The result is empty."), "An empty restore result cannot delete a selection")
++        expect(KeyboardText.string("Restore Text", language: "zh-Hans", bundle: localizationBundle) == "还原文本", "Chinese restore label")
++        expect(KeyboardText.string("Original style", language: "ja", bundle: localizationBundle) == "元のスタイル", "Japanese original style label")
++        expect(KeyboardText.string("Kaomoji", language: "zh-Hans", bundle: localizationBundle) == "颜文字", "Chinese kaomoji label")
++        expect(KeyboardText.string("Search selection", language: "ja", bundle: localizationBundle) == "選択した文字で検索", "Japanese kaomoji search action")
++
++        do {
++            let library = try KaomojiLibrary()
++            let all = library.selection()
++            let single = library.search(kind: .single)
++            let multiple = library.search(kind: .multi)
++            expect(all.matches.count == 37_208 && single.count == 37_089 && multiple.count == 119, "All, Single and Multiline on the bundled dictionary")
++            expect(Set(all.availableTopics.map(\.group)).count == 12 && all.availableTopics.count == 547, "All categories and subcategories are available")
++            let cats = library.search(query: "猫 tea")
++            expect(!cats.isEmpty && cats.map(\.id) == library.search(query: "cat tea").map(\.id), "Mixed-language selection search uses the shared index")
++            let ids: Set<Int> = [single.first!.id, multiple.last!.id]
++            let stored = KaomojiFavorites.encode(ids)
++            expect(Set(library.search(favorites: KaomojiFavorites.decode(stored)).map(\.id)) == ids, "Favorites round trip only dictionary IDs")
++            for width in [308, 378, 556, 832, 1012] {
++                let grid = KaomojiLayout(matches: all.matches, library: library, width: width, compact: true)
++                var cursor = 0
++                var height = 0
++                var valid = true
++                for (index, row) in grid.rows.enumerated() {
++                    valid = valid && row.items.lowerBound == cursor && row.top == height && !row.items.isEmpty
++                    valid = valid && grid.row(atY: row.top) == index && grid.row(atY: row.top + row.height - 1) == index
++                    for i in row.items {
++                        valid = valid && row.height >= library.lineCount(for: all.matches[i].id) * 20 + 12
++                    }
++                    cursor = row.items.upperBound
++                    height += row.height + grid.gap
++                }
++                expect(valid && cursor == all.matches.count && grid.height == height - grid.gap && grid.gap == 6, "All matches appear exactly once and jump offsets find their rows at width \(width)")
++            }
++            let faceDocument = FakeDocumentProxy()
++            let faceState = makeState(faceDocument)
++            faceState.selectOperation(.style(.mathBold))
++            let priorPanel = faceState.selectedPanel
++            let first = library.text(for: single.first!.id)
++            let drawing = library.text(for: multiple.last!.id)
++            let sample = "  " + first + "\n  " + drawing + "  "
++            UIPasteboard.general.string = "sentinel"
++            faceState.openKaomoji()
++            expect(faceState.isBrowsingKaomoji && !faceState.hasFullAccess, "Opening the picker does not require full access")
++            faceState.insertKaomoji(first)
++            faceState.insertKaomoji(sample)
++            expect(faceDocument.text.utf8.elementsEqual((first + sample).utf8), "Single and multiline taps preserve exact text, spaces and newlines under a selected font")
++            expect(UIPasteboard.general.string == "sentinel" && faceDocument.deletionCount == 0, "Kaomoji insertion never uses the clipboard or deleteBackward")
++            faceState.closeKaomoji()
++            faceState.insertKaomoji("stale")
++            expect(!faceState.isBrowsingKaomoji && faceDocument.text == first + sample && faceState.selectedPanel == priorPanel && faceState.selectedStyle == .mathBold, "Closing the picker rejects stale taps and preserves the tool and panel")
++            let unfiltered = faceState.kaomojiFilter
++            faceState.rememberKaomojiPosition(842, for: unfiltered)
++            faceState.kaomojiFilter.kind = .multi
++            faceState.rememberKaomojiPosition(19, for: faceState.kaomojiFilter)
++            faceState.openKaomoji()
++            expect(faceState.kaomojiBookmark(for: unfiltered) == 842 && faceState.kaomojiBookmark(for: faceState.kaomojiFilter) == 19, "Reopening preserves a separate browsing position per filter")
++            let fresh = makeState(faceDocument)
++            expect(fresh.kaomojiFilter == unfiltered && fresh.kaomojiBookmark(for: unfiltered) == 0, "Filter bookmarks stay in the current keyboard session")
++            faceDocument.documentIdentifier = UUID()
++            faceDocument.setDocument("another field")
++            faceState.insertKaomoji(sample)
++            expect(!faceState.isBrowsingKaomoji && faceDocument.text == "another field", "A document change dismisses the browser and rejects a pending insertion")
++            expect(!defaults.dictionaryRepresentation().values.compactMap { $0 as? String }.contains(where: { $0.contains(sample) || $0.contains(longReversed) }), "No test input or inserted drawing is persisted by the keyboard state")
++        } catch {
++            expect(false, "Load bundled kaomoji files: \(error)")
++        }
+@@ -604 +714 @@
+-output = "Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. The shipped Han conversion tables are copied beside the probe to exercise the non-SwiftPM resource lookup. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.\n\n"
++output = "Scope: deterministic state regression with fake UIKit document methods; this does not establish real iOS gesture or host-editor acceptance. Current UnicodeCore sources are compiled unchanged together with keyboard state sources in one serial temporary compiler invocation. The shipped Han tables and kaomoji index and text files are copied beside the probe to exercise the non-SwiftPM resource lookup. Keyboard imports are adapted for the macOS probe, with Foundation imported explicitly. No Package build directory, xcodebuild, device UI, or benchmark is used.\n\n"
+@@ -617,0 +728 @@
++shutil.copytree(core / "Resources/Kaomoji", build / "Kaomoji")

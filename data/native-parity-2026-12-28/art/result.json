@@ -1,0 +1,31 @@
+{
+  "node": "v24.19.0",
+  "swift": [
+    "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+    "Target: arm64-apple-macosx27.0.0"
+  ],
+  "columns": 37,
+  "rows": 19,
+  "runs": 24,
+  "colorRuns": 16,
+  "compared": {
+    "indices": 16872,
+    "colors": 33744
+  },
+  "differences": {
+    "indices": 0,
+    "colors": 0
+  },
+  "examples": [],
+  "fixtureSHA256": "dbb99a5cad6331071834a8af6792a61d0a41174cfcdffe21d61d22677b42f22e",
+  "sourceSHA256": {
+    "Web/src/art/processing.ts": "2ecb9b9cc08b0ae7c351f3acb4e5c6c3d05c2c20a3418e0810016a11367f3ca7",
+    "Unicode IME/ArtEngine.swift": "b4c721adfd95768ef4775c5d965535bfbd9c653c1e4159919a6864839a10b375",
+    "Unicode IME/ArtEngineExport.swift": "ac72d305ccfdd0b9d60122a52fb742c22a0b647983719c9368e37f639ec683b5",
+    "Unicode IME/ArtEngineProcessing.swift": "5aefcae80136f9376d636e833d87dd899b6af4fcc7e5f34c6519f4d5bcdf9ff9",
+    "Unicode IME/ArtEngineRaster.swift": "9c04dac87bcdcf5e7412c9fffcd9bb8bb9df159762916d4ce95bafca161ab91b",
+    "Unicode IME/ArtEngineSource.swift": "3e4416fbdd3c1c771d5e451423f174a08f92ecf8f52490f8822e0e25caf80b93",
+    "data/native-parity-2026-12-28/art/Compare.swift": "f3d098a8eafa3c056d8257c43be10230e12cb451117ece0f25a635f893cf3460",
+    "data/native-parity-2026-12-28/art/compare.mjs": "9b3d85132c31c8c66ec64877ce9ebf489005160598d81b55fed4b0902f66450e"
+  }
+}

@@ -295,6 +295,14 @@ enum KeyboardCatalog {
     }
 }
 
+// Session-only navigation has no field text or search query.
+nonisolated struct KeyboardKaomojiFilter: Hashable, Sendable {
+    var kind = KaomojiKind.all
+    var group: KaomojiGroup?
+    var topic: String?
+    var onlyFavorites = false
+}
+
 enum SharedKeyboardDefaults {
     static let suiteName = "group.com.kafuukion.Unicode-IME"
     static let appearance = "host.appearance"

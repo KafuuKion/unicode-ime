@@ -14,7 +14,7 @@
 "The decoded bytes do not form valid UTF-8 text." = "デコードしたバイト列は有効なUTF-8テキストではありません。";
 "Enter exactly one emoji." = "絵文字を1つ入力してください。";
 "The input has no valid hidden text in this emoji format." = "入力に、選択した形式の有効な隠し文字が見つかりません。";
-"%@ · %@" = "%1$@ · %2$@";
+"%@ (%@)" = "%1$@（%2$@）";
 "Scroll to Bottom" = "一番下までスクロール";
 "Undo" = "元に戻す";
 "Redo" = "やり直す";
@@ -422,3 +422,21 @@
 "The selected character encoding cannot represent this text." = "選択した文字コードでは、このテキストを表現できません。";
 "These bytes are invalid in the selected character encoding." = "このバイト列は選択した文字コードでは無効です。";
 "Empty result" = "結果は空です";
+
+"Kaomoji" = "顔文字";
+"ASCII Art" = "アスキーアート";
+"More" = "その他";
+"Restore Text" = "テキストを復元";
+"Original style" = "元のスタイル";
+"Auto-detect" = "自動判別";
+"Remove added marks" = "装飾記号を除去";
+"Licenses & Credits" = "ライセンスと謝辞";
+"Author" = "作者";
+"Character art sample photo" = "文字絵のサンプル写真";
+"Kaomoji dictionaries" = "顔文字辞書";
+"Web standards" = "ウェブ標準";
+"Theme inspiration" = "テーマの着想";
+"Costume design by cold_air" = "衣装原案 cold_air";
+"Key visual by ぶーた" = "メインビジュアル ぶーた";
+"License unavailable" = "ライセンスを読み込めません";
+"© 香風基音 @KafuuKion (sample photo)" = "© 香風基音 @KafuuKion（サンプル写真）";

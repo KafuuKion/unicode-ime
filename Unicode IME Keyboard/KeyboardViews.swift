@@ -21,18 +21,24 @@ struct KeyboardRootView: View {
             )
 
             VStack(spacing: 0) {
-                KeyboardToolbar(state: state, height: geometry.toolbarHeight)
-                if state.isUtilityExpanded {
-                    UtilityPanel(state: state)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                if state.isBrowsingKaomoji {
+                    KeyboardKaomojiPanel(state: state)
+                        .transition(.opacity)
                 } else {
-                    UtilityHandle(state: state)
-                    KeyGrid(state: state, geometry: geometry)
+                    KeyboardToolbar(state: state, height: geometry.toolbarHeight)
+                    if state.isUtilityExpanded {
+                        UtilityPanel(state: state)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    } else {
+                        UtilityHandle(state: state)
+                        KeyGrid(state: state, geometry: geometry)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(KeyboardAmbientBackground())
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: state.isUtilityExpanded)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: state.isBrowsingKaomoji)
             .alert(item: $state.fieldConfirmation) { confirmation in
                 Alert(
                     title: Text("Replace Exposed Field Text?"),
@@ -72,6 +78,14 @@ private struct KeyboardToolbar: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
+                Button(action: state.openKaomoji) {
+                    Text(verbatim: "|ω･)")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .frame(width: 48, height: 44)
+                        .keyboardGlass(cornerRadius: 22)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Kaomoji")
                 toolbarButton("Cut", systemImage: "scissors", enabled: state.hasSelection, action: state.cut)
                 toolbarButton("Copy", systemImage: "doc.on.doc", enabled: state.hasSelection, action: state.copy)
                 toolbarButton("Paste", systemImage: "doc.on.clipboard", action: state.paste)
@@ -82,10 +96,10 @@ private struct KeyboardToolbar: View {
                     .accessibilityHidden(true)
 
                 toolbarButton("Apply", systemImage: "wand.and.stars", action: state.applyActiveOperation)
-                toolbarButton(KeyboardText.string("Current Tool") + " · " + state.activeOperation.localizedTitle, systemImage: "slider.horizontal.3") {
+                toolbarButton(KeyboardText.format("Current Tool (%@)", state.activeOperation.localizedTitle), systemImage: "slider.horizontal.3") {
                     state.isUtilityExpanded = true
                 }
-                toolbarButton(KeyboardText.string("Target") + " · " + KeyboardText.string(state.targetLabel.rawValue), systemImage: "scope") {
+                toolbarButton(KeyboardText.format("Target (%@)", KeyboardText.string(state.targetLabel.rawValue)), systemImage: "scope") {
                     state.showTargetHelp()
                 }
                 toolbarButton("Favorites", systemImage: "star") {
@@ -457,18 +471,18 @@ private struct UtilityPanel: View {
             UtilityHeader(state: state, showCatalog: { showsFullResult = false })
             if let result {
                 HStack(alignment: .center, spacing: 8) {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) { showsFullResult.toggle() }
+                    } label: {
+                        Label(LocalizedStringKey(showsFullResult ? "Hide Full Result" : "Show Full Result"), systemImage: showsFullResult ? "chevron.up" : "arrow.up.left.and.arrow.down.right")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 44, height: 44)
+                    }
+                    .keyboardGlass(cornerRadius: 22)
+                    .accessibilityValue(KeyboardText.string(showsFullResult ? "Expanded" : "Collapsed"))
                     VStack(alignment: .leading, spacing: 2) {
-                        Button {
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showsFullResult.toggle() }
-                        } label: {
-                            Label(LocalizedStringKey(showsFullResult ? "Hide Full Result" : "Show Full Result"), systemImage: showsFullResult ? "chevron.up" : "arrow.up.left.and.arrow.down.right")
-                                .font(.caption2)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(KeyboardText.string(showsFullResult ? "Expanded" : "Collapsed"))
                         if let error = result.errorMessage {
-                            Text(verbatim: error).font(.caption2).foregroundStyle(.red)
+                            Text(verbatim: error).font(.caption2).foregroundStyle(.red).lineLimit(2)
                         }
                         if let warning = result.warningMessages.first {
                             Text(verbatim: warning).font(.caption2).foregroundStyle(.orange).lineLimit(2)
@@ -492,8 +506,11 @@ private struct UtilityPanel: View {
                         .frame(minHeight: 44)
                         .disabled(!result.succeeded)
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 5)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .keyboardGlass(cornerRadius: 18, selected: true)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
             }
             if showsFullResult, let result {
                 ScrollView {
@@ -512,9 +529,9 @@ private struct UtilityPanel: View {
                 .accessibilityLabel("Full Result")
             } else {
                 TabView(selection: $state.selectedPanel) {
-                    TextStylesUtilityPage(state: state)
+                    TextStylesUtilityPage(state: state, showFullResult: showFullResult)
                         .tag(KeyboardPanel.textStyles)
-                    TransformationsUtilityPage(state: state)
+                    TransformationsUtilityPage(state: state, showFullResult: showFullResult)
                         .tag(KeyboardPanel.transformations)
                     EncodeDecodeUtilityPage(state: state)
                         .tag(KeyboardPanel.encodeDecode)
@@ -530,6 +547,11 @@ private struct UtilityPanel: View {
                 .padding(.vertical, 4)
         }
         .keyboardGlass(cornerRadius: 18)
+    }
+
+    private func showFullResult() {
+        guard state.previewSourceText != nil else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) { showsFullResult = true }
     }
 
     private func previewText(_ output: String) -> Text {
@@ -577,8 +599,73 @@ private struct UtilityHeader: View {
     }
 }
 
+private struct RestoreUtilityCard: View {
+    @ObservedObject var state: KeyboardState
+    let source: String?
+    let showFullResult: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button {
+                if state.isRestoring {
+                    showFullResult()
+                } else {
+                    state.selectOperation(.restore(state.restoreSource))
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Restore Text")
+                        Text(verbatim: source.map(state.restorePreview) ?? KeyboardText.string("No input"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 2)
+                    if state.isRestoring {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(state.isRestoring ? .isSelected : [])
+            if state.isRestoring {
+                HStack {
+                    Text("Original style")
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 4)
+                    Picker("Original style", selection: Binding(
+                        get: { state.restoreSource },
+                        set: { state.selectOperation(.restore($0)) }
+                    )) {
+                        Text("Auto-detect").tag(RestoreSource.auto)
+                        Text("Remove added marks").tag(RestoreSource.marks)
+                        ForEach(KeyboardCatalog.displayStyles) { style in
+                            Text(LocalizedStringKey(style.title)).tag(RestoreSource.style(style))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .accessibilityLabel("Original style")
+                }
+                .font(.caption)
+                .frame(minHeight: 44)
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 3)
+        .keyboardGlass(cornerRadius: 14, selected: state.isRestoring)
+    }
+}
+
 private struct TextStylesUtilityPage: View {
     @ObservedObject var state: KeyboardState
+    let showFullResult: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.keyboardAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
 
@@ -586,6 +673,8 @@ private struct TextStylesUtilityPage: View {
         let previewSource = state.previewSourceText
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 4, pinnedViews: [.sectionHeaders]) {
+                RestoreUtilityCard(state: state, source: previewSource, showFullResult: showFullResult)
+                    .padding(.horizontal, 8)
                 if !state.displayedFavoriteStyles.isEmpty {
                     Section("Favorites") {
                         ForEach(state.displayedFavoriteStyles) { style in styleRow(style, source: previewSource) }
@@ -607,6 +696,8 @@ private struct TextStylesUtilityPage: View {
                         .accessibilityHint("Off by default and suppressed in URL, email, numeric, phone, and web-search fields")
                 }
             }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: state.isRestoring)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: state.favoriteStyleOrder)
             .padding(.bottom, 8)
         }
     }
@@ -626,7 +717,7 @@ private struct TextStylesUtilityPage: View {
                             .lineLimit(1)
                     }
                     if style == .invertedBackwards || style == .reversedBackwards {
-                        Text("Utility only · reorders complete text")
+                        Text("Utility only (reorders complete text)")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -658,10 +749,13 @@ private struct TextStylesUtilityPage: View {
 
 private struct TransformationsUtilityPage: View {
     @ObservedObject var state: KeyboardState
+    let showFullResult: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
+                RestoreUtilityCard(state: state, source: state.previewSourceText, showFullResult: showFullResult)
                 ForEach(state.transformationGroups) { group in
                     Section(LocalizedStringKey(group.title)) {
                         if group.title == "Dakuten/handakuten" { dakutenSettings }
@@ -674,7 +768,8 @@ private struct TransformationsUtilityPage: View {
                     }
                 }
             }
-            .padding(.horizontal, 10)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: state.isRestoring)
+            .padding(.horizontal, 8)
             .padding(.bottom, 8)
         }
     }

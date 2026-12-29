@@ -101,6 +101,45 @@ final class PlatformParityTests: XCTestCase {
     }
 
     @MainActor
+    func testSharedEditorAndStyleRestoration() {
+        let app = launch(draft: "aBc")
+        element("restore-text", in: app).click()
+        XCTAssertTrue(element("restore-source", in: app).waitForExistence(timeout: 3))
+        assertOutput("aBc", identifier: "converted-result", in: app)
+        reveal("style-squared", section: "textStyles", in: app).click()
+        element("replace-input", in: app).click()
+        selectSection("transformations", in: app)
+        reveal("restore-text", section: "transformations", in: app).click()
+        assertOutput("aBc", identifier: "transformation-result", in: app)
+        element("replace-transformation-input", in: app).click()
+        selectSection("encodeDecode", in: app)
+        XCTAssertFalse(element("restore-text", in: app).exists)
+        assertOutput("aBc", identifier: "unicode-input", in: app)
+        selectSection("transformations", in: app)
+        XCTAssertTrue(element("restore-source", in: app).waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testOfflineLibraryAndCharacterArt() {
+        let app = launch(draft: "session")
+        element("section-kaomoji", in: app).click()
+        XCTAssertTrue(element("kaomoji-grid", in: app).waitForExistence(timeout: 10))
+        let search = element("kaomoji-search", in: app)
+        search.click()
+        search.typeText("cat")
+        XCTAssertTrue(element("kaomoji-grid", in: app).waitForExistence(timeout: 4))
+        attachScreenshot("native-kaomoji", app: app)
+        element("section-art", in: app).click()
+        XCTAssertTrue(element("art-preview", in: app).waitForExistence(timeout: 10))
+        assertOutput("255 × 255", identifier: "art-image-size", in: app)
+        attachScreenshot("native-character-art", app: app)
+        selectSection("textStyles", in: app)
+        assertOutput("session", identifier: "unicode-input", in: app)
+        element("section-kaomoji", in: app).click()
+        assertOutput("cat", identifier: "kaomoji-search", in: app)
+    }
+
+    @MainActor
     func testWidthKanaAndTagThroughNativeCatalog() {
         let input = "ＡＢＣ　ガ ひらがな ｶﾞ A~"
         let app = launch(draft: input)
@@ -116,7 +155,7 @@ final class PlatformParityTests: XCTestCase {
             assertOutput(expected, identifier: "transformation-result", in: app)
         }
         selectSection("encodeDecode", in: app)
-        reveal("Tag Characters · Encode", section: "encodeDecode", in: app).click()
+        reveal("Tag Characters (Encode)", section: "encodeDecode", in: app).click()
         let tagged = input.unicodeScalars.reduce(into: "") { output, scalar in
             output.unicodeScalars.append((0x20...0x7E).contains(scalar.value) ? Unicode.Scalar(0xE0000 + scalar.value)! : scalar)
         }
@@ -126,7 +165,7 @@ final class PlatformParityTests: XCTestCase {
         element("copy-codec-result", in: app).click()
         XCTAssertEqual(NSPasteboard.general.string(forType: .string)?.unicodeScalars.map(\.value), tagged.unicodeScalars.map(\.value))
         element("replace-codec-input", in: app).click()
-        reveal("Tag Characters · Decode", section: "encodeDecode", in: app).click()
+        reveal("Tag Characters (Decode)", section: "encodeDecode", in: app).click()
         assertOutput(input, identifier: "codec-result", in: app)
         attachScreenshot("native-width-and-tag", app: app)
     }
@@ -138,7 +177,7 @@ final class PlatformParityTests: XCTestCase {
         selectSection(section, in: app)
 
         XCTAssertTrue(reveal("unicode-escape-format", section: section, in: app).exists)
-        reveal("Base64 · Encode", section: section, in: app).click()
+        reveal("Base64 (Encode)", section: section, in: app).click()
         assertOutput("8J+Zgg==", identifier: "codec-result", in: app)
         XCTAssertFalse(element("unicode-escape-format", in: app).exists)
 
@@ -146,7 +185,7 @@ final class PlatformParityTests: XCTestCase {
         assertOutput("8J-Zgg", identifier: "codec-result", in: app)
         element("replace-codec-input", in: app).click()
 
-        reveal("Base64 · Decode", section: section, in: app).click()
+        reveal("Base64 (Decode)", section: section, in: app).click()
         assertOutput("🙂", identifier: "codec-result", in: app)
         XCTAssertFalse(element("base64-url-safe", in: app).exists)
     }
@@ -157,10 +196,10 @@ final class PlatformParityTests: XCTestCase {
         let section = "encodeDecode"
         selectSection(section, in: app)
 
-        reveal("Text Encoding Conversion · Encode", section: section, in: app).click()
+        reveal("Text Encoding Conversion (Encode)", section: section, in: app).click()
         assertOutput("E6 B1 89", identifier: "codec-result", in: app)
         element("replace-codec-input", in: app).click()
-        reveal("Text Encoding Conversion · Decode", section: section, in: app, fromTop: true).click()
+        reveal("Text Encoding Conversion (Decode)", section: section, in: app, fromTop: true).click()
         assertOutput("汉", identifier: "codec-result", in: app)
 
         reveal("Text Encoding Conversion · Convert Bytes", section: section, in: app, fromTop: true).click()
@@ -185,13 +224,13 @@ final class PlatformParityTests: XCTestCase {
         let section = "encodeDecode"
         selectSection(section, in: app)
 
-        reveal("JSON String Escaping · Encode", section: section, in: app).click()
+        reveal("JSON String Escaping (Encode)", section: section, in: app).click()
         assertOutput(#""\"a\"\n""#, identifier: "codec-result", in: app)
         reveal("codec-json-quoted", section: section, in: app).click()
         assertOutput(#"\"a\"\n"#, identifier: "codec-result", in: app)
         element("replace-codec-input", in: app).click()
 
-        reveal("JSON String Escaping · Decode", section: section, in: app, fromTop: true).click()
+        reveal("JSON String Escaping (Decode)", section: section, in: app, fromTop: true).click()
         assertOutput(input, identifier: "codec-result", in: app)
         XCTAssertFalse(element("codec-json-quoted", in: app).exists)
     }

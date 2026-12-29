@@ -91,17 +91,17 @@ private struct KeyboardGlassModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: cornerRadius >= 22 ? .circular : .continuous)
         let opaque = reduceTransparency || contrast == .increased
         let accent = KeyboardPalette.accent(appearance: appearance, dark: dark)
         let tint = appearance == "snowMiku" ? KeyboardPalette.color(special ? 0xDEEAF3 : 0xF4FAFF, special ? 0x354257 : 0x232B3B, dark: dark) : Color(uiColor: special ? .tertiarySystemBackground : .secondarySystemBackground)
-        // Native materials use a system blur kernel. The shared 0...42 setting controls its coverage continuously.
-        let intensity = min(1, max(0, blurRadius) / 42)
+        // Reuse system material tiers. A dedicated animator per key would be expensive.
+        let amount = min(42, max(0, blurRadius))
         content
             .background {
                 ZStack {
-                    if !opaque && intensity > 0 {
-                        shape.fill(.ultraThinMaterial).opacity(0.45 + 0.55 * intensity)
+                    if !opaque && amount > 0 {
+                        shape.fill(NativeBackdropBlur.material(for: amount))
                     }
                     shape.fill(tint.opacity(opaque ? 1 : special ? 0.5 : 0.36))
                     if selected { shape.fill(accent.opacity(opaque ? 0.2 : 0.18)) }

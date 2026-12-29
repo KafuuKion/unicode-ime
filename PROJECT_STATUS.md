@@ -1,6 +1,16 @@
 # 项目当前状态
 
-更新日期为2026-12-27。
+更新日期为2026-12-29（GMT+8）。
+
+## 当前交付
+
+[Web生产站](https://unicode-ime.pages.dev/)和main保持在[7be23d2](https://github.com/KafuuKion/unicode-ime/commit/7be23d2e3ba7fe8b806af1628f544954f736861e)，[Cloudflare Pages部署](https://33f31786.unicode-ime.pages.dev/)成功。生产域名的Service Worker、主样式、页面布局、应用入口和字符画样式均与本地构建逐字节一致。已在内置浏览器从上一版PWA执行更新。390×844下，静止时原来的6px常驻模糊已消失。滚动到73px和103px时两层均可见，到2,162px停滚后两层透明度归零。
+
+[原生开发分支](https://github.com/KafuuKion/unicode-ime/tree/codex/platform-parity-storage-2026-10-28)同步了macOS与iOS宿主的还原文本、1KiB草稿、颜文字、字符画、许可与致谢、玻璃卡片、连续圆角、窄屏导航与动效。iOS键盘补齐还原和颜文字插入。本次提交包含源码、离线资源、测试与[跨端验收记录](data/native-parity-2026-12-28/README.md)。12月29日逐文件复核，53个原生文件和本机测试包均与[12月28日的验收摘要](data/native-parity-2026-12-28/validation.json)一致。原生应用尚未对外发布。
+
+- 宿主未设置偏好时，启动和返回不自动读取剪贴板，以免覆盖上次输入。显式设置继续生效。外部应用的键盘输入不写入宿主草稿。
+- 共用Swift包133项、macOS宿主22项、键盘207项状态和4项接线检查通过。macOS实际窗口已核对五个入口、窄屏「更多」、玻璃0/14/42、还原、撤销重做、完整结果、词库与字符画。iOS宿主与嵌入键盘编译通过。本机Apple Silicon测试包已验证签名与启动，仅留在本地。
+- XCUITest的Runner在连接前被终止。本机没有可用的iOS模拟器运行时，下一步在iPhone和iPad核对触控、照片及文件面板、完全访问开关和VoiceOver。
 
 ## Web手机滚动顶部
 

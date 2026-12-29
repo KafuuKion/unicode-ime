@@ -14,6 +14,7 @@ final class KeyboardViewController: UIInputViewController {
         let adapter = KeyboardDocumentProxy(proxy: textDocumentProxy)
         let state = KeyboardState(proxy: adapter)
         state.showsGlobe = needsInputModeSwitchKey
+        state.hasFullAccess = hasFullAccess
         state.advanceToNextInputMode = { [weak self] in
             self?.advanceToNextInputMode()
         }
@@ -46,6 +47,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         proxyAdapter?.update(textDocumentProxy)
         keyboardState?.showsGlobe = needsInputModeSwitchKey
+        keyboardState?.hasFullAccess = hasFullAccess
         keyboardState?.reloadSharedSettings()
         keyboardState?.refreshDocumentContext()
     }
@@ -57,6 +59,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         keyboardState?.cancelTransientInteractions()
+        keyboardState?.closeKaomoji()
         super.viewWillDisappear(animated)
     }
 
@@ -69,6 +72,11 @@ final class KeyboardViewController: UIInputViewController {
         proxyAdapter?.update(textDocumentProxy)
         keyboardState?.cancelTransientInteractionsIfDocumentChanged()
         keyboardState?.reloadSharedSettings()
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        proxyAdapter?.update(textDocumentProxy)
+        keyboardState?.refreshDocumentContext()
     }
 
     override func textDidChange(_ textInput: UITextInput?) {

@@ -1,5 +1,5 @@
 internal enum CombiningEffectConverter {
-    private static let zalgoMarks = Array((
+    static let zalgoMarks = Array((
         "\u{030D}\u{030E}\u{0304}\u{0305}\u{033F}\u{0311}\u{0306}\u{0310}"
         + "\u{0352}\u{0357}\u{0351}\u{0307}\u{0308}\u{030A}\u{0342}\u{0343}"
         + "\u{0344}\u{034A}\u{034B}\u{034C}\u{0303}\u{0302}\u{030C}\u{0350}"

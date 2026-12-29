@@ -14,7 +14,7 @@
 "The decoded bytes do not form valid UTF-8 text." = "解码后的字节无法组成有效的UTF-8文本。";
 "Enter exactly one emoji." = "请只输入一个Emoji。";
 "The input has no valid hidden text in this emoji format." = "输入中找不到符合所选格式的藏字。";
-"%@ · %@" = "%1$@ · %2$@";
+"%@ (%@)" = "%1$@（%2$@）";
 "Scroll to Bottom" = "滚动到底部";
 "Undo" = "撤销";
 "Redo" = "重做";
@@ -422,3 +422,21 @@
 "The selected character encoding cannot represent this text." = "所选字符编码无法表示这段文本。";
 "These bytes are invalid in the selected character encoding." = "这些字节不符合所选字符编码。";
 "Empty result" = "结果为空";
+
+"Kaomoji" = "颜文字";
+"ASCII Art" = "字符画";
+"More" = "更多";
+"Restore Text" = "还原文本";
+"Original style" = "原样式";
+"Auto-detect" = "自动识别";
+"Remove added marks" = "移除叠加符号";
+"Licenses & Credits" = "许可与致谢";
+"Author" = "作者";
+"Character art sample photo" = "字符画示例照片";
+"Kaomoji dictionaries" = "颜文字词库";
+"Web standards" = "Web标准";
+"Theme inspiration" = "主题灵感";
+"Costume design by cold_air" = "服装原案 cold_air";
+"Key visual by ぶーた" = "主视觉 ぶーた";
+"License unavailable" = "无法读取许可";
+"© 香風基音 @KafuuKion (sample photo)" = "© 香風基音 @KafuuKion（示例用图）";

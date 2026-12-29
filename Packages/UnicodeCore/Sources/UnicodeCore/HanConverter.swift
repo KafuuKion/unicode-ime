@@ -5,6 +5,18 @@ public enum HanRegion: String, CaseIterable, Sendable {
 }
 
 public enum HanConverter {
+    public static var notice: String? {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        guard let url = bundle.url(forResource: "OpenCC-LICENSE", withExtension: "txt", subdirectory: "HanConversion") else {
+            return nil
+        }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
     public static func supportsRegionalTerms(from: HanRegion, to: HanRegion) -> Bool {
         from != to && routes.regionalTerms[routeKey(from, to)] != nil
     }

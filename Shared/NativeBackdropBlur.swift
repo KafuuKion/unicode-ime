@@ -1,116 +1,55 @@
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-import CoreImage
-import QuartzCore
-#elseif canImport(UIKit)
+#if canImport(UIKit)
 import UIKit
 #endif
 
-/// Samples content behind this view. Keep this view and its ancestors at opacity 1;
-/// apply translucent tints in separate layers above it.
+/// Native effects sample the view hierarchy below this shape. Tints and foreground
+/// content stay in separate layers so they never soften the text or icons.
 struct NativeBackdropBlur: View {
     let radius: CGFloat
     let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        #if os(macOS)
-        MacBackdrop(radius: radius, cornerRadius: cornerRadius)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        #elseif canImport(UIKit)
-        UIKitBackdrop(radius: radius, cornerRadius: cornerRadius)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        #else
-        Color.clear
-        #endif
-    }
-}
-
-#if os(macOS)
-private struct MacBackdrop: NSViewRepresentable {
-    let radius: CGFloat
-    let cornerRadius: CGFloat
-
-    func makeNSView(context: Context) -> MacBackdropView { MacBackdropView() }
-    func updateNSView(_ view: MacBackdropView, context: Context) {
-        view.configure(radius: radius, cornerRadius: cornerRadius)
-    }
-}
-
-private final class MacBackdropView: NSView {
-    private let samplingLayer = CALayer()
-    private var blurRadius: CGFloat = -1
-    private var requestedCornerRadius: CGFloat = 0
-    override var isOpaque: Bool { false }
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.clear.cgColor
-        samplingLayer.backgroundColor = NSColor.clear.cgColor
-        samplingLayer.masksToBounds = true
-        samplingLayer.cornerCurve = .continuous
-        samplingLayer.needsDisplayOnBoundsChange = true
-        attachSamplingLayer()
-    }
-
-    convenience init() { self.init(frame: .zero) }
-    required init?(coder: NSCoder) { nil }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    override func layout() {
-        super.layout()
-        updateGeometry()
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        updateGeometry()
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        updateGeometry()
-    }
-
-    func configure(radius: CGFloat, cornerRadius: CGFloat) {
-        let radius = radius.isFinite ? min(42, max(0, radius)) : 14
-        requestedCornerRadius = max(0, cornerRadius)
-        attachSamplingLayer()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        if blurRadius != radius {
-            blurRadius = radius
-            if radius > 0, let filter = CIFilter(name: "CIGaussianBlur") {
-                filter.setValue(radius, forKey: kCIInputRadiusKey)
-                // Changing an attached CIFilter's inputs is undefined. Replace it instead.
-                samplingLayer.backgroundFilters = [filter]
-            } else {
-                samplingLayer.backgroundFilters = nil
+        let amount = radius.isFinite ? min(42, max(0, radius)) : 14
+        if amount > 0 && !reduceTransparency && contrast != .increased {
+            #if os(macOS)
+            // A CALayer nested inside a represented NSView cannot reliably see
+            // sibling SwiftUI content. Material samples the app's own backdrop
+            // in the same render hierarchy and exposes thickness, not a radius.
+            let material = Self.material(for: amount)
+            Group {
+                if cornerRadius >= 999 {
+                    Capsule().fill(material)
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(material)
+                }
             }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            #elseif canImport(UIKit)
+            UIKitBackdrop(radius: amount, cornerRadius: cornerRadius)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            #endif
         }
-        CATransaction.commit()
-        updateGeometry()
     }
 
-    private func attachSamplingLayer() {
-        if samplingLayer.superlayer !== layer { layer?.addSublayer(samplingLayer) }
-    }
-
-    private func updateGeometry() {
-        attachSamplingLayer()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        samplingLayer.frame = CGRect(origin: .zero, size: bounds.size)
-        samplingLayer.cornerRadius = min(requestedCornerRadius, max(0, min(bounds.width, bounds.height) / 2))
-        samplingLayer.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
-        CATransaction.commit()
+    static func material(for amount: CGFloat) -> Material {
+        // The saved range is 0...42, scaled to 60% for controls and 80% for cards.
+        switch amount {
+        case ...9: .ultraThin
+        case ...17: .thin
+        case ...26: .regular
+        case ...35: .thick
+        default: .ultraThick
+        }
     }
 }
-#elseif canImport(UIKit)
+
+#if canImport(UIKit)
 private struct UIKitBackdrop: UIViewRepresentable {
     let radius: CGFloat
     let cornerRadius: CGFloat
@@ -132,7 +71,6 @@ private final class UIKitBackdropView: UIVisualEffectView {
         isOpaque = false
         isUserInteractionEnabled = false
         backgroundColor = .clear
-        layer.cornerCurve = .continuous
         clipsToBounds = true
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (view: UIKitBackdropView, _: UITraitCollection) in
             view.rebuildAnimator()
@@ -154,6 +92,7 @@ private final class UIKitBackdropView: UIVisualEffectView {
     func configure(radius: CGFloat, cornerRadius: CGFloat) {
         requestedRadius = radius.isFinite ? min(42, max(0, radius)) : 14
         requestedCornerRadius = max(0, cornerRadius)
+        layer.cornerCurve = cornerRadius >= 999 ? .circular : .continuous
         if requestedRadius == 0 {
             animator?.stopAnimation(true)
             animator = nil

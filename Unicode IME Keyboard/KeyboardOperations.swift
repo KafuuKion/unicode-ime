@@ -55,16 +55,16 @@ enum KeyboardCodec: Equatable, Sendable {
 
     var localizedTitle: String {
         switch self {
-        case .unicodeEncode(let format): KeyboardText.format("Escape Encode · %@", KeyboardText.string(format.title))
-        case .unicodeDecode(let mode): KeyboardText.format("Escape Decode · %@", KeyboardText.string(mode.title))
+        case .unicodeEncode(let format): KeyboardText.format("Escape Encode (%@)", KeyboardText.string(format.title))
+        case .unicodeDecode(let mode): KeyboardText.format("Escape Decode (%@)", KeyboardText.string(mode.title))
         case .textEncode(let charset, let format):
-            KeyboardText.format("Text Encode · %@ · %@", charset.title, KeyboardText.string(format.keyboardTitle))
+            KeyboardText.format("Text Encode (%@, %@)", charset.title, KeyboardText.string(format.keyboardTitle))
         case .textDecode(let charset, let format):
-            KeyboardText.format("Text Decode · %@ · %@", charset.title, KeyboardText.string(format.keyboardTitle))
+            KeyboardText.format("Text Decode (%@, %@)", charset.title, KeyboardText.string(format.keyboardTitle))
         case .byteConvert(let from, let to):
-            KeyboardText.format("Convert Bytes · %@ → %@", KeyboardText.string(from.keyboardTitle), KeyboardText.string(to.keyboardTitle))
+            KeyboardText.format("Convert Bytes (%@ → %@)", KeyboardText.string(from.keyboardTitle), KeyboardText.string(to.keyboardTitle))
         case .byteTranscode(let from, let to, let source, let target):
-            KeyboardText.format("Convert Bytes · %@ %@ → %@ %@", source.title, KeyboardText.string(from.keyboardTitle), target.title, KeyboardText.string(to.keyboardTitle))
+            KeyboardText.format("Convert Bytes (%@ %@ → %@ %@)", source.title, KeyboardText.string(from.keyboardTitle), target.title, KeyboardText.string(to.keyboardTitle))
         case .jsonEncode: KeyboardText.string("JSON String Encode")
         case .jsonDecode: KeyboardText.string("JSON String Decode")
         case .base64Encode: KeyboardText.string("Base64 Encode")
@@ -147,12 +147,14 @@ enum KeyboardCodec: Equatable, Sendable {
 
 enum KeyboardOperationDescriptor: Equatable, Sendable {
     case style(TextStyle)
+    case restore(RestoreSource)
     case transformation(KeyboardTransformation)
     case codec(KeyboardCodec)
 
     var localizedTitle: String {
         switch self {
         case .style(let style): KeyboardText.string(style.title)
+        case .restore: KeyboardText.string("Restore Text")
         case .transformation(let transformation): KeyboardText.string(transformation.title)
         case .codec(let codec): codec.localizedTitle
         }
@@ -162,6 +164,13 @@ enum KeyboardOperationDescriptor: Equatable, Sendable {
         switch self {
         case .style(let style):
             return KeyboardOperationResult(output: UnicodeTransformer.transform(input, style: style))
+        case .restore(let source):
+            let output = TextRestorer.restore(input, source: source)
+            // A selection made entirely of removable marks must never turn Apply into a deletion.
+            guard !output.isEmpty || input.isEmpty else {
+                return KeyboardOperationResult(output: output, errorMessage: KeyboardText.string("The result is empty."))
+            }
+            return KeyboardOperationResult(output: output)
         case .transformation(let operation):
             return operation.perform(on: input, dakutenCategories: dakutenCategories)
         case .codec(let codec):

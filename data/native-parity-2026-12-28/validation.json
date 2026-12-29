@@ -1,0 +1,137 @@
+{
+  "checkedAt": "2026-12-28T00:29:53+08:00",
+  "web": {
+    "commit": "7be23d2e3ba7fe8b806af1628f544954f736861e",
+    "live": "https://unicode-ime.pages.dev/",
+    "deployment": "https://33f31786.unicode-ime.pages.dev/",
+    "cloudflareCheck": "completed/success",
+    "productionMatchesDistSHA256": {
+      "service-worker.js": "634937d4a137e74febb21cde3656e8080acf5d9610379b399c8f79431dba243e",
+      "styles.css": "7f658e7c4b4983f4406b69694124d0020385132d49811f7ad9d9df5b70602ee9",
+      "assets/ui/layout.js": "7280c7a186c9599384e83759fe58345d20491c8cb05d0aad5baa2e3a46e85bab",
+      "assets/ui/app.js": "1b40765d1740a261dc08b28dc1913f821369287621b0ccabe6230c188e9de9ba",
+      "assets/art/art.css": "a9e93256e6492a0139546f9d05344787beca3b48f0ac58fbc2c51dcfc5910b36"
+    },
+    "tests": 137,
+    "kaomojiSearchTerms": 7064,
+    "phone": {
+      "viewport": [
+        390,
+        844
+      ],
+      "framesPerRun": 192,
+      "frameIntervalMs": {
+        "disabled": {
+          "median": 16.7,
+          "p95": 17.4
+        },
+        "enabled": {
+          "median": 16.7,
+          "p95": 17.5
+        }
+      }
+    },
+    "installedPWA": {
+      "update": "previous version to production via update button",
+      "width": 390,
+      "height": 844,
+      "previousIdle": "blur(6px)",
+      "currentIdle": "none",
+      "layersPx": [
+        2.52,
+        7.7
+      ],
+      "hiddenAtRestY": [
+        0,
+        2162
+      ],
+      "bothVisibleOpacityOneY": [
+        73,
+        103
+      ]
+    }
+  },
+  "native": {
+    "scope": "local",
+    "xcode": "Xcode 27.3\nBuild version 27C47",
+    "core": "Test run with 133 tests in 20 suites passed after 2.342 seconds.",
+    "macHost": "Test run with 22 tests in 4 suites passed after 2.215 seconds.",
+    "keyboard": {
+      "stateChecks": 207,
+      "sourceChecks": 4,
+      "outputSHA256": "72d6fedef4bfac2f836acb3d312289be704db2115eb8be64cfbc7a4a733d4f3d"
+    },
+    "macOS": {
+      "cpu": "arm64",
+      "build": "Release",
+      "signed": "local ad hoc",
+      "codesignDeepStrict": "passed",
+      "zipBytes": 2814031,
+      "zipSHA256": "bc441b45dcc6bf2710310e01a7f948dd869243bae333eb9491a6fb1b22bd8e11",
+      "executed": "opened in UI testing mode, confirmed dictionary and sample preview"
+    },
+    "iOS": {
+      "build": "generic iOS device, Debug, CODE_SIGNING_ALLOWED=NO",
+      "appexBytes": 69864,
+      "result": "succeeded with embedded keyboard",
+      "runtime": "unavailable"
+    },
+    "bundleChecks": "sample in both hosts, offline dictionary and notices in both hosts and keyboard, all match sources",
+    "xcui": "Runner terminated by SIGKILL before connection. Verified with isolated native windows instead.",
+    "nativeSourcesSHA256": {
+      "Packages/UnicodeCore/KaomojiResources.mjs": "7bf1dc35299eb8f92932f4269a249cdc3ac4608844af301dbd0f5b99346bd2a5",
+      "Packages/UnicodeCore/Package.swift": "0517f5893230a580b55d7503519c2d5031361416a0ceb3c451caf0149c1a4c50",
+      "Packages/UnicodeCore/Sources/UnicodeCore/CombiningEffectMappings.swift": "2e09b828d9dd037df542accb285837731eb059ca42c625d825fb5c9e490cb429",
+      "Packages/UnicodeCore/Sources/UnicodeCore/HanConverter.swift": "972b26ee26643204b7acfafff105d8d6c010c068cf88dad5ed94568a749b60a2",
+      "Packages/UnicodeCore/Sources/UnicodeCore/KaomojiLayout.swift": "16b5f276750cd9d43f28814f47ac80dd94207ee93962f1ea0b85c6188c7386d5",
+      "Packages/UnicodeCore/Sources/UnicodeCore/KaomojiLibrary.swift": "1f32b028b0c23c6899c1e0974c0aeb7a3df6b8cb17624e265412bd35ab63d314",
+      "Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/NOTICE.txt": "c4ce407f954385be78c9b0bf6dc139971dfabefd2c10e4ea47925326526c7867",
+      "Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/faces.txt": "51a63c505233f01c5c6e04e4a5ae8a1b358e50c161f3451e431f1c9c63e57aaf",
+      "Packages/UnicodeCore/Sources/UnicodeCore/Resources/Kaomoji/index.json": "60599547cb9bdca51d6cc1632ab5a06332f1b84074960fef4ed644276ba96ae6",
+      "Packages/UnicodeCore/Sources/UnicodeCore/TextRestorer.swift": "20d355962981f0ea2a16ae40740e598003d631603d3a9a81fbd93300b9cdffa4",
+      "Packages/UnicodeCore/Tests/UnicodeCoreTests/KaomojiTests.swift": "f3106b7ec06c82f4823bf34b12199020dac7a036442064d6ed99b2038278e800",
+      "Packages/UnicodeCore/Tests/UnicodeCoreTests/TextRestorerTests.swift": "6da0cf1a624fce61b9091917ab48476a39753e4abc40f7cb02fb5c29255aecea",
+      "Shared/NativeBackdropBlur.swift": "aaaa5ab82db962a240a00a7279312492493da7aa600d28d12427aa33dd208008",
+      "Unicode IME Keyboard/KeyboardKaomoji.swift": "418f919a0dae80671481e382bff51d4363f7377d1f5ab89e48487b5365e1e7f9",
+      "Unicode IME Keyboard/KeyboardModels.swift": "26ae9a440b67c622ed7d58ccb31d5d00c9c2be19d47700997f36b4628bfd1b34",
+      "Unicode IME Keyboard/KeyboardOperations.swift": "290d9251c9acc43b5858c2a1f6d759d3e00cce284ec964cd2a5ffd00827964c2",
+      "Unicode IME Keyboard/KeyboardState.swift": "507850c6dc383c1d1afc6e4a00379cba6f0f8457c45b0c7abc26d76afc96d189",
+      "Unicode IME Keyboard/KeyboardViewController.swift": "9868ebcdd7b6b6b0c3c68177b181a3b6402ecd5d938ef812e82e782a2b1699ac",
+      "Unicode IME Keyboard/KeyboardViews.swift": "e3ccba6004b22e6abcb0b91982ddf57f30a4e85a9db71d9cb362095f997e6d06",
+      "Unicode IME Keyboard/KeyboardVisuals.swift": "9b2e777d473c4c45373cf0d2af3339a0130b6030bad39cb355f46329c8548c6e",
+      "Unicode IME Keyboard/ja.lproj/Localizable.strings": "84c1ab99da2815d519a5199cf55c45b364e0bfb200b3577b1eee20ea749f5553",
+      "Unicode IME Keyboard/zh-Hans.lproj/Localizable.strings": "53f4e21a88ea119af7c98c51dbdb719ff7acfe5e0743dda7d171853ac662c86e",
+      "Unicode IME.xcodeproj/project.pbxproj": "94ad9d0fc83e7529906c00a8ddb4cc0813e9dca0b052398efa418654c52434aa",
+      "Unicode IME/ArtEngine.swift": "b4c721adfd95768ef4775c5d965535bfbd9c653c1e4159919a6864839a10b375",
+      "Unicode IME/ArtEngineExport.swift": "ac72d305ccfdd0b9d60122a52fb742c22a0b647983719c9368e37f639ec683b5",
+      "Unicode IME/ArtEngineProcessing.swift": "5aefcae80136f9376d636e833d87dd899b6af4fcc7e5f34c6519f4d5bcdf9ff9",
+      "Unicode IME/ArtEngineRaster.swift": "9c04dac87bcdcf5e7412c9fffcd9bb8bb9df159762916d4ce95bafca161ab91b",
+      "Unicode IME/ArtEngineSource.swift": "3e4416fbdd3c1c771d5e451423f174a08f92ecf8f52490f8822e0e25caf80b93",
+      "Unicode IME/ArtPage.swift": "7dfa56e331705aacc8f2f23b320e77b83180f71890f017ec9c8eb7790eb1bf16",
+      "Unicode IME/ArtPageControls.swift": "b4a75a3fef4c5908fb5144fa0402157190a9c16275549845649fe637e70162da",
+      "Unicode IME/ArtPageLabels.swift": "8369784cc21f47cbb4d879b46968cbdc05c0c9834f0785d0620b2242b8ae9e86",
+      "Unicode IME/ArtPagePreview.swift": "604d83c4a3162ecbcc56e1e3da467694aa979809c9b16a4bad692a8fb8a513ea",
+      "Unicode IME/ArtPageSession.swift": "c71de91f1a6e484d2d28beb5a5b07a13d570dba30f33f4b42ab8bc1a75e37fed",
+      "Unicode IME/ContentView.swift": "3a3d19f95e66210c8604dc54486cb7506e5c4477076d084247a6a636b4e945e0",
+      "Unicode IME/DraftModel.swift": "d94171d829d1841f3ac41aa5ee43a9ee8809e6534eb669d906fafef4be38649c",
+      "Unicode IME/FeatureSectionView.swift": "7782beb4424b7f227a417647ca77968a38d6a75a30bdf43dd11141571ae36377",
+      "Unicode IME/FloatingResultPane.swift": "d961dfeac46ce1bb95f64b4ae211396ce5201d9eaf586b8a35902db8603892e9",
+      "Unicode IME/HostCredits.swift": "d59d9f552acae242ce4841933e61682d944babe13bf7c1e9ef83733637b914a4",
+      "Unicode IME/HostGlassControls.swift": "6f5e83cc3bb93a719d378591b5acb4c1d9c78698e97cc0767eb70689f62c3cff",
+      "Unicode IME/HostLocalization.swift": "2b9d4f0fc90bcf4854ec102ea879a80ea8d581605cbf599fd10c68aa19710a35",
+      "Unicode IME/HostScrollEdge.swift": "ce58464ecd648a32cc5f1f52d5b70ea09871ddc260038a7d8174e5e2b919dcf2",
+      "Unicode IME/HostSnowScenery.swift": "16b0c6a056cc785acef3a8518d5cd87d917b46ac6e182c6a19db146058aa6346",
+      "Unicode IME/HostVisuals.swift": "313a1bc796a9de73409409a62522789d15cb3d1ecb7749d0f2b0ae7778ea82d2",
+      "Unicode IME/InputEditor.swift": "1765306ff553264f8be8da65d9d4d8fe9fc6a2b48f8cabc9eed4fc75741ac61d",
+      "Unicode IME/KaomojiGrid.swift": "0c724dcd8c5f4304d479a23a2ee4905e83ae4d5ff284aac5937c3bd65adbeba7",
+      "Unicode IME/KaomojiPage.swift": "1707701ad3b992b3358f02101c324696cc8106d7ac09387d1c3ff6c95047a14c",
+      "Unicode IME/Unicode_IMEApp.swift": "38036715f4fe59633689b541e1290b96bc95aef716df66183065d32e01fa49d9",
+      "Unicode IME/ja.lproj/Localizable.strings": "cfc5c873734c7108050679763bd3207191221f26e9f97b3aceb2ae7234df2bb2",
+      "Unicode IME/sample.avif": "d8783aa4472541f22cda0f85024b70281df5e5c732ff33f2c3e2fca0f6c41495",
+      "Unicode IME/zh-Hans.lproj/Localizable.strings": "016c6e60d935d7fda771b41acaaf2adbfe362af2eecdb0c3078ffc3fa2f63f23",
+      "Unicode IMETests/ArtEngineTests.swift": "ab607587fd45fb8398caf11fed8e716a36ec5c22cede70f99bca4db06d9df27d",
+      "Unicode IMETests/HostParityTests.swift": "d3c707739ff943a06562a5eda3be7e23302b97399e216bbdb1420df92162bbb7",
+      "Unicode IMEUITests/PlatformParityTests.swift": "e5881230749c08489a2129de9bde461a40969c2dc3265fc9d04bd65ab86d37b9"
+    }
+  }
+}

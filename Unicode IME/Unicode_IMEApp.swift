@@ -21,6 +21,9 @@ struct Unicode_IMEApp: App {
             ContentView()
             #endif
         }
+        #if os(macOS)
+        .defaultSize(width: 1040, height: 760)
+        #endif
         .commands {
             HostCommands()
         }

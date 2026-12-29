@@ -25,10 +25,38 @@ struct HostSnowScenery: View {
         let x = CGFloat.random(in: -1370...3810)
         let y = CGFloat.random(in: 190...1870)
         let kind = Int.random(in: 0..<6)
-        let scale = CGFloat.random(in: 0.7...1.3)
-        let angle = Double.random(in: -25...25)
+        let scale: CGFloat
+        let angle: Double
+        let goldenNote: Bool
+
+        init() {
+            scale = kind == 3 ? .random(in: 0.55...0.8) : .random(in: 0.7...1.3)
+            angle = kind == 3 ? -13 : .random(in: -25...25)
+            goldenNote = kind == 3 && Bool.random()
+        }
     }
-    @State private var ornaments = (0..<70).map { _ in Ornament() }.filter { !HostLocalArtwork.covers(x: $0.x, y: $0.y, radius: 40) }.prefix(45).map { $0 }
+    // The single closed NOTES outline from Web/src/designs/snowMiku/art.ts.
+    private static let notes = Path { path in
+        path.move(to: CGPoint(x: 6, y: -21))
+        path.addQuadCurve(to: CGPoint(x: 9, y: -24.75), control: CGPoint(x: 6, y: -24))
+        path.addLine(to: CGPoint(x: 38, y: -32))
+        path.addQuadCurve(to: CGPoint(x: 43, y: -28), control: CGPoint(x: 43, y: -33.25))
+        path.addLine(to: CGPoint(x: 43, y: 12))
+        path.addCurve(to: CGPoint(x: 29, y: 22), control1: CGPoint(x: 43, y: 18), control2: CGPoint(x: 36, y: 22))
+        path.addCurve(to: CGPoint(x: 19, y: 15), control1: CGPoint(x: 23, y: 22), control2: CGPoint(x: 19, y: 19))
+        path.addCurve(to: CGPoint(x: 33, y: 5), control1: CGPoint(x: 19, y: 9), control2: CGPoint(x: 26, y: 5))
+        path.addQuadCurve(to: CGPoint(x: 36, y: 5.4), control: CGPoint(x: 34.6, y: 5))
+        path.addLine(to: CGPoint(x: 36, y: -18))
+        path.addLine(to: CGPoint(x: 13, y: -12.25))
+        path.addLine(to: CGPoint(x: 13, y: 20))
+        path.addCurve(to: CGPoint(x: -1, y: 30), control1: CGPoint(x: 13, y: 26), control2: CGPoint(x: 6, y: 30))
+        path.addCurve(to: CGPoint(x: -11, y: 23), control1: CGPoint(x: -7, y: 30), control2: CGPoint(x: -11, y: 27))
+        path.addCurve(to: CGPoint(x: 3, y: 13), control1: CGPoint(x: -11, y: 17), control2: CGPoint(x: -4, y: 13))
+        path.addQuadCurve(to: CGPoint(x: 6, y: 13.4), control: CGPoint(x: 4.6, y: 13))
+        path.closeSubpath()
+    }
+
+    @State private var ornaments = (0..<70).map { _ in Ornament() }.filter { !HostLocalArtwork.covers(x: $0.x, y: $0.y, radius: $0.kind == 3 ? 56 * $0.scale * 1.2 : 40) }.prefix(45).map { $0 }
     @State private var sprites = Self.scatter()
     var body: some View {
         Canvas { context, size in
@@ -95,9 +123,8 @@ struct HostSnowScenery: View {
                     path.move(to: CGPoint(x: 0, y: 8)); path.addCurve(to: CGPoint(x: -5, y: -18), control1: CGPoint(x: -23, y: -8), control2: CGPoint(x: -16, y: -22)); path.addQuadCurve(to: CGPoint(x: 0, y: -14), control: CGPoint(x: -1, y: -17)); path.addQuadCurve(to: CGPoint(x: 5, y: -18), control: CGPoint(x: 1, y: -17)); path.addCurve(to: CGPoint(x: 0, y: 8), control1: CGPoint(x: 16, y: -22), control2: CGPoint(x: 23, y: -8)); path.closeSubpath()
                     layer.fill(path, with: .color(rose.opacity(0.36)))
                 case 3:
-                    path.move(to: CGPoint(x: -8, y: 16)); path.addLine(to: CGPoint(x: -8, y: -22)); path.addLine(to: CGPoint(x: 20, y: -28)); path.addLine(to: CGPoint(x: 20, y: 10))
-                    layer.stroke(path, with: .color(ink.opacity(0.35)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    for point in [CGPoint(x: -15, y: 16), CGPoint(x: 13, y: 10)] { layer.fill(Path(ellipseIn: CGRect(x: point.x - 9, y: point.y - 6, width: 18, height: 12)), with: .color(ink.opacity(0.35))) }
+                    let noteInk = ornament.goldenNote ? HostVisuals.color(0xdfbd87, 0xc5a477) : ice
+                    layer.fill(Self.notes, with: .color(noteInk))
                 case 4:
                     layer.fill(Path(CGRect(x: -3, y: -13, width: 6, height: 26)), with: .color(ink.opacity(0.35)))
                 default:

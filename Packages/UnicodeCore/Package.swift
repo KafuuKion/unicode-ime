@@ -13,7 +13,7 @@ let package = Package(
     targets: [
         .target(
             name: "UnicodeCore",
-            resources: [.copy("Resources/HanConversion")],
+            resources: [.copy("Resources/HanConversion"), .copy("Resources/Kaomoji")],
             linkerSettings: [.linkedLibrary("iconv", .when(platforms: [.macOS, .iOS]))]
         ),
         .testTarget(
