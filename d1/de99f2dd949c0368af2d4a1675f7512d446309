@@ -1,0 +1,71 @@
+PROJECT_STATUS.md
+  s_1ad282a67fc319::t_ff35c6a9424022 5-12
+Web/public/service-worker.js
+  s_1ad282a67fc319::t_4aa798f00417c6 18,27
+Web/scripts/build.mjs
+  s_1ad282a67fc319::t_502215b3eb9395 18,23,41,58,89,93,100,109
+Web/src/core/frame.ts
+  s_1ad282a67fc319::t_5bd4957adeebef 1-167
+Web/src/localization.ts
+  s_1ad282a67fc319::t_78bdc161533359 21-22,44-53,164-165,187-196,303-304,326-335
+Web/src/state/model.ts
+  s_1ad282a67fc319::t_74ee81ba48d25b 8,59
+Web/src/state/preferences.ts
+  s_1ad282a67fc319::t_7cd46d2dc9623f 1,15,47-48,67-73
+Web/src/typesetting/banner.ts
+  s_1ad282a67fc319::t_a3b95267af8b65 1-142
+Web/src/typesetting/flow.ts
+  s_1ad282a67fc319::t_01be2cd72c0391 1-54
+Web/src/typesetting/labels.ts
+  s_1ad282a67fc319::t_6497a515b00113 1-41
+Web/src/typesetting/layout.ts
+  s_1ad282a67fc319::t_8ea06543a137df 1-51
+Web/src/typesetting/metrics.ts
+  s_1ad282a67fc319::t_904cef80a6c049 1-56
+Web/src/typesetting/page.css
+  s_1ad282a67fc319::t_d9e56879064d77 1-111
+Web/src/typesetting/page.ts
+  s_1ad282a67fc319::t_4d5b514464d916 1-229
+Web/src/typesetting/shapes.ts
+  s_1ad282a67fc319::t_828e4137f2cbac 1-114
+Web/src/ui/app.ts
+  s_1ad282a67fc319::t_38a98a1ff616cc 14,117-119,246,374-386,394-397,404-422,424-427,450-453,598,613-614,625-626
+Web/src/ui/dom.ts
+  s_1ad282a67fc319::t_4cc6e407478a85 61
+Web/src/ui/navigation.ts
+  s_1ad282a67fc319::t_694af260bfed80 10
+Web/src/ui/result.ts
+  s_1ad282a67fc319::t_f9587437d814c9 1,14
+Web/src/ui/results.ts
+  s_1ad282a67fc319::t_7d79c849cf6469 97-100
+Web/src/ui/settings.ts
+  s_1ad282a67fc319::t_ef246db94eac38 302
+Web/src/ui/standalone.ts
+  s_1ad282a67fc319::t_ee2ecfc1c370c3 1-2,8,24-29,31-32,48,68-70,87,94
+Web/tests/frame.test.ts
+  s_1ad282a67fc319::t_281ca8ac7d8daf 1-97
+Web/tests/serviceWorker.test.ts
+  s_1ad282a67fc319::t_edc808061b39cc 11,61,177-186
+Web/tests/typesetting-banner.test.ts
+  s_1ad282a67fc319::t_e5f7c503b148a0 1-72
+Web/tests/typesetting-shapes.test.ts
+  s_1ad282a67fc319::t_ba239492bfeefd 1-74
+Web/tests/typesetting.test.ts
+  s_1ad282a67fc319::t_808e9e264a1d82 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "d1de99f2dd949c0368af2d4a1675f7512d446309",
+  "prompts": {},
+  "sessions": {
+    "s_1ad282a67fc319": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb75-e485-7850-b9da-41fa377f2f13",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
