@@ -1,3 +1,4 @@
+import { layoutLines, MAX_LAYOUT_INPUT, MAX_LAYOUT_OUTPUT } from '../core/frame.js';
 import { graphemes } from '../core/unicode.js';
 
 export interface ShapeOptions {
@@ -48,12 +49,10 @@ function pattern(shape: ShapeOptions['shape'], size: number): number[][] {
   return rows;
 }
 
-const MAX_OUTPUT = 262144;
-
 /** Each source line starts a new shape. Only the last shape on each line may need filling. */
 export function shapeText(text: string, options: ShapeOptions, measure: (s: string) => number): string {
   if (!text) return '';
-  if (text.length > 32768) throw new RangeError();
+  if (text.length > MAX_LAYOUT_INPUT) throw new RangeError();
   const width = Number.isFinite(options.size) ? Math.max(5, Math.min(31, Math.round(options.size))) : 13;
   const rows = pattern(options.shape, width % 2 ? width : width + 1);
   const repeat = options.repeat ?? true;
@@ -65,7 +64,7 @@ export function shapeText(text: string, options: ShapeOptions, measure: (s: stri
 
   let output = '';
   function append(value: string): void {
-    if (output.length + value.length > MAX_OUTPUT) throw new RangeError();
+    if (output.length + value.length > MAX_LAYOUT_OUTPUT) throw new RangeError();
     output += value;
   }
 
@@ -78,14 +77,14 @@ export function shapeText(text: string, options: ShapeOptions, measure: (s: stri
         ? Math.round((distance - used) / advance)
         : Math.floor((distance - used) / advance);
       if (count <= 0) continue;
-      if (count > MAX_OUTPUT - output.length) throw new RangeError();
+      if (count > MAX_LAYOUT_OUTPUT - output.length) throw new RangeError();
       append(char.repeat(count));
       used += count * advance;
     }
     return used;
   }
 
-  const lines = text.replace(/\t/g, '　　').split(/\r\n|[\r\n\u2028\u2029]/);
+  const lines = layoutLines(text, '　　');
   for (const [index, line] of lines.entries()) {
     if (index) append('\n');
     const glyphs = graphemes(line);

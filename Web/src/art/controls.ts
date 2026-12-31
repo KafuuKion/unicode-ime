@@ -1,3 +1,4 @@
+import { blockSets } from './blocks.js';
 import { button, element, field, input, option, paintSlider, segmented, slider, type Segmented } from '../ui/dom.js';
 import { disclosure, expand, resizeCards } from '../ui/motion.js';
 import { characterSet, MAX_COLUMNS, MAX_ROWS, type ArtSettings } from './engine.js';
@@ -11,7 +12,8 @@ export const sets = {
   detailed: ' .\'\x60^",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
   solidBlocks: ' █',
   blocks: ' ░▒▓█',
-  fineBlocks: ' ▁▂▃▄▅▆▇█',
+  fineBlocks: blockSets.fineBlocks,
+  precisionBlocks: blockSets.quarters,
   boxDrawing: ' ─│┌┐└┘├┤┬┴┼╱╲╳━┃┏┓┗┛┣┫┳┻╋═║╔╗╚╝╠╣╦╩╬',
   geometric: ' ⋅∙○◌◦●◯◎□▫▪■◇◆△▲▽▼◐◑◒◓',
   dots: ' ⠁⠃⠇⡇⡗⡷⡿⣿',
@@ -34,6 +36,7 @@ export const initial = () => ({
   ...lettering, gap:1, wrap:12, inkColor:null as string | null,
   columns: 96, rows: 52, lock: true, font: 'mono' as Font, name: '',
   background: null as Background | null, color: true, invert: false,
+  vertical:false, grid:'quarters' as 'quarters'|'sixths'|'eighths',
   preset: 'simple' as SetId, custom: sets.simple, extra: '', exclude: '', ...tones,
 });
 
@@ -98,7 +101,11 @@ export class ArtControls {
   }
 
   private get pool(): string {
-    return this.values.preset === 'custom' ? this.values.custom : sets[this.values.preset];
+    const v = this.values;
+    if (v.preset === 'custom') return v.custom;
+    if (v.preset === 'fineBlocks' && v.vertical) return blockSets.verticalBlocks;
+    if (v.preset === 'precisionBlocks') return blockSets[v.grid];
+    return sets[v.preset];
   }
 
   reportWrap(info: WrapInfo | null): void {
@@ -269,6 +276,14 @@ export class ArtControls {
     const preset = element('select');
     for (const key of Object.keys(sets) as SetId[]) preset.append(option(key, l[key]));
     preset.value = v.preset;
+    const direction = element('select');
+    direction.append(option('horizontal',l.horizontal),option('vertical',l.vertical));
+    direction.value = v.vertical ? 'vertical' : 'horizontal';
+    const directionRow = field(l.blockDirection,direction);
+    const grid = element('select');
+    grid.append(option('quarters','2×2'), option('sixths','2×3'), option('eighths','2×4'));
+    grid.value = v.grid;
+    const gridRow = field(l.blockGrid,grid);
     const pool = element('textarea', 'text-field');
     pool.rows = 2;
     pool.value = this.pool;
@@ -291,16 +306,22 @@ export class ArtControls {
     if (this.textMode) {
       body.append(this.fontControl(true, () => this.syncLettering()), element('p','art-hint',l.faceHelp));
     }
+    const help = element('p','art-hint');
     const sample = element('div', 'art-alphabet');
     const title = element('div');
     title.append(element('span', '', l.effective), count);
     sample.append(title, actual, element('p', '', l.spaces));
     const update = (): void => {
       const chars = characterSet(this.pool, v.extra, v.exclude);
+      directionRow.hidden = v.preset !== 'fineBlocks';
+      gridRow.hidden = v.preset !== 'precisionBlocks';
+      help.textContent = !gridRow.hidden && v.grid !== 'quarters' ? l.blockHelp : l.setHelp;
       count.textContent = l.chars.replace('{count}', String(chars.length));
       actual.textContent = chars.map(c => c === ' ' ? '␣' : c).join('');
     };
-    preset.addEventListener('change', () => {
+    for (const control of [preset,direction,grid]) control.addEventListener('change', () => {
+      v.vertical = direction.value === 'vertical';
+      v.grid = grid.value as typeof v.grid;
       v.preset = preset.value as SetId;
       pool.value = this.pool;
       if (v.preset === 'custom') { pool.focus(); pool.select(); }
@@ -321,7 +342,7 @@ export class ArtControls {
     }
     update();
     showFont();
-    body.append(field(l.preset, preset), this.fontControl(false, showFont), element('p','art-hint',l.setHelp),
+    body.append(field(l.preset, preset), directionRow, gridRow, this.fontControl(false, showFont), help,
       field(l.pool, pool, 'stacked'), field(l.extra, extra), field(l.exclude, exclude), sample);
     return body;
   }

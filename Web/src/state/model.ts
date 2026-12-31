@@ -14,6 +14,7 @@ interface HanRequest { readonly route: string; status: 'checking'|'loading'|'fai
 export class AppModel {
   draft = loadDraft();
   private savedRevision = 0;
+  private importRequest = 0;
   revision = 0;
   selection: Selection | null = null;
   activeSection: SectionId = 'styles';
@@ -23,6 +24,7 @@ export class AppModel {
   // Keep the last generated pair in memory only. Several tables collapse
   // case distinctions or use the same glyph for more than one input.
   private lastStyled: { output: string; original: string }[] = [];
+  private styleRequest = 0;
   selectedCodec: CodecId = 'unicode';
   codecDirection: Direction = 'encode';
   zalgoSeed = AppModel.randomSeed();
@@ -56,15 +58,22 @@ export class AppModel {
   }
 
   rememberStyle(output: string, replacing = false): void {
+    this.prepareStyleRecall(output, replacing)?.();
+  }
+
+  /** Capture the source now, but only change Restore Text after a successful copy. */
+  prepareStyleRecall(output: string, replacing = false): (() => void) | undefined {
     if (this.restoring || !(this.activeSection === 'styles' || this.activeSection === 'typesetting' || (this.activeSection === 'transformations' &&
       ['fixedOverlay', 'zalgo', 'fullwidth'].includes(this.selectedTransformation)))) return;
     const target = this.target();
     if (output === target.text) return;
-    this.lastStyled = [{ output, original: target.text }];
+    const request = ++this.styleRequest;
+    const pairs = [{ output, original: target.text }];
     if (replacing && target.kind === 'selection') {
       // The replacement can be restored as part of the input or selected again on its own.
-      this.lastStyled.push({ output: this.draft.slice(0, target.start) + output + this.draft.slice(target.end), original: this.draft });
+      pairs.push({ output: this.draft.slice(0, target.start) + output + this.draft.slice(target.end), original: this.draft });
     }
+    return () => { if (request === this.styleRequest) this.lastStyled = pairs; };
   }
 
   restored(text: string, limit?: number): string {
@@ -117,6 +126,24 @@ export class AppModel {
   }
   get canUndo(): boolean { return this.past.length > 0; }
   get canRedo(): boolean { return this.future.length > 0; }
+  /** A delayed clipboard/file read must not overwrite newer work, even after undo. */
+  beginImport(): () => boolean {
+    const request = ++this.importRequest;
+    const { revision, activeSection } = this;
+    return () => request === this.importRequest && revision === this.revision && activeSection === this.activeSection;
+  }
+  cancelImport(): void { this.importRequest++; }
+
+  /** A textarea exposes LF offsets, but codecs and file imports preserve CRLF in the draft. */
+  setEditorSelection(start: number, end: number): void {
+    if (end > start) {
+      for (let i = this.draft.indexOf('\r\n'); i >= 0 && i < end; i = this.draft.indexOf('\r\n', i + 2)) {
+        if (i < start) start++;
+        end++;
+      }
+    }
+    this.setSelection(start, end);
+  }
   setSelection(start: number, end: number): void {
     this.selection = start >= 0 && end > start && end <= this.draft.length ? {start,end,revision:this.revision} : null;
   }

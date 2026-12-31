@@ -225,7 +225,7 @@ export class ArtPage {
     else this.viewer.after(this.expand);
     this.info.textContent = this.textMode ? this.l.textInfo : this.l.local;
     if (this.textMode) {
-      this.stage.style.setProperty('--image-ratio','2');
+      if (!this.picture) this.stage.style.setProperty('--image-ratio','2');
       return;
     }
     this.thumb.hidden = this.modes.root.hidden = !this.source;

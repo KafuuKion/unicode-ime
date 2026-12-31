@@ -1,3 +1,4 @@
+import { gridIndex } from './blocks.js';
 import type { ArtSettings } from './engine.js';
 
 const LEVELS = 2048;
@@ -94,7 +95,37 @@ function colorInk(rgb: Uint8ClampedArray, index: number, red: number, green: num
 }
 
 export async function mapPixels(pixels: Uint8ClampedArray, columns: number, rows: number, settings: ArtSettings,
-  lookup: Uint16Array, signal: AbortSignal): Promise<{ indices: Uint16Array; colors: Uint8ClampedArray | null }> {
+  lookup: Uint16Array, signal: AbortSignal, grid = 0): Promise<{ indices: Uint16Array; colors: Uint8ClampedArray | null }> {
+  if (grid) {
+    const width = columns * 2;
+    const levels = Uint16Array.from({length:LEVELS+1},(_,i)=>i);
+    const fine = await mapPixels(pixels,width,rows*grid,settings,levels,signal);
+    const indices = new Uint16Array(columns*rows);
+    const colors = fine.colors ? new Uint8ClampedArray(indices.length*3) : null;
+    const samples = new Float32Array(2*grid);
+    const checkpoint = frameBudget(signal);
+    for (let y=0;y<rows;y++) {
+      const pause = checkpoint();
+      if (pause) await pause;
+      for (let x=0;x<columns;x++) {
+        let r=0, g=0, b=0, weight=0;
+        for (let k=0;k<samples.length;k++) {
+          const i=(y*grid+(k>>1))*width+x*2+(k&1);
+          const tone = samples[k] = fine.indices[i]! / LEVELS;
+          if (fine.colors) {
+            r+=tone*fine.colors[i*3]!;
+            g+=tone*fine.colors[i*3+1]!;
+            b+=tone*fine.colors[i*3+2]!;
+            weight+=tone;
+          }
+        }
+        const dest = y*columns+x;
+        indices[dest] = gridIndex(samples);
+        if (colors && weight) colors.set([r/weight,g/weight,b/weight],dest*3);
+      }
+    }
+    return {indices,colors};
+  }
   const light = settings.background === 'light';
   const reverseDensity = light !== settings.invert;
   const length = columns * rows;

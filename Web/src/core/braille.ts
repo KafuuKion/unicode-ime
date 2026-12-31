@@ -9,7 +9,8 @@ const digitsByCell = reverse(digits);
 const wordsigns = Object.freeze({ but:'⠃',can:'⠉',do:'⠙',every:'⠑',from:'⠋',go:'⠛',have:'⠓',just:'⠚',knowledge:'⠅',like:'⠇',more:'⠍',not:'⠝',people:'⠏',quite:'⠟',rather:'⠗',so:'⠎',that:'⠞',us:'⠥',very:'⠧',will:'⠺',it:'⠭',you:'⠽',as:'⠵' });
 const wordsignsByCell = reverse(wordsigns);
 const lower = Object.freeze({ enough:'⠢',in:'⠔',was:'⠴' });
-const lowerByCell: Readonly<Record<string,string>> = Object.freeze({ '⠆':'be','⠢':'enough','⠶':'were','⠦':'his','⠔':'in','⠴':'was' });
+const wholeWords = new Map(Object.entries({ ...wordsigns, ...lower }));
+const lowerByCell: Readonly<Record<string,string>> = Object.freeze({ ...reverse(lower), '⠆':'be', '⠶':'were', '⠦':'his' });
 const contractions: readonly [string,string][] = [['ing','⠬'],['and','⠯'],['for','⠿'],['of','⠷'],['the','⠮'],['with','⠾'],['ch','⠡'],['sh','⠩'],['th','⠹'],['wh','⠱'],['ed','⠫'],['er','⠻'],['ou','⠳'],['ow','⠪'],['st','⠌'],['ar','⠜'],['gh','⠣']];
 const contractionsByCell = Object.fromEntries(contractions.map(([text,cell]) => [cell,text])) as Readonly<Record<string,string>>;
 const punctuation: Readonly<Record<string,string>> = Object.freeze({ ',':'⠂',';':'⠆',':':'⠒','.':'⠲','!':'⠖','?':'⠦',"'":'⠄','-':'⠤','"':'⠶','(':'⠐⠣',')':'⠐⠜','[':'⠨⠣',']':'⠨⠜','{':'⠸⠣','}':'⠸⠜','/':'⠸⠌','\\':'⠸⠡','*':'⠐⠔','+':'⠐⠖','=':'⠐⠶','&':'⠈⠯','@':'⠈⠁','#':'⠸⠹','$':'⠈⠙','%':'⠨⠴','_':'⠨⠤','|':'⠸⠳','~':'⠈⠔','^':'⠈⠢','<':'⠈⠣','>':'⠈⠜' });
@@ -28,7 +29,7 @@ function encodeWord(word: string, followsDigit: boolean): string {
   if (allUpper) result += CAPITAL + CAPITAL;
   else if (title) result += CAPITAL;
   if (canContract) {
-    const whole = wordsigns[lowercase as keyof typeof wordsigns] ?? lower[lowercase as keyof typeof lower];
+    const whole = wholeWords.get(lowercase);
     if (whole) return result + whole;
     if (word.length === 1 && wordsignsByCell[letters[lowercase as keyof typeof letters] ?? '']) result = GRADE_ONE + result;
     for (let index = 0; index < lowercase.length;) {
@@ -38,7 +39,8 @@ function encodeWord(word: string, followsDigit: boolean): string {
     }
     return result;
   }
-  for (const character of Array.from(word)) {
+  // After a digit the word stays uncontracted, but its case prefix still applies.
+  for (const character of allUpper || title ? lowercase : word) {
     if (/^[A-Z]$/.test(character)) result += CAPITAL;
     result += letters[character.toLowerCase() as keyof typeof letters] ?? character;
   }
@@ -92,7 +94,7 @@ export function decodeBraille(input: string): string {
     const cell = values[index] ?? '';
     const pair = cell + (values[index+1] ?? '');
     if (punctuationByPair[pair]) { output += punctuationByPair[pair]; reset(); index += 2; continue; }
-    if (cell === NUMBER) { numeric=true; gradeOne=false; index+=1; continue; }
+    if (cell === NUMBER) { reset(); numeric=true; index+=1; continue; }
     if (cell === GRADE_ONE) { numeric=false; gradeOne=true; index+=1; continue; }
     if (cell === CAPITAL) {
       if (values[index+1] === CAPITAL) { capitalizeWord=true; capitalizeNext=false; index+=2; }

@@ -72,3 +72,7 @@ test('sizes are normalized and oversized shapes fail before expanding the whole 
   assert.throws(() => render('steps', 7, '甲'.repeat(32769)), /RangeError/);
   assert.throws(() => render('diamond', 31, 'e' + '\u0301'.repeat(1024)), /RangeError/);
 });
+
+test('shape tabs occupy two full-width cells and Unicode breaks start a new shape', () => {
+  assert.equal(render('steps',5,'甲\t乙\u2028丙',false), render('steps',5,'甲　　乙\n丙',false));
+});

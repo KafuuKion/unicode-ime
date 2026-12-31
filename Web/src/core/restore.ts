@@ -71,8 +71,8 @@ function identify(word: string): Inverse | undefined {
 function plainWord(word: string): string {
   if (!nonASCII.test(word)) return word;
   const inferred = identify(word);
-  return word.replace(/\p{Regional_Indicator}+|.\ufe0f|./gu, ch => {
-    if (ch.endsWith('\ufe0f')) return ch;
+  return word.replace(/(.\p{Variation_Selector})|\p{Regional_Indicator}+|./gu, (ch, variation) => {
+    if (variation) return ch;
     if (/\p{Regional_Indicator}/u.test(ch)) {
       // A two-letter flag stays intact, including next to other text or punctuation.
       return ch.length === 4 ? ch : Array.from(ch, letter => automatic.get(letter) ?? letter).join('');

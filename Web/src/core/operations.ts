@@ -1,7 +1,7 @@
 import { applyCombiningEffect, applyZalgo, type ZalgoPlacement } from './combining.js';
 import { applyKanaMark, type DakutenCategory } from './dakuten.js';
 import { interleave, type InterleavePosition } from './interleave.js';
-import { transformFraction, type FractionStyle } from './fractions.js';
+import { transformFraction } from './fractions.js';
 import { convertHan, type HanRegion } from './han.js';
 import { toFullwidth, toHalfwidth, toHiragana, toKatakana } from './width.js';
 
@@ -41,14 +41,7 @@ export interface OperationOptions {
   readonly hanRegionalTerms: boolean;
 }
 
-const fractionStyles: Partial<Record<TransformationId, FractionStyle>> = {
-  fractionSuperSubscript:'superSubscript', fractionPlainSlash:'plainSlash',
-  fractionNumerator:'numerator', fractionDenominator:'denominator', fractionVulgar:'vulgar',
-};
-
 export function applyTransformation(input: string, id: TransformationId, options: OperationOptions): string {
-  const fraction = fractionStyles[id];
-  if (fraction) return transformFraction(input, fraction);
   switch (id) {
     case 'dakuten': return applyKanaMark(input,'dakuten',options.dakutenCategories);
     case 'handakuten': return applyKanaMark(input,'handakuten',options.dakutenCategories);
@@ -60,6 +53,10 @@ export function applyTransformation(input: string, id: TransformationId, options
     case 'interleave': return interleave(input,options.interleaveSeparator,options.interleavePosition);
     case 'zalgo': return applyZalgo(input,options.zalgoCount,options.zalgoPlacement,options.zalgoSkipWhitespace,options.zalgoSeed);
     case 'fixedOverlay': return applyCombiningEffect(input,options.overlayMarks);
-    case 'fractionSuperSubscript': case 'fractionPlainSlash': case 'fractionNumerator': case 'fractionDenominator': case 'fractionVulgar': return input;
+    case 'fractionSuperSubscript': return transformFraction(input, 'superSubscript');
+    case 'fractionPlainSlash': return transformFraction(input, 'plainSlash');
+    case 'fractionNumerator': return transformFraction(input, 'numerator');
+    case 'fractionDenominator': return transformFraction(input, 'denominator');
+    case 'fractionVulgar': return transformFraction(input, 'vulgar');
   }
 }

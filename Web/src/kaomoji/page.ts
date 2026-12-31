@@ -61,6 +61,7 @@ export class KaomojiPage {
   private readonly grid = new FaceGrid(face => this.card(face));
   private readonly total = element('span', 'visually-hidden');
   private refreshFrame = 0;
+  private copyRequest = 0;
 
   constructor(root: HTMLElement, tools: HTMLElement, private readonly library: Library, private readonly toast: Toast) {
     const bar = element('div', 'kao-bar');
@@ -117,6 +118,20 @@ export class KaomojiPage {
 
   toStart(): void { this.grid.jump(0); }
 
+  setActive(active: boolean): void {
+    if (active) return;
+    this.copyRequest++;
+    this.dialog.close();
+  }
+
+  private showDialog(title: string, ...content: HTMLElement[]): void {
+    // A late clipboard denial must not replace a newer dialog.
+    this.copyRequest++;
+    this.dialog.setAttribute('aria-label', title);
+    this.dialog.replaceChildren(...content);
+    if (!this.dialog.open) this.dialog.showModal();
+  }
+
   private schedule(): void {
     if (!this.refreshFrame) this.refreshFrame = requestAnimationFrame(() => {
       this.refreshFrame = 0;
@@ -140,6 +155,10 @@ export class KaomojiPage {
   }
 
   private refresh(): void {
+    if (this.refreshFrame) {
+      cancelAnimationFrame(this.refreshFrame);
+      this.refreshFrame = 0;
+    }
     const query = this.search.value;
     const saved = this.onlySaved ? this.favorites : null;
     const { kind, group, topic } = this;
@@ -217,9 +236,7 @@ export class KaomojiPage {
         list.append(choice);
       }
     }
-    this.dialog.setAttribute('aria-label', title);
-    this.dialog.replaceChildren(header, list);
-    if (!this.dialog.open) this.dialog.showModal();
+    this.showDialog(title, header, list);
     all.focus({ preventScroll: true });
   }
 
@@ -245,9 +262,7 @@ export class KaomojiPage {
       this.dialog.close();
       this.grid.jump(field.valueAsNumber - 1, true);
     });
-    this.dialog.setAttribute('aria-label', title);
-    this.dialog.replaceChildren(header, form);
-    this.dialog.showModal();
+    this.showDialog(title, header, form);
     field.focus();
     field.select();
   }
@@ -281,22 +296,23 @@ export class KaomojiPage {
   }
 
   private async copy(text: string): Promise<void> {
+    const request = ++this.copyRequest;
     try {
       await navigator.clipboard.writeText(text);
-      this.toast(this.t(labels.copied));
     } catch {
+      if (request !== this.copyRequest) return;
       const ui = messages(this.locale).ui;
       const field = element('textarea', 'kao-manual');
       field.value = text;
       field.readOnly = true;
       field.rows = text.split('\n').length + 1;
-      this.dialog.setAttribute('aria-label', ui.copy);
-      this.dialog.replaceChildren(element('p', '', ui.clipboardWriteDenied), field,
+      this.showDialog(ui.copy, element('p', '', ui.clipboardWriteDenied), field,
         button(ui.close, () => this.dialog.close(), 'pill-button'));
-      this.dialog.showModal();
       field.focus();
       field.select();
+      return;
     }
+    if (request === this.copyRequest) this.toast(this.t(labels.copied));
   }
 }
 

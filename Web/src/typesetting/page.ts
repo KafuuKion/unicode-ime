@@ -1,7 +1,6 @@
 import { MAX_WRAP } from '../core/frame.js';
 import { graphemes } from '../core/unicode.js';
 import { messages, type LocaleId } from '../localization.js';
-import { DEFAULT_PREFERENCES } from '../state/preferences.js';
 import { button, element, field, input, option } from '../ui/dom.js';
 import { disclosure, expand, resizeCards } from '../ui/motion.js';
 import type { EditorHost } from '../ui/standalone.js';
@@ -69,15 +68,8 @@ class TypesettingPage {
   }
 
   private restore(): void {
-    const prefs = this.host.model.preferences;
-    const mode = this.settings.mode;
-    if (mode === 'frame') {
-      const {frameStyle,frameWrap,frameVertical,framePadding,frameCenter} = DEFAULT_PREFERENCES;
-      Object.assign(prefs,{frameStyle,frameWrap,frameVertical,framePadding,frameCenter});
-    } else Object.assign(this.settings[mode], new LayoutOptions()[mode]);
-    prefs.frameFont = DEFAULT_PREFERENCES.frameFont;
-    prefs.frameCustomFont = '';
-    this.host.save();
+    this.settings.resetCurrent(this.host.model.preferences);
+    if (this.settings.mode === 'frame') this.host.save();
     this.refresh();
   }
 
@@ -189,7 +181,7 @@ class TypesettingPage {
       case 'paragraph':
         select(l.align,l.horizontal,paragraph.align,k=>paragraph.align=k);
         number(f.wrap,paragraph.wrap,0,MAX_WRAP,n=>paragraph.wrap=n);
-        hint(f.wrapHint);
+        hint(l.wrapHint);
         number(l.indent,paragraph.indent,0,20,n=>paragraph.indent=n);
         number(l.spacing,paragraph.spacing,0,5,n=>paragraph.spacing=n);
         break;

@@ -5,6 +5,13 @@ export const DEFAULT_DRAFT = 'Unicode IME';
 export const DRAFT_LIMIT = 1024;
 const key = 'unicode-ime.draft.v1';
 
+/** Let TextDecoder strip exactly one signature, preserving a literal U+FEFF after it. */
+export function decodeTextFile(bytes: Uint8Array): string {
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+  return new TextDecoder(encoding, { fatal: true }).decode(bytes);
+}
+
 function fits(text: string): boolean {
   return text.length <= DRAFT_LIMIT && utf8Length(text) <= DRAFT_LIMIT;
 }

@@ -4,6 +4,7 @@ import { isStandalone, sectionFromHash, standaloneSections, StandaloneView, type
 import { downloadAllHanDictionaries } from '../core/han.js';
 import { messages, type LocaleId } from '../localization.js';
 import { AppModel, type SectionId } from '../state/model.js';
+import { decodeTextFile } from '../state/draft.js';
 import { savePreferences, type AppearanceStyle, type ThemePreference } from '../state/preferences.js';
 import { CodecsView, StylesView, TransformationsView, type CatalogHost, type SectionView } from './catalog.js';
 import { actionButton, button, containTab, element, icon, iconButton, isEditableTarget, isTextInputTarget, layerVisibility, reducedMotion, setActionLabel, setIconLabel } from './dom.js';
@@ -243,14 +244,11 @@ export class UnicodeImeApp implements CatalogHost {
       else if (!location.hash) this.setSection(this.editorSection, false);
     });
     document.addEventListener('paste', event => {
-      if (!this.hasEditor || isEditableTarget(event.target)) return;
+      if (!this.hasEditor || this.editor.inert || isEditableTarget(event.target)) return;
       const value = event.clipboardData?.getData('text/plain');
-      if (value === undefined) return;
+      if (!value) return;
       event.preventDefault();
-      this.model.replaceDraft(value, 'Paste and Replace Input');
-      this.syncText();
-      this.update();
-      this.toast.show(this.text.ui.textPasted);
+      this.importText(value, 'Paste and Replace Input', this.text.ui.textPasted);
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (this.model.preferences.theme === 'system') this.applyTheme('system', true);
@@ -287,7 +285,7 @@ export class UnicodeImeApp implements CatalogHost {
     });
     const syncSelection = (): void => {
       const before = this.model.selection;
-      this.model.setSelection(textarea.selectionStart, textarea.selectionEnd);
+      this.model.setEditorSelection(textarea.selectionStart, textarea.selectionEnd);
       const after = this.model.selection;
       if (before?.start !== after?.start || before?.end !== after?.end || before?.revision !== after?.revision) this.update();
     };
@@ -308,7 +306,9 @@ export class UnicodeImeApp implements CatalogHost {
       event.preventDefault();
       this.history(event.inputType === 'historyUndo' ? 'undo' : 'redo');
     });
-    textarea.addEventListener('paste', () => setTimeout(() => this.toast.show(this.text.ui.textPasted), 0));
+    textarea.addEventListener('paste', event => {
+      if (event.clipboardData?.getData('text/plain')) setTimeout(() => this.toast.show(this.text.ui.textPasted), 0);
+    });
     // Scrolling past either end of the editor scrolls the page instead of stopping dead.
     textarea.addEventListener('wheel', event => {
       const atTop = textarea.scrollTop <= 0;
@@ -365,10 +365,7 @@ export class UnicodeImeApp implements CatalogHost {
       }
       const value = event.dataTransfer?.getData('text/plain');
       if (!value) return;
-      this.model.replaceDraft(value, 'Import Dropped Text');
-      this.syncText();
-      this.update();
-      this.toast.show(this.text.ui.textDropped);
+      this.importText(value, 'Import Dropped Text', this.text.ui.textDropped);
     });
   }
   private get hasEditor(): boolean {
@@ -381,6 +378,7 @@ export class UnicodeImeApp implements CatalogHost {
   }
 
   private currentResult(): Result | undefined {
+    if (!this.hasEditor) return;
     return this.model.activeSection === 'typesetting' ? this.layoutView.result() : computeResult(this.model, this.locale);
   }
 
@@ -459,6 +457,7 @@ export class UnicodeImeApp implements CatalogHost {
     this.settings.setOpen(false);
     const previous = this.model.activeSection;
     const same = previous === section;
+    if (!same) this.model.cancelImport();
     if (!same && this.full.isOpen) this.full.close();
     const swap = (): void => this.displaySection(section, updateUrl);
     if (isStandalone(previous) || isStandalone(section)) {
@@ -593,7 +592,7 @@ export class UnicodeImeApp implements CatalogHost {
         else this.full.close();
         return;
       }
-      if (containTab(event, [this.navigation, this.toolbar, overlay])) return;
+      if (containTab(event, [this.navigation, this.toolbar, overlay]) || this.settings.isOpen) return;
     }
     if (!this.hasEditor || !(event.metaKey || event.ctrlKey)) return;
     if (event.target !== this.textarea && isEditableTarget(event.target)) return;
@@ -612,9 +611,10 @@ export class UnicodeImeApp implements CatalogHost {
     this.model.commitDraft();
     const result = this.currentResult();
     if (!result?.output || result.error) return;
-    this.model.rememberStyle(result.output);
+    const remember = this.model.prepareStyleRecall(result.output);
     try {
       await navigator.clipboard.writeText(result.output);
+      remember?.();
       this.toast.show(this.text.ui.resultCopied);
     } catch {
       this.toast.show(this.text.ui.clipboardWriteDenied, true);
@@ -638,15 +638,21 @@ export class UnicodeImeApp implements CatalogHost {
     this.full.close();
   }
 
+  private importText(value: string, action: string, notice: string): void {
+    this.model.cancelImport();
+    this.model.replaceDraft(value, action);
+    this.syncText();
+    this.update();
+    this.toast.show(notice);
+  }
+
   private async readClipboard(): Promise<void> {
+    const current = this.model.beginImport();
     try {
       const value = await navigator.clipboard.readText();
-      this.model.replaceDraft(value, 'Read Clipboard');
-      this.syncText();
-      this.update();
-      this.toast.show(this.text.ui.clipboardReplaced);
+      if (current() && value) this.importText(value, 'Read Clipboard', this.text.ui.clipboardReplaced);
     } catch {
-      this.toast.show(this.text.ui.clipboardReadDenied, true);
+      if (current()) this.toast.show(this.text.ui.clipboardReadDenied, true);
     }
   }
   private async importFile(file: File): Promise<void> {
@@ -657,21 +663,12 @@ export class UnicodeImeApp implements CatalogHost {
       return;
     }
     if (!confirm(ui.importFile(file.name, this.formatBytes(file.size)))) return;
+    const current = this.model.beginImport();
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      let encoding = 'utf-8';
-      let offset = 0;
-      if (bytes[0] === 0xff && bytes[1] === 0xfe) { encoding = 'utf-16le'; offset = 2; }
-      else if (bytes[0] === 0xfe && bytes[1] === 0xff) { encoding = 'utf-16be'; offset = 2; }
-      else if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) offset = 3;
-      // Fatal decoding rejects binary files instead of importing replacement characters.
-      const value = new TextDecoder(encoding, { fatal: true }).decode(bytes.subarray(offset));
-      this.model.replaceDraft(value, 'Import Text File');
-      this.syncText();
-      this.update();
-      this.toast.show(ui.fileImported(file.name));
+      if (current()) this.importText(decodeTextFile(bytes), 'Import Text File', ui.fileImported(file.name));
     } catch {
-      this.toast.show(ui.invalidTextFile, true);
+      if (current()) this.toast.show(ui.invalidTextFile, true);
     }
   }
 

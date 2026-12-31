@@ -1,3 +1,4 @@
+import { gridIndex } from './blocks.js';
 import { graphemes } from '../core/unicode.js';
 import { MAX_COLUMNS, MAX_ROWS } from './engine.js';
 import { frameBudget } from './processing.js';
@@ -22,6 +23,7 @@ export interface TextMask {
   columns: number;
   rows: number;
   coverage: Float32Array;
+  blocks?: Uint8Array;
 }
 
 // Original 5 × 7 lettering. Each number encodes one row from left (16) to right (1).
@@ -105,15 +107,20 @@ function outline(source: TextMask, scale: number): TextMask {
       coverage[y * columns + x] = center - inner;
     }
   }
+  if (source.blocks && scale===1) {
+    const blocks = source.blocks.slice();
+    for (let i=0;i<blocks.length;i++) if (!coverage[i]) blocks[i]=0;
+    return {columns,rows,coverage,blocks};
+  }
   return { columns, rows, coverage };
 }
 
 // Measure all glyphs against a common baseline, including accents, descenders and font fallback.
 // Each output cell averages 4 × 4 samples. One bounded scratch canvas is reused across the string.
 async function sampler(glyphs: Set<string>, options: MaskOptions, height: number,
-  aspect: number, checkpoint: () => Promise<void> | undefined) {
+  aspect: number, grid:number, checkpoint: () => Promise<void> | undefined) {
   const canvas = document.createElement('canvas');
-  const scale = 4;
+  const scale = grid===3 ? 6 : 4;
   canvas.width = MAX_COLUMNS * scale;
   canvas.height = height * scale;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
@@ -142,6 +149,8 @@ async function sampler(glyphs: Set<string>, options: MaskOptions, height: number
     const columns = Math.max(1, Math.ceil(width * sx - 1e-9));
     if (columns > MAX_COLUMNS) throw new RangeError();
     const coverage = new Float32Array(columns * height);
+    const blocks = grid ? new Uint8Array(coverage.length) : null;
+    const samples = new Float32Array(2*grid);
     const pixelWidth = columns * scale;
     ctx.clearRect(0, 0, pixelWidth, canvas.height);
     ctx.setTransform(sx * scale, 0, 0, sy * scale, 0, 0);
@@ -151,18 +160,27 @@ async function sampler(glyphs: Set<string>, options: MaskOptions, height: number
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < columns; x++) {
         let alpha = 0;
+        samples.fill(0);
         for (let dy = 0; dy < scale; dy++) {
           const start = ((y * scale + dy) * pixelWidth + x * scale) * 4 + 3;
-          for (let dx = 0; dx < scale; dx++) alpha += data[start + dx * 4]!;
+          for (let dx = 0; dx < scale; dx++) {
+            const a = data[start + dx * 4]!;
+            alpha += a;
+            if (blocks) {
+              const k = Math.floor(dy*grid/scale)*2 + Math.floor(dx*2/scale);
+              samples[k] = samples[k]! + a * samples.length / (255*scale*scale);
+            }
+          }
         }
+        if (blocks) blocks[y*columns+x] = gridIndex(samples);
         coverage[y * columns + x] = alpha / (255 * scale * scale);
       }
     }
-    return {columns, rows:height, coverage};
+    return {columns, rows:height, coverage, ...blocks && {blocks}};
   };
 }
 
-export async function textMask(text: string, options: MaskOptions, aspect: number, signal: AbortSignal, report?: (info: WrapInfo) => void): Promise<TextMask> {
+export async function textMask(text: string, options: MaskOptions, aspect: number, signal: AbortSignal, report?: (info: WrapInfo) => void, grid=0): Promise<TextMask> {
   signal.throwIfAborted();
   const {font, weight, gap, wrap, style} = options;
   const valid = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
@@ -182,7 +200,7 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
     if (!wrap && chars.length > MAX_COLUMNS) throw new RangeError();
     for (const glyph of chars) if (!classic || !alphabet[glyph]) sampled.add(glyph);
   }
-  const sample = sampled.size ? await sampler(sampled, options, height, aspect, checkpoint) : null;
+  const sample = sampled.size ? await sampler(sampled, options, height, aspect, grid, checkpoint) : null;
   const cache = new Map<string, TextMask>();
   const maxLines = Math.floor((MAX_ROWS + 1) / (lineHeight + 1));
   const tiles: TextMask[][] = [];
@@ -241,16 +259,22 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
     line.reduce((width, tile) => width + tile.columns + gap, -gap)));
   const rows = output.length * (lineHeight + 1) - 1;
   const coverage = new Float32Array(rows * columns);
+  const blocks = grid ? new Uint8Array(coverage.length) : null;
   for (const [index, line] of output.entries()) {
     let x = 0;
     for (const tile of line) {
       for (let y = 0; y < lineHeight; y++) {
         const start = y * tile.columns;
-        coverage.set(tile.coverage.subarray(start, start + tile.columns), (index * (lineHeight + 1) + y) * columns + x);
+        const dst=(index * (lineHeight+1) + y)*columns+x;
+        coverage.set(tile.coverage.subarray(start, start + tile.columns), dst);
+        if (blocks) {
+          if (tile.blocks) blocks.set(tile.blocks.subarray(start,start+tile.columns),dst);
+          else for (let j=0;j<tile.columns;j++) if (coverage[dst+j]) blocks[dst+j]=(1<<(2*grid))-1;
+        }
       }
       x += tile.columns + gap;
     }
   }
   report?.({ min, max, widthLimited, counts:output.map(line => line.length) });
-  return { columns, rows, coverage };
+  return { columns, rows, coverage, ...blocks && {blocks} };
 }

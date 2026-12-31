@@ -53,3 +53,39 @@ test('heading dividers respect full-width lengths, preserve blank lines and neve
   assert.equal(dividers('春\n\n夏',d,measure),'=== 春 ===\n\n=== 夏 ===');
   assert.equal(dividers('春夏秋冬',{...d,width:2,position:'after'},measure),'春夏秋冬 =');
 });
+
+test('reset restores the active layout without erasing the shared font or other layouts', () => {
+  const model = new AppModel();
+  const prefs = model.preferences;
+  const settings = new LayoutOptions();
+  prefs.frameFont = 'custom';
+  prefs.frameCustomFont = 'Example Font';
+  prefs.frameStyle = 'square';
+  prefs.frameWrap = 3;
+  settings.paragraph.indent = 4;
+  settings.vertical.wrap = 7;
+  settings.mode = 'paragraph';
+  settings.resetCurrent(prefs);
+  assert.deepEqual(settings.paragraph, new LayoutOptions().paragraph);
+  assert.equal(settings.vertical.wrap, 7);
+  assert.equal(prefs.frameWrap, 3);
+  settings.mode = 'frame';
+  settings.resetCurrent(prefs);
+  assert.equal(prefs.frameStyle, 'burst');
+  assert.equal(prefs.frameWrap, 12);
+  assert.equal(settings.vertical.wrap, 7);
+  assert.equal(prefs.frameFont, 'custom');
+  assert.equal(prefs.frameCustomFont, 'Example Font');
+});
+
+test('expanded paragraph spacing and indentation count toward the output limit', () => {
+  const p = {wrap:1,align:'left' as const,indent:20,spacing:5};
+  assert.throws(() => paragraph('甲'.repeat(11000),p,measure), /RangeError/);
+  assert.equal(paragraph('甲'.repeat(11000),{...p,indent:0},measure).length, 76994);
+});
+
+test('manual line separators and tab widths match the selected layout', () => {
+  const settings = new LayoutOptions();
+  settings.paragraph.align = 'left';
+  assert.equal(paragraph('甲\t乙\r\n丙\u2028丁\u2029戊',settings.paragraph,measure), '甲    乙\n丙\n丁\n戊');
+});

@@ -3,7 +3,7 @@ import { decodeEscapes, encodeEscapes, type EscapeFormat, type EscapeMode, type 
 import { decodeIDN, encodeIDN } from './idn.js';
 import { ConversionError, decodePercent, encodePercent } from './percent.js';
 import { decodeJSONString, encodeJSONString } from './jsonString.js';
-import { convertTextBytes, type ByteOptions } from './textEncoding.js';
+import { bytesToBinaryString, convertTextBytes, type ByteOptions } from './textEncoding.js';
 import { fromTagCharacters, toTagCharacters } from './tag.js';
 
 export const CODECS = ['unicode', 'text', 'json', 'base64', 'idn', 'braille', 'tag', 'percent', 'emoji'] as const;
@@ -27,13 +27,7 @@ function decodeText(bytes: Uint8Array): string {
 }
 
 export function encodeBase64(input: string, urlSafe = false): string {
-  const bytes = utf8.encode(input);
-  let binary = '';
-  // Bound the argument count even when converting imported files.
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  }
-  const encoded = btoa(binary);
+  const encoded = btoa(bytesToBinaryString(utf8.encode(input)));
   return urlSafe ? encoded.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') : encoded;
 }
 

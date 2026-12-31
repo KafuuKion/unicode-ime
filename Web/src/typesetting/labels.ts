@@ -1,6 +1,7 @@
 export const labels = {
   'zh-Hans': {
     modes: { frame:'文字边框', vertical:'竖排文字', shape:'文字造型', paragraph:'段落对齐', divider:'标题分隔线' },
+    wrapHint:'每行1-200个全角字宽。填0只保留手动换行，按最长行对齐。',
     reset:'重置本项', columnHint:'每列1-200个字。填0只在手动换行处换列。', direction:'列顺序', directions:{ rtl:'从右向左', ltr:'从左向右' },
     align:'对齐方式', vertical:{ top:'顶部', middle:'居中', bottom:'底部' }, punctuation:'转换竖排标点', gap:'列间距', height:'每列字数',
     shape:'造型', shapes:{ heart:'心形', diamond:'菱形', steps:'阶梯', triangle:'三角形', wave:'波浪' },
@@ -12,6 +13,7 @@ export const labels = {
   },
   en: {
     modes:{ frame:'Text Frame',vertical:'Vertical',shape:'Shapes',paragraph:'Paragraph',divider:'Divider' },
+    wrapHint:'1-200 full-width characters per line. Set to 0 to keep manual breaks and align to the longest line.',
     reset:'Reset options',columnHint:'1-200 characters per column. Set to 0 to keep manual breaks.',direction:'Column order',directions:{rtl:'Right to left',ltr:'Left to right'},
     align:'Alignment',vertical:{top:'Top',middle:'Middle',bottom:'Bottom'},punctuation:'Use vertical punctuation',gap:'Column gap',height:'Characters per column',
     shape:'Shape',shapes:{heart:'Heart',diamond:'Diamond',steps:'Steps',triangle:'Triangle',wave:'Wave'},
@@ -23,6 +25,7 @@ export const labels = {
   },
   ja: {
     modes:{frame:'文字枠',vertical:'縦書き',shape:'文字の形',paragraph:'段落揃え',divider:'見出し罫線'},
+    wrapHint:'1行に全角1-200文字。0にすると入力した改行を保ち、最長の行に揃えます。',
     reset:'設定を戻す',columnHint:'1列に1-200文字。0で入力した改行だけを使います。',direction:'列の順序',directions:{rtl:'右から左',ltr:'左から右'},
     align:'配置',vertical:{top:'上揃え',middle:'中央揃え',bottom:'下揃え'},punctuation:'縦書き用の約物に変換',gap:'列の間隔',height:'1列の文字数',
     shape:'形',shapes:{heart:'ハート',diamond:'ひし形',steps:'階段',triangle:'三角形',wave:'波'},

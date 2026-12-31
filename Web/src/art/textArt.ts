@@ -1,3 +1,4 @@
+import { gridRows } from './blocks.js';
 import { ArtError, FONT_SIZE, preparePalette, type ArtResult, type ArtSettings } from './engine.js';
 import { textMask, type MaskOptions, type TextMask, type WrapInfo } from './textMask.js';
 
@@ -26,9 +27,11 @@ export function fillMask(mask: TextMask, invert: boolean, lookup: Uint16Array): 
 
 export async function convertText(text: string, settings: ArtSettings, options: TextOptions, signal: AbortSignal, report?: (info: WrapInfo) => void): Promise<ArtResult> {
   const { glyphs, cellWidth, cellHeight, lookup } = await preparePalette(settings, signal);
-  const mask = await textMask(text, options, cellHeight / cellWidth, signal, report);
+  const mask = await textMask(text, options, cellHeight / cellWidth, signal, report, gridRows(glyphs));
   signal.throwIfAborted();
-  const indices = fillMask(mask, settings.invert, lookup);
+  const indices = mask.blocks
+    ? Uint16Array.from(mask.blocks, bits => settings.invert ? glyphs.length-1-bits : bits)
+    : fillMask(mask, settings.invert, lookup);
   let units = 0;
   for (const i of indices) {
     units += glyphs[i]!.length;

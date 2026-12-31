@@ -1,11 +1,9 @@
-import { textMetrics, verticalRows, type Measure, type VerticalOptions } from '../core/frame.js';
+import { layoutLines, MAX_LAYOUT_OUTPUT, textMetrics, verticalRows, type Measure, type VerticalOptions } from '../core/frame.js';
 import { graphemes } from '../core/unicode.js';
-
-const lines = (text: string): string[] => text.replace(/\t/g, '    ').split(/\r\n|[\r\n\u2028\u2029]/);
 
 export function verticalText(text: string, options: VerticalOptions, measure: Measure): string {
   if (!text) return '';
-  const rows = verticalRows(lines(text), options, measure);
+  const rows = verticalRows(layoutLines(text), options, measure);
   // Outside a frame we don't need a trailing margin or padding under short columns.
   return rows.map(row => row.trimEnd()).join('\n');
 }
@@ -21,12 +19,20 @@ export function paragraph(text: string, options: ParagraphOptions, measure: Meas
   if (!text) return '';
   const { wrap, align, indent, spacing } = options;
   const { wrapLine, spaces, unit } = textMetrics(measure, wrap);
-  const rows = lines(text).flatMap(wrapLine);
+  const rows = layoutLines(text).flatMap(wrapLine);
   const width = wrap ? wrap * unit : rows.reduce((w, line) => Math.max(w, measure(line)), 0);
-  if (align !== 'left' && width * rows.length / unit > 262144) throw new RangeError();
+  if (align !== 'left' && width * rows.length / unit > MAX_LAYOUT_OUTPUT) throw new RangeError();
   const factor = align === 'left' ? 0 : align === 'right' ? 1 : .5;
-  return rows.map(line => line ? '　'.repeat(indent) + spaces((width - measure(line)) * factor) + line : '')
-    .join('\n'.repeat(spacing + 1));
+  const prefix = '　'.repeat(indent);
+  const separator = '\n'.repeat(spacing + 1);
+  let budget = MAX_LAYOUT_OUTPUT - (rows.length - 1) * separator.length;
+  return rows.map(line => {
+    if (!line) return '';
+    const padding = factor ? spaces((width - measure(line)) * factor) : '';
+    budget -= prefix.length + padding.length + line.length;
+    if (budget < 0) throw new RangeError();
+    return prefix + padding + line;
+  }).join(separator);
 }
 
 export interface DividerOptions {
@@ -41,8 +47,8 @@ export function dividers(text: string, options: DividerOptions, measure: Measure
   const advance = measure(mark);
   if (advance <= 0) throw new RangeError();
   const width = options.width * measure('人');
-  let budget = 262144;
-  return lines(text).map(line => {
+  let budget = MAX_LAYOUT_OUTPUT;
+  return layoutLines(text).map(line => {
     if (!line) return '';
     const both = options.position === 'both';
     const count = Math.max(1, Math.floor((width - measure(line) - measure(both ? '  ' : ' ')) / (both ? 2 : 1) / advance));

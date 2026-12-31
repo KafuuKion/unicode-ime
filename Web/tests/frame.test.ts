@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameFamily, frameText, type FrameOptions } from '../src/core/frame.js';
+import { FrameSizeError, verticalRows, frameFamily, frameText, type FrameOptions } from '../src/core/frame.js';
 import { graphemes } from '../src/core/unicode.js';
 import { AppModel } from '../src/state/model.js';
 import { DEFAULT_PREFERENCES, normalizePreferences } from '../src/state/preferences.js';
@@ -94,4 +94,14 @@ test('large sparse rectangles are rejected before filling out the grid', () => {
     assert.ok(result.error?.includes('边框过大'));
     assert.equal(result.output,'');
   }
+});
+
+test('a wide grapheme cannot expand every vertical cell past the layout budget', () => {
+  const cluster = '👩‍'.repeat(300) + '👩';
+  const width = (text: string) => text === cluster ? 600 : mono(text);
+  const options = { wrap:1, rtl:true, gap:0, align:'top' as const, punctuation:false };
+  let failure: unknown;
+  try { verticalRows([cluster + '甲'.repeat(900)], options, width); }
+  catch (error) { failure = error; }
+  assert.ok(failure instanceof FrameSizeError);
 });

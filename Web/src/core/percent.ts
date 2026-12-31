@@ -50,7 +50,7 @@ const defaultMessages: Readonly<Record<ConversionErrorCode,string>> = {
 
 export class ConversionError extends Error {
   constructor(readonly code: ConversionErrorCode, readonly detail: string | null = null) {
-    super(defaultMessages[code].replace('{detail}',detail??''));
+    super(defaultMessages[code].replace('{detail}', () => detail ?? ''));
     this.name = 'ConversionError';
   }
 }

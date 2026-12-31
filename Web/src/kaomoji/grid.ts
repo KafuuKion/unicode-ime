@@ -90,9 +90,9 @@ export class FaceGrid {
     }
   }
 
-  private focusCard(index: number): void {
+  private focusCard(index: number, action = '.kao-copy'): void {
     this.focusable();
-    this.canvas.querySelector<HTMLButtonElement>('[data-index="' + index + '"] .kao-copy')?.focus({ preventScroll: true });
+    this.canvas.querySelector<HTMLButtonElement>('[data-index="' + index + '"] ' + action)?.focus({ preventScroll: true });
   }
 
   private paint(): void {
@@ -177,7 +177,9 @@ export class FaceGrid {
   }
 
   private keydown(event: KeyboardEvent): void {
-    const tile = (event.target as HTMLElement).closest<HTMLElement>('.kao-card');
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement;
+    const tile = target.closest<HTMLElement>('.kao-card');
     if (!tile) return;
     const index = Number(tile.dataset.index);
     const i = locate(this.rows, index, 'start');
@@ -198,6 +200,7 @@ export class FaceGrid {
     else if (row.top + row.height > offset + this.viewport.clientHeight) this.viewport.scrollTop = row.top + row.height - this.viewport.clientHeight;
     this.active = next;
     this.paint();
-    this.focusCard(next);
+    const action = target.closest('.kao-star') ? '.kao-star' : target.closest('.kao-topic') ? '.kao-topic' : '.kao-copy';
+    this.focusCard(next, action);
   }
 }

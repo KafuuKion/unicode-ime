@@ -50,6 +50,7 @@ export class UpdateController {
   private registration: ServiceWorkerRegistration | null = null;
   private pending: ServiceWorker | null = null;
   private manualRequested = false;
+  private checking: Promise<void> | null = null;
   private applying = false;
   private readonly observed = new WeakSet<ServiceWorker>();
 
@@ -94,27 +95,44 @@ export class UpdateController {
   }
 
   async check(manual: boolean): Promise<void> {
-    if (manual) {
-      this.manualRequested = true;
-      this.host.toast(this.host.text.ui.checkingUpdate);
-    }
     const registration = this.registration;
     if (!registration) {
-      this.manualRequested = false;
       if (manual) this.host.toast(this.host.text.ui.updateCheckFailed, true);
       return;
     }
+    if (manual) {
+      this.manualRequested = true;
+      // A downloaded update can be applied even if the device is now offline.
+      if (registration.waiting) {
+        this.observe(registration.waiting);
+        return;
+      }
+      this.host.toast(this.host.text.ui.checkingUpdate);
+    }
+    if (registration.installing) {
+      this.observe(registration.installing);
+      return;
+    }
+    this.checking ??= this.refresh(registration).finally(() => { this.checking = null; });
+    return this.checking;
+  }
+
+  private async refresh(registration: ServiceWorkerRegistration): Promise<void> {
     try {
       await registration.update();
-      if (registration.waiting && (this.host.preferences.autoUpdate || this.manualRequested)) this.offer(registration.waiting);
-      else if (!registration.installing) {
-        this.manualRequested = false;
-        if (manual) this.host.toast(this.host.text.ui.updateCurrent);
-      }
+      const worker = registration.waiting ?? registration.installing;
+      if (worker) this.observe(worker);
+      else this.finishCheck(false);
     } catch {
-      this.manualRequested = false;
-      if (manual) this.host.toast(this.host.text.ui.updateCheckFailed, true);
+      this.finishCheck(true);
     }
+  }
+
+  private finishCheck(failed: boolean): void {
+    if (!this.manualRequested) return;
+    this.manualRequested = false;
+    const ui = this.host.text.ui;
+    this.host.toast(failed ? ui.updateCheckFailed : ui.updateCurrent, failed);
   }
 
   setVisible(visible: boolean): void {
@@ -131,13 +149,16 @@ export class UpdateController {
   private observe(worker: ServiceWorker | null): void {
     if (!worker) return;
     const update = (): void => {
-      if (worker.state === 'installed' && navigator.serviceWorker.controller && (this.host.preferences.autoUpdate || this.manualRequested)) this.offer(worker);
-      else if (worker.state === 'redundant') {
-        this.manualRequested = false;
-        if (this.pending === worker) {
-          this.pending = null;
-          this.setVisible(false);
-        }
+      if (worker.state === 'installed') {
+        if (!navigator.serviceWorker.controller) this.finishCheck(false);
+        else if (this.host.preferences.autoUpdate || this.manualRequested) this.offer(worker);
+      } else if (this.pending === worker && (worker.state === 'redundant' || !this.applying)) {
+        // Another tab can activate or replace this version while the offer is open.
+        this.pending = null;
+        this.setVisible(false);
+        if (this.applying) this.applyFailed();
+      } else if (worker.state === 'redundant' && !this.registration?.installing) {
+        this.finishCheck(true);
       }
     };
     if (!this.observed.has(worker)) {
@@ -155,13 +176,26 @@ export class UpdateController {
   }
 
   private apply(): void {
-    const worker = this.registration?.waiting ?? this.pending;
-    if (!worker) return;
+    const worker = this.registration?.waiting;
+    if (!worker) return this.setVisible(false);
     this.applying = true;
     this.localize();
     this.now.disabled = true;
     this.later.disabled = true;
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-    worker.postMessage({ type: 'SKIP_WAITING' });
+    navigator.serviceWorker.addEventListener('controllerchange', this.reload, { once: true });
+    try {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    } catch {
+      this.applyFailed();
+    }
+  }
+
+  private readonly reload = (): void => location.reload();
+
+  private applyFailed(): void {
+    navigator.serviceWorker.removeEventListener('controllerchange', this.reload);
+    this.applying = this.now.disabled = this.later.disabled = false;
+    this.localize();
+    this.host.toast(this.host.text.ui.updateCheckFailed, true);
   }
 }

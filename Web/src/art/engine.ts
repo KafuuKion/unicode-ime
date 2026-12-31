@@ -1,3 +1,4 @@
+import { blockDensity, gridRows } from './blocks.js';
 import { graphemes } from '../core/unicode.js';
 import { automaticRows, densityLookup, frameBudget, mapPixels } from './processing.js';
 
@@ -79,6 +80,10 @@ function canvasContext(width: number, height: number, willReadFrequently = true)
 
 function measureGlyph(ctx: CanvasRenderingContext2D, glyph: string): GlyphMetrics {
   const metrics = ctx.measureText(glyph);
+  const density = blockDensity(glyph);
+  // Extended Unicode blocks can fall back to a missing-glyph box. Use the
+  // selected font's cell dimensions and the actual filled area instead.
+  if (density !== undefined) return {width:Math.ceil(ctx.measureText('0').width),height:FONT_SIZE,ink:0};
   const inkWidth = 2 * Math.max(metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight);
   const inkHeight = 2 * Math.max(metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent);
   // Block elements tile at their ink height. Text line spacing would leave a stripe between every row.
@@ -162,7 +167,7 @@ export async function preparePalette(settings: ArtSettings, signal: AbortSignal)
   signal.throwIfAborted();
   const cellWidth = Math.max(...measured.map(glyph => glyph.width));
   const cellHeight = Math.max(...measured.map(glyph => glyph.height));
-  const lookup = densityLookup(measured.map(glyph => glyph.ink / (cellWidth * cellHeight)));
+  const lookup = densityLookup(measured.map((glyph,i) => blockDensity(glyphs[i]!) ?? glyph.ink / (cellWidth * cellHeight)));
   if (!lookup) throw new ArtError('flat');
   return { glyphs, cellWidth, cellHeight, lookup };
 }
@@ -179,7 +184,8 @@ export async function convert(source: HTMLCanvasElement, settings: ArtSettings, 
   if (rows > MAX_ROWS) throw new ArtError('tall', rows);
   if (!Number.isInteger(rows) || rows < 1) throw new RangeError('Invalid art rows');
 
-  const pixels = await sampleImage(source, columns, rows, signal);
-  const { indices, colors } = await mapPixels(pixels, columns, rows, settings, lookup, signal);
+  const grid = gridRows(glyphs);
+  const pixels = await sampleImage(source, grid ? columns*2 : columns, rows*(grid||1), signal);
+  const { indices, colors } = await mapPixels(pixels, columns, rows, settings, lookup, signal, grid);
   return { columns, rows, cellWidth, cellHeight, fontSize: FONT_SIZE, font: settings.font, glyphs, indices, colors, background: settings.background };
 }

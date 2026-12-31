@@ -208,13 +208,21 @@ function validateLegacy(bytes: Uint8Array, charset: Legacy): void {
   }
 }
 
+/** Map one byte to one code unit, bounding the argument count for imported files. */
+export function bytesToBinaryString(bytes: Uint8Array): string {
+  const chunkSize = 8192;
+  let text = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    text += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return text;
+}
+
 export function decodeTextBytes(bytes: Uint8Array, charset: TextCharset): string {
   // Browser labels for both of these are aliases of Windows-1252.
   if (charset === 'ASCII' || charset === 'ISO-8859-1') {
     if (charset === 'ASCII' && bytes.some(byte => byte > 127)) return invalidBytes(charset);
-    let text = '';
-    for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return text;
+    return bytesToBinaryString(bytes);
   }
   if (charset !== 'UTF-8' && charset !== 'UTF-16LE' && charset !== 'UTF-16BE') validateLegacy(bytes, charset);
   try {

@@ -3,6 +3,8 @@ import { graphemes } from './unicode.js';
 export const FRAME_STYLES = ['burst', 'square', 'tanzaku', 'stress'] as const;
 export const FRAME_FONTS = ['sans-serif', 'serif', 'monospace', 'system-ui', 'custom'] as const;
 export const MAX_WRAP = 200;
+export const MAX_LAYOUT_INPUT = 32768;
+export const MAX_LAYOUT_OUTPUT = 262144;
 export interface FrameOptions {
   frameStyle: typeof FRAME_STYLES[number];
   frameFont: typeof FRAME_FONTS[number];
@@ -14,6 +16,10 @@ export interface FrameOptions {
 }
 export type Measure = (text: string) => number;
 export class FrameSizeError extends Error {}
+
+export function layoutLines(text: string, tab = '    '): string[] {
+  return text.replace(/\t/g, tab).split(/\r\n|[\r\n\u2028\u2029]/);
+}
 
 export function frameFamily(options: FrameOptions): string {
   if (options.frameFont !== 'custom') return options.frameFont;
@@ -98,7 +104,9 @@ export function verticalRows(lines: string[], options: VerticalOptions, measure:
       for (const g of column) cell = Math.max(cell, measure(g) + gap * 2 * space);
     }
   }
-  if (height * columns.length > 65536) throw new FrameSizeError();
+  // One extended grapheme can make every cell much wider than a single glyph.
+  const cells = height * columns.length;
+  if (cells > 65536 || cells * cell / unit > MAX_LAYOUT_OUTPUT) throw new FrameSizeError();
   if (rtl) columns.reverse();
   for (let y = 0; y < height; y++) {
     rows.push(columns.map(column => {
@@ -114,11 +122,11 @@ export function verticalRows(lines: string[], options: VerticalOptions, measure:
 export function frameText(input: string, options: FrameOptions, measure: Measure): string {
   if (!input) return '';
   // A single long line next to many short ones can expand quadratically in either direction.
-  if (input.length > 32768) throw new FrameSizeError();
+  if (input.length > MAX_LAYOUT_INPUT) throw new FrameSizeError();
   const { frameStyle: style, frameWrap: wrap, framePadding: padded, frameCenter: center } = options;
   const vertical = style === 'tanzaku' || options.frameVertical;
   const { unit, wide, spaces, fit, wrapLine } = textMetrics(measure, wrap);
-  const lines = input.replace(/\t/g, '    ').split(/\r\n|[\r\n\u2028\u2029]/);
+  const lines = layoutLines(input);
   const prefix: string[] = [];
   if (style === 'stress') {
     for (let i = 0; i < 4; i++) {
@@ -150,12 +158,12 @@ export function frameText(input: string, options: FrameOptions, measure: Measure
   if (!(pitch > 0 && step > 0)) throw new FrameSizeError();
   const count = Math.max(1, Math.ceil((content + 2 * margin - corners) / pitch));
   const width = corners + count * pitch;
-  if (rows.length * width / unit > 262144 || count > 262144) throw new FrameSizeError();
+  if (rows.length * width / unit > MAX_LAYOUT_OUTPUT || count > MAX_LAYOUT_OUTPUT) throw new FrameSizeError();
   const half = Math.floor(count / 2);
   const head = spaces(inset) + tl + top.repeat(half) + hook + top.repeat(count - half) + tr;
   const available = width + sides - 2 * inset - measure(bl + br);
   const tiles = Math.max(1, Math.round(available / step));
-  if (tiles > 262144) throw new FrameSizeError();
+  if (tiles > MAX_LAYOUT_OUTPUT) throw new FrameSizeError();
   const foot = spaces(inset) + bl + bottom.repeat(tiles) + br;
   const blank = spaces(inset / 2) + left + spaces(width - inset) + right;
   const pad = padded ? [blank] : [];
