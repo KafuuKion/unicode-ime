@@ -1,12 +1,13 @@
+import { standaloneSections } from './standalone.js';
 import type { messages } from '../localization.js';
 import type { SectionId } from '../state/model.js';
 import { button, element, icon, layerVisibility, moveIndicator, type IconName } from './dom.js';
 
 const PRIMARY_SECTIONS = ['styles', 'transformations', 'escapes'] as const;
-const MORE_SECTIONS = ['kaomoji', 'art'] as const;
+const MORE_SECTIONS = standaloneSections;
 const ALL_SECTIONS = [...PRIMARY_SECTIONS, ...MORE_SECTIONS] as const;
 const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji'>, IconName> = {
-  styles: 'style', transformations: 'transform', escapes: 'code', art: 'art',
+  styles: 'style', transformations: 'transform', escapes: 'code', art: 'art', choyen: 'yen',
 };
 
 interface NavEntry {
@@ -83,7 +84,8 @@ export class SectionNavigation {
       control.setAttribute('aria-label', ui.sections[section]);
     }
     for (const [section, control] of this.extraEntries) {
-      control.querySelector('.nav-label')!.textContent = ui.sections[section];
+      control.querySelector('.nav-label')!.textContent = ui.mobileSections[section];
+      control.setAttribute('aria-label', ui.sections[section]);
     }
     this.labelMore();
   }

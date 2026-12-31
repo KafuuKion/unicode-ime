@@ -1,0 +1,92 @@
+--- a/Web/src/localization.ts
++++ b/Web/src/localization.ts
+@@ -15,10 +15,11 @@
+   languageName:'English',
+   ui:{
+     withNote:(name:string, note:string) => `${name} (${note})`,
+-    kaomojiLoading:'Loading kaomoji…',kaomojiError:'Couldn’t load the kaomoji library.',kaomojiRetry:'Retry',
+-    artLoading:'Loading ASCII Art…',artError:'Couldn’t load ASCII Art.',artRetry:'Retry',more:'More',
+-    sections:{styles:'Text Styles',transformations:'Transformations',escapes:'Encode/Decode',kaomoji:'Kaomoji',art:'ASCII Art'} satisfies Record<SectionId,string>,
+-    mobileSections:{styles:'Styles',transformations:'Transform',escapes:'Codecs',kaomoji:'Kaomoji',art:'ASCII Art'} satisfies Record<SectionId,string>,
++    kaomojiLoading:'Loading kaomoji…',kaomojiError:'Couldn’t load the kaomoji library.',
++    artLoading:'Loading ASCII Art…',artError:'Couldn’t load ASCII Art.',retry:'Retry',more:'More',
++    choyenLoading:'Loading 5000 Choyen…',choyenError:'Couldn’t load 5000 Choyen.',
++    sections:{styles:'Text Styles',transformations:'Transformations',escapes:'Encode/Decode',kaomoji:'Kaomoji',art:'ASCII Art',choyen:'5000 Choyen'} satisfies Record<SectionId,string>,
++    mobileSections:{styles:'Styles',transformations:'Transform',escapes:'Codecs',kaomoji:'Kaomoji',art:'ASCII Art',choyen:'5000¥'} satisfies Record<SectionId,string>,
+     applicationSections:'Application sections', input:'Input', unicodeInput:'Unicode input', scrollBottom:'Scroll to Bottom',
+     readClipboard:'Read Clipboard', pasteOrDrop:'Paste or drop text', textPasted:'Text pasted.', textDropped:'Text dropped.',
+     settings:'Settings', theme:'Theme', themeSystem:'System', themeLight:'Light', themeDark:'Dark', design:'Design', designLiquidGlass:'Liquid Glass', designSnowMiku:'Snow Miku', language:'Language',
+@@ -147,10 +148,11 @@
+   languageName:'日本語',
+   ui:{
+     withNote:fullWidthNote,
+-    kaomojiLoading:'顔文字を読み込み中…',kaomojiError:'顔文字を読み込めませんでした。',kaomojiRetry:'再試行',
+-    artLoading:'アスキーアートを読み込み中…',artError:'アスキーアートを読み込めませんでした。',artRetry:'再試行',more:'その他',
+-    sections:{styles:'文字スタイル',transformations:'変換',escapes:'エンコード/デコード',kaomoji:'顔文字',art:'アスキーアート'},
+-    mobileSections:{styles:'スタイル',transformations:'変換',escapes:'コーデック',kaomoji:'顔文字',art:'アスキーアート'},
++    kaomojiLoading:'顔文字を読み込み中…',kaomojiError:'顔文字を読み込めませんでした。',
++    artLoading:'アスキーアートを読み込み中…',artError:'アスキーアートを読み込めませんでした。',retry:'再試行',more:'その他',
++    choyenLoading:'5000兆円を読み込み中…',choyenError:'5000兆円を読み込めませんでした。',
++    sections:{styles:'文字スタイル',transformations:'変換',escapes:'エンコード/デコード',kaomoji:'顔文字',art:'アスキーアート',choyen:'5000兆円'},
++    mobileSections:{styles:'スタイル',transformations:'変換',escapes:'コーデック',kaomoji:'顔文字',art:'アスキーアート',choyen:'5000兆円'},
+     applicationSections:'アプリケーションのセクション',input:'入力',unicodeInput:'Unicode 入力',scrollBottom:'ページ下部へ',
+     readClipboard:'クリップボードを読み取る',pasteOrDrop:'テキストを貼り付けるかドロップ',textPasted:'テキストを貼り付けました。',textDropped:'テキストをドロップしました。',
+     settings:'設定',theme:'テーマ',themeSystem:'システム',themeLight:'ライト',themeDark:'ダーク',design:'デザイン',designLiquidGlass:'リキッドグラス',designSnowMiku:'雪ミク',language:'言語',
+@@ -275,10 +277,11 @@
+   languageName:'简体中文',
+   ui:{
+     withNote:fullWidthNote,
+-    kaomojiLoading:'正在加载颜文字…',kaomojiError:'颜文字库加载失败。',kaomojiRetry:'重试',
+-    artLoading:'正在加载字符画…',artError:'字符画页面加载失败。',artRetry:'重试',more:'更多',
+-    sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',art:'字符画'},
+-    mobileSections:{styles:'样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',art:'字符画'},
++    kaomojiLoading:'正在加载颜文字…',kaomojiError:'颜文字库加载失败。',
++    artLoading:'正在加载字符画…',artError:'字符画页面加载失败。',retry:'重试',more:'更多',
++    choyenLoading:'正在加载5000兆円…',choyenError:'5000兆円加载失败。',
++    sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',art:'字符画',choyen:'5000兆円'},
++    mobileSections:{styles:'样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',art:'字符画',choyen:'5000兆円'},
+     applicationSections:'应用程序分区',input:'输入',unicodeInput:'Unicode 输入',scrollBottom:'滚动到底部',
+     readClipboard:'读取剪贴板',pasteOrDrop:'可粘贴或拖入文本',textPasted:'已粘贴文本。',textDropped:'已拖入文本。',
+     settings:'设置',theme:'主题样式',themeSystem:'系统',themeLight:'浅色',themeDark:'深色',design:'界面风格',designLiquidGlass:'液态玻璃',designSnowMiku:'雪ミク',language:'语言',
+--- a/Web/src/styles.css
++++ b/Web/src/styles.css
+@@ -379,7 +379,7 @@
+ .sections.more-popup {
+   position: absolute;
+   z-index: 2;
+-  inline-size: min(100%, clamp(168px, 48vw, 208px));
++  inline-size: min(100%, 300px);
+   background: var(--glass-sheen), var(--dock-tint);
+   box-shadow: var(--lift-dock), var(--glass-volume);
+   opacity: 0;
+@@ -1276,7 +1276,7 @@
+   .navigation { --navigation-brand-space: 0px; }
+   .navigation .brand { display: none; }
+ }
+-@media (min-width: 760px) and (max-height: 318px) {
++@media (min-width: 760px) and (max-height: 365px) {
+   .navigation .nav-label.short { display: none; }
+ }
+ @media (max-width: 355px) {
+--- a/Web/src/state/model.ts
++++ b/Web/src/state/model.ts
+@@ -5,7 +5,7 @@
+ import { loadDraft, saveDraft } from './draft.js';
+ import { loadPreferences, type Preferences } from './preferences.js';
+
+-export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art';
++export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art'|'choyen';
+ export interface Selection { readonly start: number; readonly end: number; readonly revision: number; }
+ interface Snapshot { readonly text: string; readonly action: string; }
+ export type HanDictionaryStatus = 'unloaded'|'checking'|'loading'|'failed';
+--- a/Web/src/ui/settings.ts
++++ b/Web/src/ui/settings.ts
+@@ -299,6 +299,8 @@
+     row(labels.author, '香風基音 @KafuuKion'),
+     row(labels.photo, credit('© 香風基音 @KafuuKion', labels.photoLicense)),
+     row(text.ui.sections.styles, link('Unicode Toys', 'https://qaz.wtf/u/')),
++    row(text.ui.sections.choyen, link('yurafuca / rare25', 'https://github.com/yurafuca/5000choyen'),
++      link('ISC / Noto (SIL OFL 1.1)', './assets/choyen/NOTICE.txt')),
+     row(labels.kaomoji, link(credit('顔文字屋 / 顔文字館', 'MIT'), './assets/kaomoji/NOTICE.txt')),
+     row('OpenCC 1.4.1', link('Apache License 2.0', './OpenCC-LICENSE.txt')),
+     row('Unicode', link('Unicode License v3', './OpenCC-LICENSE.txt')),

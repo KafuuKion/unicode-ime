@@ -379,7 +379,7 @@ dialog::backdrop { display: none; }
 .sections.more-popup {
   position: absolute;
   z-index: 2;
-  inline-size: min(100%, clamp(168px, 48vw, 208px));
+  inline-size: min(100%, 300px);
   background: var(--glass-sheen), var(--dock-tint);
   box-shadow: var(--lift-dock), var(--glass-volume);
   opacity: 0;
@@ -1276,7 +1276,7 @@ select option { color: CanvasText; background: Canvas; }
   .navigation { --navigation-brand-space: 0px; }
   .navigation .brand { display: none; }
 }
-@media (min-width: 760px) and (max-height: 318px) {
+@media (min-width: 760px) and (max-height: 365px) {
   .navigation .nav-label.short { display: none; }
 }
 @media (max-width: 355px) {

@@ -8,6 +8,8 @@ const PREFIX = `unicode-ime-shell:${encodeURIComponent(SCOPE)}:`;
 const HAN_CACHE = `unicode-ime-han:${encodeURIComponent(SCOPE)}`;
 const KAOMOJI = ['./assets/kaomoji/page.js', './assets/kaomoji/library.json', './assets/kaomoji/library.css'];
 const NOTICE = './assets/kaomoji/NOTICE.txt';
+const CHOYEN = ['./assets/choyen/page.js', './assets/choyen/renderer.js', './assets/choyen/page.css',
+  './assets/choyen/hoshii.png', './assets/choyen/notobk-subset.otf', './assets/choyen/notoserifbk-subset.otf'];
 const ART = ['./assets/art/page.js', './assets/art/engine.js', './assets/art/art.css', './assets/art/sample.avif'];
 const DESIGN = ['./assets/designs/snowMiku/character.avif', './assets/designs/snowMiku/character.webp',
   './assets/designs/snowMiku/scenery.css', './assets/designs/snowMiku/scenery.js'];
@@ -55,6 +57,7 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
     .replace('/* __SHELL_ASSETS__ */[]', JSON.stringify(['./OpenCC-LICENSE.txt', NOTICE, './assets/main.js', './assets/core/hanConversionRoutes.js']))
     .replace('/* __DESIGN_ASSETS__ */{}', JSON.stringify({ snowMiku: DESIGN }))
     .replace('/* __KAOMOJI_FILES__ */[]', JSON.stringify(KAOMOJI))
+    .replace('/* __CHOYEN_FILES__ */[]', JSON.stringify(CHOYEN))
     .replace('/* __ART_FILES__ */[]', JSON.stringify(ART))
     .replace('/* __HAN_FILES__ */[]', JSON.stringify(HAN));
   new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, fetch, Request);
@@ -154,4 +157,18 @@ test('an uncached Han stage retries the network without storing an unvalidated r
   ]);
   assert.ok(!stores.has(HAN_CACHE));
   assert.ok(!stores.get(`${PREFIX}__BUILD_VERSION__`)!.has(request.url));
+});
+
+test('choyen fonts and graphics load independently, survive offline use and carry across upgrades', async () => {
+  const fresh = worker(ART);
+  await fresh.dispatch('install');
+  assert.ok(!fresh.added.some(file => file.url.includes('/choyen/')));
+  for (const file of CHOYEN) await fresh.dispatch('fetch', { url: at(file), method: 'GET', mode: 'cors' });
+  fresh.setOnline(false);
+  for (const file of CHOYEN) await fresh.dispatch('fetch', { url: at(file), method: 'GET', mode: 'cors' });
+  assert.equal(fresh.fetched.length, CHOYEN.length);
+  const update = worker(CHOYEN);
+  await update.dispatch('install');
+  assert.deepEqual(update.added.filter(file => file.url.includes('/choyen/')).map(file => file.url), CHOYEN.map(at));
+  assert.ok(!update.added.some(file => file.url.includes('/art/')));
 });

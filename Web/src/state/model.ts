@@ -5,7 +5,7 @@ import { restoreText, type RestoreSource } from '../core/restore.js';
 import { loadDraft, saveDraft } from './draft.js';
 import { loadPreferences, type Preferences } from './preferences.js';
 
-export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art';
+export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art'|'choyen';
 export interface Selection { readonly start: number; readonly end: number; readonly revision: number; }
 interface Snapshot { readonly text: string; readonly action: string; }
 export type HanDictionaryStatus = 'unloaded'|'checking'|'loading'|'failed';

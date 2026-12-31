@@ -299,6 +299,8 @@ function creditRows(text: Text): HTMLElement[] {
     row(labels.author, '香風基音 @KafuuKion'),
     row(labels.photo, credit('© 香風基音 @KafuuKion', labels.photoLicense)),
     row(text.ui.sections.styles, link('Unicode Toys', 'https://qaz.wtf/u/')),
+    row(text.ui.sections.choyen, link('yurafuca / rare25', 'https://github.com/yurafuca/5000choyen'),
+      link('ISC / Noto (SIL OFL 1.1)', './assets/choyen/NOTICE.txt')),
     row(labels.kaomoji, link(credit('顔文字屋 / 顔文字館', 'MIT'), './assets/kaomoji/NOTICE.txt')),
     row('OpenCC 1.4.1', link('Apache License 2.0', './OpenCC-LICENSE.txt')),
     row('Unicode', link('Unicode License v3', './OpenCC-LICENSE.txt')),

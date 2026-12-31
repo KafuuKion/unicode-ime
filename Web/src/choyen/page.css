@@ -1,0 +1,91 @@
+@font-face {
+  font-family: ChoyenSans;
+  src: url('./notobk-subset.otf') format('opentype');
+  font-weight: 900;
+}
+@font-face {
+  font-family: ChoyenSerif;
+  src: url('./notoserifbk-subset.otf') format('opentype');
+  font-weight: 900;
+}
+.choyen-open .main { --column: 1100px; gap: 22px; padding-block-end: 32px; }
+.choyen-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + 32px); }
+.choyen-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(324px, 30vw, 360px);
+  align-items: start;
+  gap: 22px;
+}
+.choyen-side { position: sticky; top: 20px; min-inline-size: 0; }
+.choyen-preview { padding: 16px 16px 0; }
+.choyen-stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 2.12;
+  border-radius: var(--radius-m);
+  background: white;
+  color: #51565d;
+  box-shadow: var(--recess);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.choyen-stage.transparent {
+  background: repeating-conic-gradient(#d8dce0 0 25%, #f5f6f7 0 50%) 0 / 24px 24px;
+}
+.choyen-stage.movable { cursor: ew-resize; touch-action: pan-y pinch-zoom; }
+.choyen-stage canvas { position: absolute; inline-size: 96%; block-size: 92%; object-fit: contain; }
+.choyen-stage p { text-align: center; padding: 12px; }
+.choyen-hint { color: var(--ink-2); text-align: center; font-size: 14px; margin: 12px 0 0; }
+.choyen-actions, .choyen-caption { display: flex; align-items: center; gap: 10px; }
+.choyen-actions { min-block-size: 74px; }
+.choyen-actions .icon-button { padding: 0; }
+.choyen-actions :disabled { opacity: .45; }
+.choyen-caption .choyen-position { inline-size: calc(8ch + 18px); min-block-size: 32px; }
+.choyen-position:disabled { opacity: .4; }
+.choyen-size { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.choyen-size { margin-inline-end: auto; padding-inline-start: 4px; }
+.choyen-controls { min-inline-size: 0; padding: 6px 18px; }
+.choyen-controls .field + .field { border-block-start: 1px solid var(--hairline); }
+.choyen-controls .field { padding-block: 12px; }
+.choyen-controls .field-label { font-weight: 500; }
+.choyen-controls .stacked > .text-field { inline-size: 100%; flex: none; min-block-size: 42px; font-size: 17px; }
+.choyen-controls .stacked .field-label::before {
+  content: "";
+  display: inline-block;
+  margin-inline-end: 8px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #8498ad 60%, #dee9ef);
+  box-shadow: inset 0 0 0 1px #293e5d55;
+}
+.choyen-controls .stacked:first-child .field-label::before { background: linear-gradient(#ff6941, #d00 55%, #750000); }
+.choyen-controls .segmented { flex: 0 0 60%; min-inline-size: 0; }
+.choyen-controls .segment { min-block-size: 34px; padding-inline: 4px; font-size: 14px; }
+.choyen-controls .slider:disabled { opacity: .4; }
+@media (max-width: 959px) {
+  .choyen-open .main { --column: 680px; }
+  .choyen-page { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .choyen-side { position: static; }
+  .choyen-stage { max-block-size: 32dvh; inline-size: 100%; }
+}
+@media (max-width: 759px) {
+  .choyen-open .main {
+    padding: calc(env(safe-area-inset-top) + 18px) 14px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + 24px);
+    gap: 15px;
+  }
+  .choyen-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + 18px); }
+  .choyen-open .page-title { font-size: clamp(23px, 7vw, 32px); }
+  .choyen-tools .pill-button, .choyen-actions .pill-button { font-size: 14px; min-block-size: 40px; white-space: nowrap; }
+  .choyen-tools .pill-button, .choyen-actions .prominent { padding-inline: 12px; }
+  .choyen-actions .icon-button { inline-size: 40px; block-size: 40px; }
+  .choyen-preview { padding: 10px 10px 0; }
+  .choyen-stage { border-radius: 14px; }
+  .choyen-size, .choyen-hint { font-size: 13px; }
+  .choyen-hint { margin-top: 8px; }
+  .choyen-controls { padding: 4px 14px; }
+  .choyen-controls .field { padding-block: 9px; gap: 7px; }
+  .choyen-actions { min-block-size: 60px; gap: 7px; }
+}
