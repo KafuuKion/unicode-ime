@@ -1,0 +1,61 @@
+PROJECT_STATUS.md
+  s_1ad282a67fc319::t_c2a756146f474a 3-9
+Web/public/service-worker.js
+  s_1ad282a67fc319::t_a7f1c02b17b93a 17,26
+Web/scripts/build.mjs
+  s_1ad282a67fc319::t_d349c928a85529 18,22,40-41,54-55,84-85,89,93,96,104,111-113
+Web/src/choyen/NOTICE.txt
+  s_1ad282a67fc319::t_56ca1487e2a45c 1-116
+Web/src/choyen/page.css
+  s_1ad282a67fc319::t_b777446f268e51 1-91
+Web/src/choyen/page.ts
+  s_1ad282a67fc319::t_e4e2bbbffef88c 1-220
+Web/src/choyen/renderer.ts
+  s_1ad282a67fc319::t_eb3b8a9989dc20 1-142
+Web/src/localization.ts
+  s_1ad282a67fc319::t_18d8c4123ba1dc 18-22,151-155,280-284
+Web/src/state/model.ts
+  s_1ad282a67fc319::t_1fae3df7059131 8
+Web/src/styles.css
+  s_1ad282a67fc319::t_185115e25436b5 382,1279
+Web/src/ui/app.ts
+  s_1ad282a67fc319::t_5ae248852911f1 3,93,116-121,210,218,375-379,385,415,465,488
+Web/src/ui/dom.ts
+  s_1ad282a67fc319::t_a64d829a27e16e 61
+Web/src/ui/navigation.ts
+  s_1ad282a67fc319::t_06614628677cf8 1,7,10,87-88
+Web/src/ui/settings.ts
+  s_1ad282a67fc319::t_2c76b105548390 302-303
+Web/src/ui/standalone.ts
+  s_1ad282a67fc319::t_149e98b0ff6e31 1-87
+Web/tests/choyen.test.ts
+  s_1ad282a67fc319::t_c6c885b9246f6f 1-66
+Web/tests/serviceWorker.test.ts
+  s_1ad282a67fc319::t_6927bbbbf5c300 11-12,60,161-174
+data/web-choyen-2026-12-31/README.md
+  s_1ad282a67fc319::t_3627249963ab0e 1-23
+data/web-choyen-2026-12-31/offset.md
+  s_1ad282a67fc319::t_ee53aaff5fa1f1 1-6
+data/web-choyen-2026-12-31/offset.sha256
+  s_1ad282a67fc319::t_2311e1bf72cc3a 1-19
+data/web-choyen-2026-12-31/shared.patch
+  s_1ad282a67fc319::t_6b67661730011b 1-92
+data/web-choyen-2026-12-31/standalone.sha256
+  s_1ad282a67fc319::t_26fe9d2d1f0661 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "4906d08fb0e317fda7af2bdfe4ed03a65cc29208",
+  "prompts": {},
+  "sessions": {
+    "s_1ad282a67fc319": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb75-e485-7850-b9da-41fa377f2f13",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
