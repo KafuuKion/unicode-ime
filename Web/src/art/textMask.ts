@@ -11,6 +11,13 @@ export interface MaskOptions {
   wrap: number;
 }
 
+export interface WrapInfo {
+  min: number;
+  max: number;
+  counts: number[];
+  widthLimited: boolean;
+}
+
 export interface TextMask {
   columns: number;
   rows: number;
@@ -155,7 +162,7 @@ async function sampler(glyphs: Set<string>, options: MaskOptions, height: number
   };
 }
 
-export async function textMask(text: string, options: MaskOptions, aspect: number, signal: AbortSignal): Promise<TextMask> {
+export async function textMask(text: string, options: MaskOptions, aspect: number, signal: AbortSignal, report?: (info: WrapInfo) => void): Promise<TextMask> {
   signal.throwIfAborted();
   const {font, weight, gap, wrap, style} = options;
   const valid = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
@@ -177,15 +184,11 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
   }
   const sample = sampled.size ? await sampler(sampled, options, height, aspect, checkpoint) : null;
   const cache = new Map<string, TextMask>();
-  const scratch = new Float32Array(MAX_ROWS * MAX_COLUMNS);
-  let columns = 1, rows = -1;
-  function nextLine() {
-    rows += lineHeight + 1;
-    if (rows > MAX_ROWS) throw new RangeError();
-  }
+  const maxLines = Math.floor((MAX_ROWS + 1) / (lineHeight + 1));
+  const tiles: TextMask[][] = [];
+  let totalWidth = 0;
   for (const line of lines) {
-    nextLine();
-    let x = 0, count = 0;
+    const row: TextMask[] = [];
     for (const glyph of line) {
       const pause = checkpoint();
       if (pause) await pause;
@@ -195,24 +198,59 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
         tile = style === 'outline' ? outline(source, multiplier) : source;
         cache.set(glyph, tile);
       }
-      if (wrap && (count === wrap || x + tile.columns > MAX_COLUMNS)) {
-        nextLine();
-        x = count = 0;
+      totalWidth += tile.columns;
+      if (tile.columns > MAX_COLUMNS || totalWidth > MAX_COLUMNS * maxLines) throw new RangeError();
+      row.push(tile);
+    }
+    tiles.push(row);
+  }
+
+  // Pack the exact rendered widths. The maximum is the longest run that fits with
+  // width-only wrapping. The minimum must also fit all lines within the row budget.
+  function pack(limit: number): TextMask[][] {
+    const result: TextMask[][] = [];
+    for (const line of tiles) {
+      let width = 0;
+      let row: TextMask[] = [];
+      for (const tile of line) {
+        if (row.length === limit || width + tile.columns > MAX_COLUMNS) {
+          result.push(row);
+          row = [];
+          width = 0;
+        }
+        row.push(tile);
+        width += tile.columns + gap;
       }
-      if (x + tile.columns > MAX_COLUMNS) throw new RangeError();
-      count++;
+      result.push(row);
+    }
+    return result;
+  }
+
+  const natural = pack(MAX_COLUMNS);
+  const widthLimited = natural.length > lines.length;
+  if (natural.length > maxLines || (!wrap && widthLimited)) throw new RangeError();
+  const max = Math.max(1, ...natural.map(line => line.length));
+  let min = 1, high = max;
+  while (min < high) {
+    const middle = Math.floor((min + high) / 2);
+    if (pack(middle).length > maxLines) min = middle + 1;
+    else high = middle;
+  }
+  const output = !wrap || wrap >= max ? natural : pack(Math.max(min, wrap));
+  const columns = Math.max(1, ...output.map(line =>
+    line.reduce((width, tile) => width + tile.columns + gap, -gap)));
+  const rows = output.length * (lineHeight + 1) - 1;
+  const coverage = new Float32Array(rows * columns);
+  for (const [index, line] of output.entries()) {
+    let x = 0;
+    for (const tile of line) {
       for (let y = 0; y < lineHeight; y++) {
         const start = y * tile.columns;
-        scratch.set(tile.coverage.subarray(start, start + tile.columns), (rows - lineHeight + y) * MAX_COLUMNS + x);
+        coverage.set(tile.coverage.subarray(start, start + tile.columns), (index * (lineHeight + 1) + y) * columns + x);
       }
-      x += tile.columns;
-      columns = Math.max(columns, x);
-      x += gap;
+      x += tile.columns + gap;
     }
   }
-  const coverage = new Float32Array(rows * columns);
-  for (let y = 0; y < rows; y++) {
-    coverage.set(scratch.subarray(y * MAX_COLUMNS, y * MAX_COLUMNS + columns), y * columns);
-  }
+  report?.({ min, max, widthLimited, counts:output.map(line => line.length) });
   return { columns, rows, coverage };
 }

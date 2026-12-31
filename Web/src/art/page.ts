@@ -282,6 +282,7 @@ export class ArtPage {
     this.dirty = this.textMode ? !!this.text.value.trim() : !!this.source;
     if (this.textMode) {
       const options = this.controls.textOptions;
+      if (!this.dirty) this.controls.reportWrap(null);
       this.text.style.fontFamily = options?.font ?? 'var(--mono)';
       this.text.style.fontWeight = options?.font ? String(options.weight) : '400';
     }
@@ -307,7 +308,9 @@ export class ArtPage {
         if (!options || (this.controls.sourceLocal && (!options.font || !isInstalled(options.font)))) {
           throw new ArtError('missingSourceFont');
         }
-        art = await convertText(this.text.value, settings, options, task.signal);
+        art = await convertText(this.text.value, settings, options, task.signal, info => {
+          if (!task.signal.aborted) this.controls.reportWrap(info);
+        });
       } else {
         if (!this.source) return;
         art = await convert(this.source.canvas, settings, task.signal);
@@ -322,6 +325,7 @@ export class ArtPage {
       } else this.controls.reportRows(art.rows);
     } catch (e) {
       if (task.signal.aborted) return;
+      if (this.textMode && e instanceof RangeError) this.controls.reportWrap(null);
       this.failed = e instanceof ArtError ? e : this.textMode && e instanceof RangeError ? new ArtError('textLimit') : 'failed';
     } finally {
       if (!task.signal.aborted) {

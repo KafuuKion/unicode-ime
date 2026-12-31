@@ -263,3 +263,8 @@
   .art-text-head { gap: 6px; margin-block-end: 10px; }
   .art-text-head textarea { min-block-size: 60px; font-size: 17px; padding: 7px 10px; }
 }
+.art-wrap .art-hint { padding-block: 0 10px; line-height: 1.5; }
+.art-characters > .art-hint { padding-block: 0 10px; border: 0; line-height: 1.5; }
+.art-characters .art-type .text-field { inline-size: 100%; }
+.art-characters .art-type .field-label { flex-shrink: 0; }
+.art-characters .art-type select { min-inline-size: 0; }

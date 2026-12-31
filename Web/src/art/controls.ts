@@ -3,6 +3,7 @@ import { disclosure, expand, resizeCards } from '../ui/motion.js';
 import { characterSet, MAX_COLUMNS, MAX_ROWS, type ArtSettings } from './engine.js';
 import { family, type Font } from './output.js';
 import type { TextOptions } from './textArt.js';
+import type { WrapInfo } from './textMask.js';
 import type { Labels } from './labels.js';
 
 export const sets = {
@@ -41,6 +42,10 @@ export class ArtControls {
   private values = initial();
   private textMode = false;
   private panel: Panel = 'layout';
+  private wrapInfo: WrapInfo | null = null;
+  private wrapControl?: (info: WrapInfo | null) => void;
+  private shapeOptions?: HTMLElement;
+  private fixedSize?: HTMLElement;
   private rowControl?: (value: number) => void;
   private readonly scheme = matchMedia('(prefers-color-scheme: dark)');
   private paper?: Segmented<Background>;
@@ -96,6 +101,11 @@ export class ArtControls {
     return this.values.preset === 'custom' ? this.values.custom : sets[this.values.preset];
   }
 
+  reportWrap(info: WrapInfo | null): void {
+    this.wrapInfo = info;
+    this.wrapControl?.(info);
+  }
+
   reportRows(rows: number): void {
     if (!this.values.lock) return;
     this.values.rows = Math.min(MAX_ROWS, rows);
@@ -112,6 +122,7 @@ export class ArtControls {
     this.labels = labels;
     const keys: Panel[] = ['layout', 'glyphs', this.textMode ? 'style' : 'tone'];
     const panels = keys.map(key => this[key]());
+    this.syncLettering();
     const activate = (key: Panel, animate = true): void => {
       if (animate && this.panel === key) return;
       this.panel = key;
@@ -134,7 +145,7 @@ export class ArtControls {
     const v = this.values, l = this.labels;
     const grid = element('div', 'art-dimensions');
     if (this.textMode) {
-      grid.append(this.number('gap',0,5),this.number('wrap',0,MAX_COLUMNS),element('p','art-hint',l.manualWrap));
+      grid.append(this.number('gap',0,5), this.number('wrap',0,MAX_COLUMNS));
       return grid;
     }
     const lock = input('checkbox', 'switch');
@@ -150,7 +161,7 @@ export class ArtControls {
   private layout(): HTMLElement {
     const v = this.values, l = this.labels;
     const body = element('div', 'art-pane');
-    body.append(this.dimensions(), this.fontControl(false));
+    body.append(this.dimensions());
     const color = this.inkPicker = input('color','art-ink-color');
     color.value = this.inkColor;
     color.addEventListener('input', () => { v.inkColor = color.value; this.changed(); });
@@ -203,6 +214,7 @@ export class ArtControls {
     name.addEventListener('input', () => {
       if (source) v.faceName = name.value;
       else v.name = name.value;
+      changed?.();
       this.changed();
     });
     select.addEventListener('change', () => {
@@ -223,8 +235,8 @@ export class ArtControls {
     const body = element('div','art-pane');
     const size = element('div','art-dimensions');
     size.append(this.number('weight',1,1000), this.number('height',7,64));
-    const options = disclosure(size);
-    const sync = () => expand(options,v.face !== 'pixel');
+    this.shapeOptions = disclosure(size);
+    this.fixedSize = element('p','art-hint',l.fixedSize);
     const shape = segmented(['solid','outline'] as const, value => {
       v.style = value;
       shape.select(value,true);
@@ -232,10 +244,16 @@ export class ArtControls {
     });
     shape.setLabels(l);
     shape.select(v.style,false);
-    body.append(this.fontControl(true,sync),options,this.segments(l.style,shape.root),
+    body.append(this.shapeOptions,this.fixedSize,this.segments(l.style,shape.root),
       this.resetPanel(l.resetStyle, lettering));
-    sync();
     return body;
+  }
+
+  private syncLettering(): void {
+    if (!this.textMode) return;
+    const fixed = this.values.face === 'pixel';
+    if (this.shapeOptions) expand(this.shapeOptions, !fixed);
+    if (this.fixedSize) this.fixedSize.hidden = !fixed;
   }
 
   private segments(name: string, controls: HTMLElement): HTMLElement {
@@ -267,6 +285,12 @@ export class ArtControls {
     }
     const count = element('span');
     const actual = element('code');
+    const showFont = () => {
+      actual.style.fontFamily = family(v.font,v.name) ?? '';
+    };
+    if (this.textMode) {
+      body.append(this.fontControl(true, () => this.syncLettering()), element('p','art-hint',l.faceHelp));
+    }
     const sample = element('div', 'art-alphabet');
     const title = element('div');
     title.append(element('span', '', l.effective), count);
@@ -296,7 +320,9 @@ export class ArtControls {
       });
     }
     update();
-    body.append(field(l.preset, preset), field(l.pool, pool, 'stacked'), field(l.extra, extra), field(l.exclude, exclude), sample);
+    showFont();
+    body.append(field(l.preset, preset), this.fontControl(false, showFont), element('p','art-hint',l.setHelp),
+      field(l.pool, pool, 'stacked'), field(l.extra, extra), field(l.exclude, exclude), sample);
     return body;
   }
 
@@ -345,6 +371,7 @@ export class ArtControls {
     };
     range.addEventListener('input', () => apply(range.valueAsNumber));
     box.addEventListener('input', () => {
+      if (key === 'wrap' && box.validity.rangeOverflow) box.value = box.max;
       if (box.value && box.validity.valid) apply(box.valueAsNumber);
     });
     box.addEventListener('change', () => {
@@ -352,12 +379,42 @@ export class ArtControls {
         range.value = box.value;
         apply(range.valueAsNumber);
       }
-      box.value = String(this.values[key]);
+      box.value = range.value;
     });
-    box.addEventListener('blur', () => { box.value = String(this.values[key]); });
+    box.addEventListener('blur', () => { box.value = range.value; });
     if (key === 'rows') this.rowControl = sync;
     sync(this.values[key]);
     row.append(label, range, box);
-    return row;
+    if (key !== 'wrap') return row;
+
+    const group = element('div','art-wrap');
+    const hint = element('p','art-hint');
+    hint.id = 'art-wrap-hint';
+    hint.setAttribute('aria-live','polite');
+    range.setAttribute('aria-describedby',hint.id);
+    box.setAttribute('aria-describedby',hint.id);
+    group.append(row,hint);
+    this.wrapControl = info => {
+      // Keep the requested limit for when the source grows again.
+      const minimum = info && (info.widthLimited || (this.values.wrap > 0 && info.min > 1)) ? info.min : 0;
+      range.min = box.min = String(minimum);
+      range.max = box.max = String(info?.max ?? MAX_COLUMNS);
+      range.disabled = box.disabled = !!info && info.min === info.max && info.widthLimited;
+      sync(this.values.wrap);
+      const l = this.labels;
+      const parts: string[] = [];
+      if (info) {
+        const counts = info.counts;
+        const list = counts.every(n => n === counts[0]) ? counts.slice(0,1) : counts;
+        const separator = l.listSeparator;
+        parts.push(l.lineCounts.replace('{lines}',String(counts.length)).replace('{counts}',list.join(separator)));
+        if (info.widthLimited) parts.push(l.limited);
+      }
+      if (info && info.min > 1) parts.push(l.minWrap.replace('{min}',String(info.min)));
+      if (minimum === 0) parts.push(l.manualWrap);
+      hint.textContent = parts.join(l.listSeparator === ', ' ? ' ' : '');
+    };
+    this.wrapControl(this.wrapInfo);
+    return group;
   }
 }

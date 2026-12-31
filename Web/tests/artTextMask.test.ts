@@ -87,3 +87,20 @@ test('canvas receives complete graphemes and the requested source family and wei
     else Reflect.deleteProperty(globalThis,'document');
   }
 });
+
+test('wrap limits follow the actual grid capacity, manual lines and source length',async () => {
+  const layout = async (text:string, wrap:number, gap=1) => {
+    let result;
+    await textMask(text, {...defaults,wrap,gap}, 1, new AbortController().signal, info=>{ result = info; });
+    return result;
+  };
+  assert.deepEqual(await layout('ABCD',12),{min:1,max:4,counts:[4],widthLimited:false});
+  assert.deepEqual(await layout('ABCD',2),{min:1,max:4,counts:[2,2],widthLimited:false});
+  assert.deepEqual(await layout('A\n\nBCD',0),{min:1,max:3,counts:[1,0,3],widthLimited:false});
+  assert.deepEqual(await layout('A'.repeat(65),100,0),{min:3,max:64,counts:[64,1],widthLimited:true});
+  assert.deepEqual(await layout('A'.repeat(65),20,0),{min:3,max:64,counts:[20,20,20,5],widthLimited:true});
+  const constrained = await render('A'.repeat(65),{wrap:1,gap:0});
+  assert.deepEqual([constrained.rows,constrained.columns],[175,15]);
+  assert.deepEqual(constrained,await render('A'.repeat(65),{wrap:3,gap:0}));
+  assert.deepEqual(await layout('A'.repeat(65),100,5),{min:3,max:32,counts:[32,32,1],widthLimited:true});
+});
