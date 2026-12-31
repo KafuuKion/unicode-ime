@@ -1,0 +1,19 @@
+Web/src/localization.ts
+  s_1934a83848e07c::t_3528aa0c7ac75b 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "7865164f4ac95375340346aa2c9a17b6c425161c",
+  "prompts": {},
+  "sessions": {
+    "s_1934a83848e07c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb6e-686d-7221-820a-6564fa0d4090",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
