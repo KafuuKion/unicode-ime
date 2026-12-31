@@ -1,0 +1,31 @@
+Web/src/art/art.css
+  s_1934a83848e07c::t_041bb793f8bda4 266-270
+Web/src/art/controls.ts
+  s_1934a83848e07c::t_03cad5a96a7d7d 6,45-48,104-108,125,148,164,217,238-239,247,252-258,288-293,323-325,374,382,384,388-418
+Web/src/art/labels.ts
+  s_1934a83848e07c::t_63350ea4e9cdbe 6-11,19,41-46,54,75-80,88
+Web/src/art/page.ts
+  s_1934a83848e07c::t_c3d0e87c9e50da 285,311-313,328
+Web/src/art/textArt.ts
+  s_1934a83848e07c::t_927d458ba69dfe 2,27,29
+Web/src/art/textMask.ts
+  s_1934a83848e07c::t_64833eee18e0cd 14-20,165,187-189,191,201-222,224-246,249,251,254
+Web/tests/artTextMask.test.ts
+  s_1934a83848e07c::t_fe854e70f83ee8 90-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "0d259c159c5591088613ad30a8e2c255ba7318e4",
+  "prompts": {},
+  "sessions": {
+    "s_1934a83848e07c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb6e-686d-7221-820a-6564fa0d4090",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
