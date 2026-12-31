@@ -301,7 +301,7 @@ const zhHans: Messages = {
     artLoading:'正在加载字符画…',artError:'字符画页面加载失败。',retry:'重试',more:'更多',
     choyenLoading:'正在加载5000兆円…',choyenError:'5000兆円加载失败。',
     sections:{styles:'文本样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',typesetting:'文字排版',art:'字符画',choyen:'5000兆円'},
-    mobileSections:{styles:'样式',transformations:'转换',escapes:'编码/解码',kaomoji:'颜文字',typesetting:'文字排版',art:'字符画',choyen:'5000兆円'},
+    mobileSections:{styles:'样式',transformations:'转换',escapes:'编解码',kaomoji:'颜文字',typesetting:'文字排版',art:'字符画',choyen:'5000兆円'},
     applicationSections:'应用程序分区',input:'输入',unicodeInput:'Unicode 输入',scrollBottom:'滚动到底部',
     readClipboard:'读取剪贴板',pasteOrDrop:'可粘贴或拖入文本',textPasted:'已粘贴文本。',textDropped:'已拖入文本。',
     settings:'设置',theme:'主题样式',themeSystem:'系统',themeLight:'浅色',themeDark:'深色',design:'界面风格',designLiquidGlass:'液态玻璃',designSnowMiku:'雪ミク',language:'语言',
