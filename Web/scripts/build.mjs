@@ -15,11 +15,12 @@ const serviceWorkerSource=await readFile('public/service-worker.js','utf8');
 const marker='__BUILD_VERSION__';
 const designMarker='/* __DESIGN_ASSETS__ */{}';
 const kaomojiMarker='/* __KAOMOJI_FILES__ */[]';
+const typesettingMarker='/* __TYPESETTING_FILES__ */[]';
 const choyenMarker='/* __CHOYEN_FILES__ */[]';
 const artMarker='/* __ART_FILES__ */[]';
 const hanMarker='/* __HAN_FILES__ */[]';
 const shellMarker='/* __SHELL_ASSETS__ */[]';
-for (const required of [marker, designMarker, kaomojiMarker, artMarker, choyenMarker, hanMarker, shellMarker]) {
+for (const required of [marker, designMarker, kaomojiMarker, artMarker, choyenMarker, typesettingMarker, hanMarker, shellMarker]) {
   if (!serviceWorkerSource.includes(required)) throw new Error(`Missing ${required} in public/service-worker.js`);
 }
 let html=await readFile('index.html','utf8');
@@ -37,6 +38,7 @@ deepStrictEqual(webRoutes, routes, 'Web and Swift Han routes differ. Run scripts
 const { stageFiles } = routes;
 const hanDestination = join(out, 'assets/core/han');
 const kaomoji = join(out, 'assets/kaomoji');
+const typesetting = join(out, 'assets/typesetting');
 const choyen = join(out, 'assets/choyen');
 const lettering = join(choyen, 'hoshii.png');
 const artPage = join(out, 'assets/art');
@@ -53,6 +55,7 @@ await Promise.all([
   cp('src/kaomoji/library.css', join(kaomoji, 'library.css')),
   ...['page.css', 'NOTICE.txt', 'hoshii.png', 'notobk-subset.otf', 'notoserifbk-subset.otf']
     .map(name => cp(join('src/choyen', name), join(choyen, name))),
+  cp('src/typesetting/page.css', join(typesetting, 'page.css')),
   cp('src/art/art.css', join(artPage, 'art.css')),
   cp('src/art/sample.avif', sample),
   writeFile(`${out}/index.html`,html),
@@ -83,16 +86,18 @@ const kaomojiNotice=url(join(kaomoji, 'NOTICE.txt'));
 const kaomojiFiles=(await files(kaomoji)).map(url).filter(file=>file!==kaomojiNotice).sort();
 const choyenNotice=url(join(choyen, 'NOTICE.txt'));
 const choyenFiles=(await files(choyen)).map(url).filter(file=>file!==choyenNotice).sort();
+const typesettingFiles=(await files(typesetting)).map(url).sort();
 const artFiles=(await files(artPage)).map(url).sort();
 const designs={};
 for(const id of await readdir(`${out}/assets/designs`))designs[id]=(await files(`${out}/assets/designs/${id}`)).map(url).sort();
-const optionalFiles=new Set([...kaomojiFiles,...artFiles,...choyenFiles,...Object.values(designs).flat()]);
+const optionalFiles=new Set([...kaomojiFiles,...artFiles,...typesettingFiles,...choyenFiles,...Object.values(designs).flat()]);
 const hanFiles = Object.values(stageFiles).map(name => url(join(hanDestination, name))).sort();
 const emitted=(await files(`${out}/assets`)).filter(path=>path.endsWith('.js')).map(url);
 const shellModules=emitted.filter(path=>!optionalFiles.has(path)).sort();
 const shellAssets = [...Object.keys(shellFiles).map(name => `./${name}`), kaomojiNotice, choyenNotice, ...shellModules];
 const serviceWorker=serviceWorkerSource.replaceAll(marker,deploymentVersion)
   .replace(kaomojiMarker,JSON.stringify(kaomojiFiles))
+  .replace(typesettingMarker,JSON.stringify(typesettingFiles))
   .replace(choyenMarker,JSON.stringify(choyenFiles))
   .replace(artMarker,JSON.stringify(artFiles))
   .replace(designMarker,JSON.stringify(designs)).replace(hanMarker,JSON.stringify(hanFiles))
@@ -101,7 +106,7 @@ if(serviceWorker.includes(marker))throw new Error(`Failed to replace ${marker} i
 await writeFile(`${out}/service-worker.js`,serviceWorker);
 for(const path of shellModules){
   const source=await readFile(join(out,path),'utf8');
-  if(/(?:from|import)\s*['"][^'"]*\/(?:designs|kaomoji|art|choyen)\//.test(source))throw new Error(`${path} imports an optional feature statically; use import()`);
+  if(/(?:from|import)\s*['"][^'"]*\/(?:designs|kaomoji|art|choyen|typesetting)\//.test(source))throw new Error(`${path} imports an optional feature statically; use import()`);
 }
 // The only licensed public photo is this reduced and credited character-art sample.
 // The local edition’s theme images and sweet balloons must stay out of the public site.

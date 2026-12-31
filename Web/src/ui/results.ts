@@ -94,6 +94,10 @@ export class ResultSurface {
       else this.output.removeAttribute('lang');
     }
     if (!result.output) this.output.dataset.empty = draft ? ui.emptyResult : ui.noInput;
+    this.output.classList.toggle('typeset', Boolean(result.layout));
+    this.output.classList.toggle('banner-text', result.layout?.banner ?? false);
+    this.output.classList.toggle('box-drawing', result.layout?.compact ?? false);
+    this.output.style.fontFamily = result.layout?.font ?? '';
     setText(this.output, result.output);
     const unusable = !result.output || Boolean(result.error);
     this.setDisabled('copy', unusable);

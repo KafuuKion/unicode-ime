@@ -7,7 +7,7 @@ const PRIMARY_SECTIONS = ['styles', 'transformations', 'escapes'] as const;
 const MORE_SECTIONS = standaloneSections;
 const ALL_SECTIONS = [...PRIMARY_SECTIONS, ...MORE_SECTIONS] as const;
 const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji'>, IconName> = {
-  styles: 'style', transformations: 'transform', escapes: 'code', art: 'art', choyen: 'yen',
+  styles: 'style', transformations: 'transform', escapes: 'code', typesetting: 'typesetting', art: 'art', choyen: 'yen',
 };
 
 interface NavEntry {

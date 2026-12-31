@@ -5,7 +5,7 @@ import { restoreText, type RestoreSource } from '../core/restore.js';
 import { loadDraft, saveDraft } from './draft.js';
 import { loadPreferences, type Preferences } from './preferences.js';
 
-export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art'|'choyen';
+export type SectionId = 'styles'|'transformations'|'escapes'|'kaomoji'|'art'|'choyen'|'typesetting';
 export interface Selection { readonly start: number; readonly end: number; readonly revision: number; }
 interface Snapshot { readonly text: string; readonly action: string; }
 export type HanDictionaryStatus = 'unloaded'|'checking'|'loading'|'failed';
@@ -56,7 +56,7 @@ export class AppModel {
   }
 
   rememberStyle(output: string, replacing = false): void {
-    if (this.restoring || !(this.activeSection === 'styles' || (this.activeSection === 'transformations' &&
+    if (this.restoring || !(this.activeSection === 'styles' || this.activeSection === 'typesetting' || (this.activeSection === 'transformations' &&
       ['fixedOverlay', 'zalgo', 'fullwidth'].includes(this.selectedTransformation)))) return;
     const target = this.target();
     if (output === target.text) return;

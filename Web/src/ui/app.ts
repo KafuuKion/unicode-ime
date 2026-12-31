@@ -11,7 +11,7 @@ import { LayoutSync, trackScrollEdge } from './layout.js';
 import { PageFade } from './motion.js';
 import { SectionNavigation } from './navigation.js';
 import { Toast, UpdateController } from './notices.js';
-import { computeResult } from './result.js';
+import { computeResult, type Result } from './result.js';
 import { FullResult, ResultSurface } from './results.js';
 import { SettingsPanel } from './settings.js';
 
@@ -114,6 +114,9 @@ export class UnicodeImeApp implements CatalogHost {
     // Hosts read `text` through getters so a locale change is visible to every view.
     const host = this;
     this.standalone = standaloneSections.map(id => new StandaloneView(id, {
+      model: this.model,
+      save: () => this.save(),
+      update: () => this.update(),
       get text() { return host.text; },
       get locale() { return host.locale; },
       toast: (text, error) => this.toast.show(text, error),
@@ -240,7 +243,7 @@ export class UnicodeImeApp implements CatalogHost {
       else if (!location.hash) this.setSection(this.editorSection, false);
     });
     document.addEventListener('paste', event => {
-      if (isStandalone(this.model.activeSection) || isEditableTarget(event.target)) return;
+      if (!this.hasEditor || isEditableTarget(event.target)) return;
       const value = event.clipboardData?.getData('text/plain');
       if (value === undefined) return;
       event.preventDefault();
@@ -368,6 +371,19 @@ export class UnicodeImeApp implements CatalogHost {
       this.toast.show(this.text.ui.textDropped);
     });
   }
+  private get hasEditor(): boolean {
+    const section = this.model.activeSection;
+    return section === 'typesetting' || !isStandalone(section);
+  }
+
+  private get layoutView(): StandaloneView {
+    return this.standalone.find(view => view.id === 'typesetting')!;
+  }
+
+  private currentResult(): Result | undefined {
+    return this.model.activeSection === 'typesetting' ? this.layoutView.result() : computeResult(this.model, this.locale);
+  }
+
   /** Re-renders everything derived from the model. Cheap enough to run on every keystroke. */
   update(): void {
     const section = this.model.activeSection;
@@ -375,27 +391,41 @@ export class UnicodeImeApp implements CatalogHost {
       this.root.classList.toggle('browsing', section === 'kaomoji');
       this.root.classList.toggle('art-open', section === 'art');
       this.root.classList.toggle('choyen-open', section === 'choyen');
-      this.editor.hidden = this.catalog.hidden = this.dock.hidden = this.toolbar.hidden = isStandalone(section);
+      this.root.classList.toggle('typesetting-open', section === 'typesetting');
+      this.editor.hidden = this.toolbar.hidden = !this.hasEditor;
+      this.catalog.hidden = this.dock.hidden = isStandalone(section);
+      if (section !== 'typesetting' && this.dock.parentElement !== this.main) this.catalog.after(this.dock);
       for (const view of this.standalone) view.show(view.id === section);
       const animate = this.shownSection !== null;
       this.shownSection = section;
       this.title.textContent = this.text.ui.sections[section];
       this.sections.setCurrent(section, animate);
     }
-    if (isStandalone(section)) return;
-    let view = this.views.get(section);
-    if (!view) {
-      view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new CodecsView(this);
-      this.views.set(section, view);
+    if (!this.hasEditor) return;
+    if (section === 'typesetting') {
+      // Retain the same output surface, actions and full-result transition in the layout workspace.
+      const preview = this.layoutView.preview;
+      if (preview && this.dock.parentElement !== preview) {
+        preview.append(this.dock);
+        this.dock.hidden = false;
+      }
+    } else {
+      let view = this.views.get(section);
+      if (!view) {
+        view = section === 'styles' ? new StylesView(this) : section === 'transformations' ? new TransformationsView(this) : new CodecsView(this);
+        this.views.set(section, view);
+      }
+      if (this.catalog.firstElementChild !== view.root) {
+        this.catalog.replaceChildren(view.root);
+        this.scenery?.decorate(view.root);
+      }
+      view.update();
     }
-    if (this.catalog.firstElementChild !== view.root) {
-      this.catalog.replaceChildren(view.root);
-      this.scenery?.decorate(view.root);
+    const result = this.currentResult();
+    if (result) {
+      this.dockSurface.render(result, this.text, this.model.draft);
+      if (this.full.isOpen) this.full.surface.render(result, this.text, this.model.draft);
     }
-    view.update();
-    const result = computeResult(this.model, this.locale);
-    this.dockSurface.render(result, this.text, this.model.draft);
-    if (this.full.isOpen) this.full.surface.render(result, this.text, this.model.draft);
     const canUndo = this.model.canUndo;
     const canRedo = this.model.canRedo;
     if (this.undoButton.disabled === canUndo) this.undoButton.disabled = !canUndo;
@@ -417,7 +447,10 @@ export class UnicodeImeApp implements CatalogHost {
     this.dock.classList.toggle('concealed', result);
     this.settingsTrigger.setAttribute('aria-expanded', String(settings));
     this.root.classList.toggle('overlay-open', panel || result);
-    if (result && !isStandalone(this.model.activeSection)) this.full.surface.render(computeResult(this.model, this.locale), this.text, this.model.draft);
+    if (result && this.hasEditor) {
+      const value = this.currentResult();
+      if (value) this.full.surface.render(value, this.text, this.model.draft);
+    }
   }
 
   private setSection(section: SectionId, updateUrl = true): void {
@@ -562,7 +595,7 @@ export class UnicodeImeApp implements CatalogHost {
       }
       if (containTab(event, [this.navigation, this.toolbar, overlay])) return;
     }
-    if (isStandalone(this.model.activeSection) || !(event.metaKey || event.ctrlKey)) return;
+    if (!this.hasEditor || !(event.metaKey || event.ctrlKey)) return;
     if (event.target !== this.textarea && isEditableTarget(event.target)) return;
     const key = event.key.toLowerCase();
     if (key === 'z') {
@@ -577,8 +610,8 @@ export class UnicodeImeApp implements CatalogHost {
 
   private async copyResult(): Promise<void> {
     this.model.commitDraft();
-    const result = computeResult(this.model, this.locale);
-    if (!result.output || result.error) return;
+    const result = this.currentResult();
+    if (!result?.output || result.error) return;
     this.model.rememberStyle(result.output);
     try {
       await navigator.clipboard.writeText(result.output);
@@ -589,8 +622,8 @@ export class UnicodeImeApp implements CatalogHost {
   }
 
   private replaceResult(): void {
-    const result = computeResult(this.model, this.locale);
-    if (!result.output || result.error) return;
+    const result = this.currentResult();
+    if (!result?.output || result.error) return;
     this.model.rememberStyle(result.output, true);
     this.model.replaceTarget(result.output, 'Replace Input');
     this.syncText();

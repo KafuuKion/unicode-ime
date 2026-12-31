@@ -15,6 +15,7 @@ const hanUrls=new Set(HAN_FILES.map(file=>new URL(file,SCOPE).href));
 const DESIGNS=/* __DESIGN_ASSETS__ */{};
 const KAOMOJI_FILES=/* __KAOMOJI_FILES__ */[];
 const CHOYEN_FILES=/* __CHOYEN_FILES__ */[];
+const TYPESETTING_FILES=/* __TYPESETTING_FILES__ */[];
 const ART_FILES=/* __ART_FILES__ */[];
 const isImage=file=>/\.(?:avif|webp|png|jpe?g)$/i.test(file);
 // Whatever a version caches is asked of the server again, never taken from the HTTP cache as it stands: a server
@@ -23,7 +24,7 @@ const isImage=file=>/\.(?:avif|webp|png|jpe?g)$/i.test(file);
 const fresh=file=>new Request(file,{cache:'no-cache'});
 async function carryOptionalFiles(cache){
   const previous=(await caches.keys()).filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE);
-  for(const files of [...Object.values(DESIGNS),KAOMOJI_FILES,ART_FILES,CHOYEN_FILES]){
+  for(const files of [...Object.values(DESIGNS),KAOMOJI_FILES,ART_FILES,CHOYEN_FILES,TYPESETTING_FILES]){
     for(const key of previous){
       const old=await caches.open(key);
       const held=await Promise.all(files.map(file=>old.match(file)));

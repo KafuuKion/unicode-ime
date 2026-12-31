@@ -2,6 +2,14 @@
 
 更新日期为2026-12-31（GMT+8）。
 
+## Web文字排版
+
+12月31日将「文字边框」从「转换」移至独立的[文字排版页](Web/src/typesetting/page.ts)，网址片段为`#typesetting`。参考[echo-sd](https://github.com/fumiyas/home-commands/blob/master/echo-sd)的文字边框，默认使用sans-serif，每行12个全角字宽，填0关闭自动折行。桌面侧栏直达，手机在「更多」内。页面按需加载，复用原有输入、选区、撤销重做、复制、替换、完整结果和最近一次还原。与其他编辑页共用草稿，已有边框偏好继续生效。切页保留本次排版设置，重载后从文字边框开始。
+
+- [边框与竖排](Web/src/core/frame.ts)共用字宽测量和换列逻辑。单独竖排可选列方向、对齐、间距及标点转换。[段落对齐和标题分隔线](Web/src/typesetting/flow.ts)分别支持折行、缩进、空行，以及自定义字符、位置和目标宽度。
+- [文字造型](Web/src/typesetting/shapes.ts)支持心形、阶梯、菱形、三角形和波浪，可重复填充，长文继续排到下一组。[大型横幅](Web/src/typesetting/banner.ts)支持实心、轮廓、自定义填充、字间距与折行。95个可打印ASCII字符使用原创点阵，混有其他字符时使用14行网格，并在浏览器中采样本机字形。
+- 公开构建、类型检查、171项Web测试及7,064组词库搜索词校验通过。内置浏览器核对1280px、390px及320px宽度、六个入口、五种造型、横幅中英文实测、完整结果、剪贴板、替换与撤销、切页恢复、手机「更多」及PWA升级。用例见[排版](Web/tests/typesetting.test.ts)、[造型](Web/tests/typesetting-shapes.test.ts)、[横幅](Web/tests/typesetting-banner.test.ts)及[边框](Web/tests/frame.test.ts)。
+
 ## Web 5000兆円
 
 12月31日接入[5000兆円生成器](Web/src/choyen/page.ts)，网址片段为`#choyen`，手机通过「更多」进入。首次打开和恢复示例默认透明背景，保留白底选项。下行横向位置按两行实际字形边界扩展，支持滑杆、拖动和直接输入正负整数。手填超出滑杆范围时，滑杆同步扩展。保留原图下行、PNG保存和新标签页打开。

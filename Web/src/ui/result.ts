@@ -1,4 +1,4 @@
-// Pure result computation shared by the catalog previews, the results dock, and Full Result.
+// Result computation shared by the catalog previews, the results dock, and Full Result.
 import { COMBINING_EFFECTS } from '../core/combining.js';
 import { applyCodec } from '../core/codecs.js';
 import type { HanRegion } from '../core/han.js';
@@ -11,6 +11,7 @@ import { conversionErrorMessage, escapeIssueMessage, messages, type LocaleId } f
 import type { AppModel, HanDictionaryStatus } from '../state/model.js';
 
 export interface Result {
+  readonly layout?: { font: string; compact: boolean; banner: boolean };
   readonly output: string;
   /** Name of the operation that produced the output, e.g. "Sans Bold" or "Encode". */
   readonly operation: string;

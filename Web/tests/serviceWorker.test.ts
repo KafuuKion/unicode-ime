@@ -8,6 +8,7 @@ const PREFIX = `unicode-ime-shell:${encodeURIComponent(SCOPE)}:`;
 const HAN_CACHE = `unicode-ime-han:${encodeURIComponent(SCOPE)}`;
 const KAOMOJI = ['./assets/kaomoji/page.js', './assets/kaomoji/library.json', './assets/kaomoji/library.css'];
 const NOTICE = './assets/kaomoji/NOTICE.txt';
+const TYPESETTING = ['./assets/typesetting/page.js', './assets/typesetting/page.css', './assets/typesetting/layout.js'];
 const CHOYEN = ['./assets/choyen/page.js', './assets/choyen/renderer.js', './assets/choyen/page.css',
   './assets/choyen/hoshii.png', './assets/choyen/notobk-subset.otf', './assets/choyen/notoserifbk-subset.otf'];
 const ART = ['./assets/art/page.js', './assets/art/engine.js', './assets/art/art.css', './assets/art/sample.avif'];
@@ -57,6 +58,7 @@ function worker(held: readonly string[], heldHan: readonly string[] = []) {
     .replace('/* __SHELL_ASSETS__ */[]', JSON.stringify(['./OpenCC-LICENSE.txt', NOTICE, './assets/main.js', './assets/core/hanConversionRoutes.js']))
     .replace('/* __DESIGN_ASSETS__ */{}', JSON.stringify({ snowMiku: DESIGN }))
     .replace('/* __KAOMOJI_FILES__ */[]', JSON.stringify(KAOMOJI))
+    .replace('/* __TYPESETTING_FILES__ */[]', JSON.stringify(TYPESETTING))
     .replace('/* __CHOYEN_FILES__ */[]', JSON.stringify(CHOYEN))
     .replace('/* __ART_FILES__ */[]', JSON.stringify(ART))
     .replace('/* __HAN_FILES__ */[]', JSON.stringify(HAN));
@@ -171,4 +173,14 @@ test('choyen fonts and graphics load independently, survive offline use and carr
   await update.dispatch('install');
   assert.deepEqual(update.added.filter(file => file.url.includes('/choyen/')).map(file => file.url), CHOYEN.map(at));
   assert.ok(!update.added.some(file => file.url.includes('/art/')));
+});
+
+test('text layout is optional and carries its modules across updates after first use', async () => {
+  const fresh = worker(ART);
+  await fresh.dispatch('install');
+  assert.ok(!fresh.added.some(file => file.url.includes('/typesetting/')));
+  const update = worker([TYPESETTING[0]!]);
+  await update.dispatch('install');
+  assert.deepEqual(update.added.filter(file => file.url.includes('/typesetting/')).map(file=>file.url), TYPESETTING.map(at));
+  assert.ok(!update.added.some(file=>file.url.includes('/art/')));
 });

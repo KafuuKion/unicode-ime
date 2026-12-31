@@ -1,8 +1,11 @@
+import type { AppModel } from '../state/model.js';
+import type { Result } from './result.js';
 import type { LocaleId, messages } from '../localization.js';
 import { button, element } from './dom.js';
 
 const modules = {
   kaomoji: () => import('../kaomoji/page.js'),
+  typesetting: () => import('../typesetting/page.js'),
   art: () => import('../art/page.js'),
   choyen: () => import('../choyen/page.js'),
 };
@@ -18,7 +21,15 @@ export function sectionFromHash(hash: string): StandaloneSection | null {
   return hash.startsWith('#') && isStandalone(id) ? id : null;
 }
 
+export interface EditorHost {
+  readonly model: AppModel;
+  save(): void;
+  update(): void;
+}
+
 interface Page {
+  readonly layoutPreview?: HTMLElement;
+  layoutResult?(): Result;
   localize(locale: LocaleId): void;
   setActive?(active: boolean): void;
   toStart?(): void;
@@ -34,7 +45,7 @@ export class StandaloneView {
   private state: 'idle' | 'loading' | 'failed' | 'ready' = 'idle';
   private page?: Page;
 
-  constructor(readonly id: StandaloneSection, private readonly host: {
+  constructor(readonly id: StandaloneSection, private readonly host: EditorHost & {
     readonly locale: LocaleId;
     readonly text: ReturnType<typeof messages>;
     toast(text: string, error?: boolean): void;
@@ -54,6 +65,9 @@ export class StandaloneView {
     if (active && this.state === 'idle') void this.load();
   }
 
+  get preview(): HTMLElement | undefined { return this.page?.layoutPreview; }
+  result(): Result | undefined { return this.page?.layoutResult?.(); }
+
   toStart(): void { this.page?.toStart?.(); }
 
   localize(): void {
@@ -70,13 +84,14 @@ export class StandaloneView {
     this.root.replaceChildren(this.status);
     try {
       const { mount } = await modules[this.id]();
-      const page: Page = await mount(this.root, this.tools, (text, error) => this.host.toast(text, error));
+      const page: Page = await mount(this.root, this.tools, (text, error) => this.host.toast(text, error), this.host);
       this.status.remove();
       page.localize(this.host.locale);
       page.setActive?.(this.active);
       if (this.id === 'kaomoji') this.host.decorate(this.root);
       this.page = page;
       this.state = 'ready';
+      if (this.active && page.layoutPreview) this.host.update();
     } catch {
       this.tools.replaceChildren();
       this.state = 'failed';

@@ -1,0 +1,111 @@
+.typesetting-tools:empty { display: none; }
+.typesetting-open .main { --column: 1080px; gap: 20px; padding-block-end: 40px; }
+.typesetting-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + 28px); }
+.typesetting-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 362px);
+  gap: 20px;
+  align-items: start;
+}
+.layout-modes {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 4px;
+  padding: 6px;
+}
+.layout-mode {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 50px;
+  border-radius: var(--radius-m);
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 160ms, color 160ms;
+}
+.layout-mode .icon { inline-size: 21px; block-size: 21px; }
+.layout-mode:hover { background: var(--fill-hover); }
+.layout-mode[aria-pressed="true"] { background: var(--tint-fill); color: var(--tint); box-shadow: var(--bead-volume); }
+.layout-preview { position: sticky; top: 20px; min-inline-size: 0; }
+.layout-preview .result-dock, .typesetting-open.keyboard-open .layout-preview .result-dock {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  transform: none;
+  max-block-size: none;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  grid-template-areas: "head" "messages" "output" "actions";
+}
+.layout-preview .result-head { padding: 16px 20px; }
+.layout-preview .result-actions { justify-content: flex-end; padding: 6px 14px 14px; gap: 9px; }
+.layout-preview .result-output {
+  min-block-size: clamp(150px, 26dvh, 240px);
+  max-block-size: max(180px, calc(100dvh - 210px));
+  padding: 20px;
+  border-radius: 0;
+}
+.result-output.typeset {
+  white-space: pre;
+  overflow-wrap: normal;
+  font-size: 18px;
+  line-height: 1.25;
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+.result-output.box-drawing { line-height: 1; }
+.frame-controls .stacked > .text-field { flex: none; inline-size: 100%; outline-offset: -2px; }
+.frame-controls .row-detail { margin: 0; padding-block: 0 10px; }
+.layout-preview .result-output.typeset {
+  display: grid;
+  justify-content: safe center;
+  grid-template-columns: max-content;
+}
+.result-output.banner-text { font-size: 12px; line-height: 1; }
+.layout-settings { min-inline-size: 0; padding: 6px 18px 16px; }
+.layout-settings .controls-body { grid-template-columns: minmax(0, 1fr); }
+.layout-settings .field { gap: 8px; min-inline-size: 0; }
+.layout-settings .field + .field, .layout-settings .disclosure + .field {
+  border-block-start: 1px solid var(--hairline);
+}
+.layout-settings .field-label { overflow-wrap: anywhere; }
+.layout-settings .layout-char .text-field { flex: 0 0 5em; text-align: center; }
+.layout-settings .pill-button { margin-block-start: 8px; }
+@media (max-width: 980px) {
+  .typesetting-open .main { --column: 720px; }
+  .typesetting-page { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .layout-mode { flex-direction: column; gap: 4px; min-block-size: 58px; font-size: 13px; }
+  .layout-preview { position: static; }
+  .layout-preview .result-output, .typesetting-open.keyboard-open .layout-preview .result-output {
+    min-block-size: 118px;
+    max-block-size: max(180px, 54dvh);
+    padding: 14px 16px;
+  }
+}
+@media (max-width: 759px) {
+  .typesetting-open .main {
+    gap: 14px;
+    padding: calc(env(safe-area-inset-top) + 20px) 12px calc(var(--mobile-shelf-height) + max(10px, env(safe-area-inset-bottom)) + 24px);
+  }
+  .typesetting-open .page-title { font-size: 26px; max-inline-size: calc(100% - 144px); }
+  .typesetting-open .editor-input { block-size: 88px; padding-block: 8px; }
+  .typesetting-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + var(--mobile-shelf-height) + 20px); }
+  .layout-preview .result-actions { gap: 6px; padding: 4px 10px 10px; }
+  .layout-preview .result-head { padding: 12px 16px; }
+
+}
+@media (max-width: 599px) {
+  .layout-modes { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .layout-mode { flex-direction: row; min-block-size: 42px; gap: 5px; }
+  .layout-mode .icon { inline-size: 17px; block-size: 17px; }
+}
+@media (max-width: 365px) {
+  .layout-mode { flex-direction: column; min-block-size: 51px; font-size: 12px; }
+  .typesetting-open .page-title { font-size: 22px; }
+}
+@media (forced-colors: active) {
+  .layout-mode[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}

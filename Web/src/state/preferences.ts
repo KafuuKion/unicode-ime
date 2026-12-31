@@ -1,3 +1,4 @@
+import { FRAME_FONTS, FRAME_STYLES, MAX_WRAP, type FrameOptions } from '../core/frame.js';
 import type { DakutenCategory } from '../core/dakuten.js';
 import { isEmojiCarrier, type CodecOptions } from '../core/codecs.js';
 import { supportsRegionalTerms, type HanRegion } from '../core/han.js';
@@ -11,7 +12,7 @@ export type ThemePreference = 'system'|'light'|'dark';
 export type AppearanceStyle = 'liquidGlass'|'snowMiku';
 export const APPEARANCE_STYLES: readonly AppearanceStyle[] = ['liquidGlass','snowMiku'];
 
-export interface Preferences extends CodecOptions {
+export interface Preferences extends CodecOptions, FrameOptions {
   locale: LocaleId;
   theme: ThemePreference;
   appearance: AppearanceStyle;
@@ -43,6 +44,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dakutenCategories:['lettersKanaHanNumbers','punctuationAndSymbols','emoji'],
   hanFrom:'cn', hanTo:'tw', hanRegionalTerms:false, fileLimitMiB:1,
   blurRadiusPx:14,
+  frameStyle:'burst', frameFont:'sans-serif', frameCustomFont:'', frameWrap:12,
+  frameVertical:false, framePadding:false, frameCenter:false,
 };
 
 const STORAGE_KEY='unicode-ime.preferences.v1';
@@ -61,6 +64,13 @@ export function normalizePreferences(value:unknown,browserLocale:LocaleId):Prefe
   const hanFrom=choice(stored.hanFrom,HAN_REGIONS,defaults.hanFrom);
   const hanTo=choice(stored.hanTo,HAN_REGIONS,defaults.hanTo);
   return {
+    frameStyle:choice(stored.frameStyle,FRAME_STYLES,defaults.frameStyle),
+    frameFont:choice(stored.frameFont,FRAME_FONTS,defaults.frameFont),
+    frameCustomFont:typeof stored.frameCustomFont==='string'?stored.frameCustomFont.slice(0,100):defaults.frameCustomFont,
+    frameWrap:Math.trunc(boundedNumber(stored.frameWrap,0,MAX_WRAP,defaults.frameWrap)),
+    frameVertical:boolean(stored.frameVertical,defaults.frameVertical),
+    framePadding:boolean(stored.framePadding,defaults.framePadding),
+    frameCenter:boolean(stored.frameCenter,defaults.frameCenter),
     locale:isLocaleId(stored.locale)?stored.locale:browserLocale,
     theme:choice(stored.theme,['system','light','dark'],defaults.theme),
     appearance:choice(stored.appearance,APPEARANCE_STYLES,defaults.appearance),
