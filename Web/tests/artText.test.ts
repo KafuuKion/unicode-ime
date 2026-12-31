@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fillMask, textGlyphs } from '../src/art/textArt.js';
+import { convertText, fillMask } from '../src/art/textArt.js';
 import { textMask } from '../src/art/textMask.js';
-import { initial } from '../src/art/controls.js';
-import { family } from '../src/art/output.js';
+import { initial, sets } from '../src/art/controls.js';
+import { characterSet, convert, type ArtSettings } from '../src/art/engine.js';
+import { densityLookup } from '../src/art/processing.js';
+import { family, plainText } from '../src/art/output.js';
 
 test('source and drawing font defaults are independent, with explicit local family validation', () => {
   const v = initial();
@@ -16,37 +18,86 @@ test('source and drawing font defaults are independent, with explicit local fami
   assert.equal(family('local','url(https://invalid.example)'),null);
 });
 
-test('single and cyclic fills keep whole glyphs, duplicate letters, and exclusion precedence', () => {
-  const pool = {characters:' HELL O',extra:' ☺️X',exclude:'X'};
-  assert.deepEqual(textGlyphs(pool,{fill:'single',ink:'👩🏽‍💻x'}),['👩🏽‍💻']);
-  assert.deepEqual(textGlyphs(pool,{fill:'cycle',ink:''}),['H','E','L','L','O','☺️']);
-  assert.deepEqual(textGlyphs(pool,{fill:'random',ink:''}),['H','E','L','O','☺️']);
-  assert.deepEqual(textGlyphs({...pool,characters:'é'+'é',extra:''},{fill:'cycle',ink:''}),['é','é']);
-  assert.deepEqual(textGlyphs({...pool,exclude:pool.characters+pool.extra},{fill:'density',ink:''}),[]);
+const art: ArtSettings = {
+  ...initial(), rows:1, columns:2, font:'monospace', characters:'█. ', color:false, background:'dark',
+};
+const text = { font:null, height:14, style:'solid' as const, weight:500, gap:1, wrap:0, color:'#123456' };
+const signal = new AbortController().signal;
+
+test('both sources enforce the same character limits after exclusions and deduplication',async () => {
+  const invalid = { ...art, characters:'é', extra:'é ', exclude:' ' };
+  const excessive = { ...art, characters:Array.from({length:513},(_,i)=>String.fromCodePoint(0x4e00+i)).join('') };
+  for (const generate of [
+    (settings:ArtSettings) => convert({} as HTMLCanvasElement,settings,signal),
+    (settings:ArtSettings) => convertText('A',settings,text,signal),
+  ]) {
+    await assert.rejects(generate(invalid),/^ArtError: few$/);
+    await assert.rejects(generate(excessive),/^ArtError: many$/);
+  }
 });
 
-test('a cycle consumes characters only for source strokes, including inverted fill', () => {
-  const mask = {columns:4, rows:2, coverage:Float32Array.of(1,0,1,1,0,1,1,0)};
-  const fill = (inverse:boolean) => [...fillMask(mask,'cycle',0,inverse,[2,3],[1,2,2])];
-  assert.deepEqual(fill(false),[1,0,2,2,0,1,2,0]);
-  assert.deepEqual(fill(true),[0,1,0,0,2,0,0,2]);
-  assert.deepEqual([...fillMask(mask,'single',0,false,[2],[1])],[1,0,1,1,0,1,1,0]);
-});
-
-test('random preview keeps a stable seed until explicit reshuffle', () => {
-  const mask = {columns:32, rows:1, coverage:new Float32Array(32).fill(1)};
-  const draw = (seed:number) => fillMask(mask,'random',seed,false,[4,2,3],[1,2,3]);
-  assert.deepEqual(draw(1),draw(1));
-  assert.ok(draw(1).every(i=>i>=1 && i<=3));
-  assert.ok(draw(2).some((value,i)=>value!==draw(1)[i]));
-});
-
-test('density uses measured ink rather than input order and supports pixel edges', async () => {
-  const density = [10,5,2];
+test('the lightest and heaviest cells use measured density even with no space in the set', () => {
   const mask = {columns:4, rows:1, coverage:Float32Array.of(0,.2,.5,1)};
-  assert.deepEqual([...fillMask(mask,'density',0,false,density,[])],[0,3,2,1]);
-  const dots = await textMask('A',{font:null,weight:700,wrap:12,height:18,gap:1,style:'solid'},1,new AbortController().signal);
-  const art = fillMask(dots,'density',0,false,[1,2,3,4],[]);
-  assert.ok(new Set(art).size>=3);
-  assert.ok(art.every((v,i)=>Boolean(v)===Boolean(dots.coverage[i])));
+  const lookup = densityLookup([12,7,4,2])!;
+  assert.deepEqual([...fillMask(mask,false,lookup)],[3,2,1,0]);
+  assert.deepEqual([...fillMask(mask,true,lookup)],[0,0,1,3]);
+});
+
+test('pixel lettering keeps dots in a two-tone set and grades edges in a larger set',async () => {
+  const mask = await textMask('A!',text,1,signal);
+  const two = fillMask(mask,false,densityLookup([0,1])!);
+  assert.deepEqual([...two],[...mask.coverage]);
+  const graded = fillMask(mask,false,densityLookup([0,.25,.5,.75,1])!);
+  assert.ok(new Set(graded).size >= 3);
+  assert.ok(graded.every((v,i)=>Boolean(v)===Boolean(mask.coverage[i])));
+});
+
+test('image and text share measured glyphs, dimensions, exports and blank exclusion',async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'document');
+  function context() {
+    let glyph = '';
+    return {
+      clearRect(){}, setTransform(){}, resetTransform(){}, drawImage(){},
+      measureText(){return {width:16,actualBoundingBoxLeft:8,actualBoundingBoxRight:8,
+        actualBoundingBoxAscent:12,actualBoundingBoxDescent:12};},
+      fillText(value:string){glyph=value;},
+      getImageData(_x:number,_y:number,w:number,h:number){
+        if (!glyph) return {data:Uint8ClampedArray.of(0,0,0,255,255,255,255,255)};
+        const data = new Uint8ClampedArray(w*h*4);
+        for (let i=3;i<data.length;i+=4) data[i] = glyph===' ' ? 0 : glyph==='.' ? 20 : 255;
+        return {data};
+      },
+    };
+  }
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:context})}});
+  try {
+    for (const exclude of ['',' ']) {
+      const settings = {...art, font:'Shared palette test', extra:'█x', exclude:exclude+'x'};
+      const image = await convert({width:2,height:1} as HTMLCanvasElement,settings,signal);
+      const banner = await convertText('A',settings,text,signal);
+      assert.deepEqual(image.glyphs,banner.glyphs);
+      assert.deepEqual([image.cellWidth,image.cellHeight],[banner.cellWidth,banner.cellHeight]);
+      const lightest = exclude ? '.' : ' ';
+      assert.equal(plainText(image),lightest+'█');
+      assert.equal(plainText(banner).split('\n')[0],lightest+'███'+lightest);
+    }
+    const flat = {...art, font:'Shared palette test', characters:'AB'};
+    await assert.rejects(convertText('A',flat,text,signal),/^ArtError: flat$/);
+    await assert.rejects(convert({width:2,height:1} as HTMLCanvasElement,flat,signal),/^ArtError: flat$/);
+  } finally {
+    if (previous) Object.defineProperty(globalThis,'document',previous);
+    else Reflect.deleteProperty(globalThis,'document');
+  }
+});
+
+test('shared presets contain distinct printable glyphs and explicit background space', () => {
+  for (const [key, preset] of Object.entries(sets)) {
+    if (key === 'custom') continue;
+    assert.ok(/^[ 　]/.test(preset),key);
+    assert.equal(characterSet(preset,'','').join(''),preset,key);
+  }
+  assert.equal(sets.solidBlocks,' █');
+  assert.equal(sets.fineBlocks,' ▁▂▃▄▅▆▇█');
+  assert.ok(sets.boxDrawing.includes('┼') && sets.boxDrawing.includes('╬'));
+  assert.ok(sets.geometric.includes('◆'));
 });

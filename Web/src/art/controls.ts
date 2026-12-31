@@ -2,13 +2,17 @@ import { button, element, field, input, option, paintSlider, segmented, slider, 
 import { disclosure, expand, resizeCards } from '../ui/motion.js';
 import { characterSet, MAX_COLUMNS, MAX_ROWS, type ArtSettings } from './engine.js';
 import { family, type Font } from './output.js';
-import { textGlyphs, type Fill, type TextOptions } from './textArt.js';
+import type { TextOptions } from './textArt.js';
 import type { Labels } from './labels.js';
 
 export const sets = {
   simple: ' .:-=+*#%@',
   detailed: ' .\'\x60^",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+  solidBlocks: ' █',
   blocks: ' ░▒▓█',
+  fineBlocks: ' ▁▂▃▄▅▆▇█',
+  boxDrawing: ' ─│┌┐└┘├┤┬┴┼╱╲╳━┃┏┓┗┛┣┫┳┻╋═║╔╗╚╝╠╣╦╩╬',
+  geometric: ' ⋅∙○◌◦●◯◎□▫▪■◇◆△▲▽▼◐◑◒◓',
   dots: ' ⠁⠃⠇⡇⡗⡷⡿⣿',
   binary: ' 01',
   kana: '　ノイクフタツテオカメホネキサヲワヨロミハムマアリナセモルヌチレケヒトスン',
@@ -16,6 +20,7 @@ export const sets = {
 };
 type SetId = keyof typeof sets;
 type Panel = 'layout' | 'glyphs' | 'tone' | 'style';
+const lettering = { face:'system' as Font | 'pixel', faceName:'', weight:550, height:24, style:'solid' as TextOptions['style'] };
 const tones = { exposure: 0, contrast: 10, gamma: 0.8, highlights: 0, shadows: 0, edges: 0 };
 type Tone = keyof typeof tones;
 type Numeric = Tone | 'columns' | 'rows' | 'weight' | 'height' | 'gap' | 'wrap';
@@ -25,8 +30,7 @@ export function artBackground(override: Background | null, prefersDark: boolean)
 }
 
 export const initial = () => ({
-  face:'system' as Font | 'pixel', faceName:'', weight:550, height:24, gap:1, wrap:12,
-  style:'solid' as TextOptions['style'], fill:'single' as Fill, ink:'█', seed: Math.random() * 4294967296 >>> 0, inkColor:'#277e9a',
+  ...lettering, gap:1, wrap:12, inkColor:null as string | null,
   columns: 96, rows: 52, lock: true, font: 'mono' as Font, name: '',
   background: null as Background | null, color: true, invert: false,
   preset: 'simple' as SetId, custom: sets.simple, extra: '', exclude: '', ...tones,
@@ -40,28 +44,34 @@ export class ArtControls {
   private rowControl?: (value: number) => void;
   private readonly scheme = matchMedia('(prefers-color-scheme: dark)');
   private paper?: Segmented<Background>;
+  private inkPicker?: HTMLInputElement;
   private labels!: Labels;
   constructor(private readonly changed: () => void) {
     this.scheme.addEventListener('change', () => {
       if (this.values.background !== null) return;
       this.paper?.select(this.background, true);
+      if (this.inkPicker) this.inkPicker.value = this.inkColor;
       this.changed();
     });
   }
 
   setTextMode(active: boolean): void {
     this.textMode = active;
-    this.panel = active ? 'style' : 'layout';
+    if (this.panel === 'style' || this.panel === 'tone') this.panel = active ? 'style' : 'tone';
     this.localize(this.labels);
   }
 
   get sourceLocal(): boolean { return this.values.face === 'local'; }
 
   get textOptions(): TextOptions | null {
-    const {face, faceName, weight, height, gap, wrap, style, fill, ink, seed, inkColor} = this.values;
+    const {face, faceName, weight, height, gap, wrap, style} = this.values;
     const font = face === 'pixel' ? null : family(face,faceName);
     if (!font && face !== 'pixel') return null;
-    return {font, weight, height, gap, wrap, style, fill, ink, seed, color:inkColor};
+    return {font, weight, height, gap, wrap, style, color:this.inkColor};
+  }
+
+  private get inkColor(): string {
+    return this.values.inkColor ?? (this.background === 'dark' ? '#99e6ff' : '#144565');
   }
 
   private get background(): Background {
@@ -100,7 +110,7 @@ export class ArtControls {
 
   localize(labels: Labels): void {
     this.labels = labels;
-    const keys: Panel[] = this.textMode ? ['style','glyphs','layout'] : ['layout','glyphs','tone'];
+    const keys: Panel[] = ['layout', 'glyphs', this.textMode ? 'style' : 'tone'];
     const panels = keys.map(key => this[key]());
     const activate = (key: Panel, animate = true): void => {
       if (animate && this.panel === key) return;
@@ -120,20 +130,29 @@ export class ArtControls {
     activate(this.panel, false);
   }
 
-  private layout(): HTMLElement {
+  private dimensions(): HTMLElement {
     const v = this.values, l = this.labels;
-    const body = element('div', 'art-pane');
+    const grid = element('div', 'art-dimensions');
+    if (this.textMode) {
+      grid.append(this.number('gap',0,5),this.number('wrap',0,MAX_COLUMNS),element('p','art-hint',l.manualWrap));
+      return grid;
+    }
     const lock = input('checkbox', 'switch');
     lock.setAttribute('role', 'switch');
     lock.checked = v.lock;
     lock.addEventListener('change', () => { v.lock = lock.checked; this.changed(); });
-    const grid = element('div', 'art-dimensions');
     grid.append(this.number('columns', 1, MAX_COLUMNS), this.number('rows', 1, MAX_ROWS, 1, () => {
       lock.checked = v.lock = false;
     }), field(l.ratio, lock, 'art-ratio'));
-    const type = this.fontControl(false);
-    const color = input('color','art-ink-color');
-    color.value = v.inkColor;
+    return grid;
+  }
+
+  private layout(): HTMLElement {
+    const v = this.values, l = this.labels;
+    const body = element('div', 'art-pane');
+    body.append(this.dimensions(), this.fontControl(false));
+    const color = this.inkPicker = input('color','art-ink-color');
+    color.value = this.inkColor;
     color.addEventListener('input', () => { v.inkColor = color.value; this.changed(); });
     const ink = disclosure(field(l.inkColor,color));
     expand(ink, v.color);
@@ -147,6 +166,7 @@ export class ArtControls {
     mode.select(v.color ? 'color' : 'grayscale', false);
     const paper = segmented(['dark', 'light'] as const, value => {
       v.background = value;
+      color.value = this.inkColor;
       paper.select(value, true);
       this.changed();
     });
@@ -158,8 +178,7 @@ export class ArtControls {
     inverse.setAttribute('role', 'switch');
     inverse.checked = v.invert;
     inverse.addEventListener('change', () => { v.invert = inverse.checked; this.changed(); });
-    if (!this.textMode) body.append(grid);
-    body.append(type, this.segments(l.colors, mode.root));
+    body.append(this.segments(l.colors, mode.root));
     if (this.textMode) body.append(ink);
     body.append(this.segments(l.background, paper.root), field(l.invert, inverse));
     return body;
@@ -174,7 +193,7 @@ export class ArtControls {
     }
     select.value = source ? v.face : v.font;
     const name = input('text','text-field');
-    const label = source ? l.face : this.textMode ? l.draw : l.font;
+    const label = source ? l.face : l.draw;
     name.placeholder = l.localFont;
     name.setAttribute('aria-label', label + ' (' + l.localFont + ')');
     name.value = source ? v.faceName : v.name;
@@ -214,7 +233,7 @@ export class ArtControls {
     shape.setLabels(l);
     shape.select(v.style,false);
     body.append(this.fontControl(true,sync),options,this.segments(l.style,shape.root),
-      this.number('gap',0,5),this.number('wrap',0,MAX_COLUMNS),element('p','art-hint',l.manualWrap));
+      this.resetPanel(l.resetStyle, lettering));
     sync();
     return body;
   }
@@ -253,9 +272,7 @@ export class ArtControls {
     title.append(element('span', '', l.effective), count);
     sample.append(title, actual, element('p', '', l.spaces));
     const update = (): void => {
-      const chars = this.textMode
-        ? textGlyphs({characters:this.pool, extra:v.extra, exclude:v.exclude}, v)
-        : characterSet(this.pool, v.extra, v.exclude);
+      const chars = characterSet(this.pool, v.extra, v.exclude);
       count.textContent = l.chars.replace('{count}', String(chars.length));
       actual.textContent = chars.map(c => c === ' ' ? '␣' : c).join('');
     };
@@ -278,42 +295,8 @@ export class ArtControls {
         this.changed();
       });
     }
-    const fields = [field(l.preset,preset), field(l.pool,pool,'stacked'), field(l.extra,extra), field(l.exclude,exclude), sample];
-    if (!this.textMode) {
-      update();
-      body.append(...fields);
-      return body;
-    }
-    sample.querySelector('p')!.textContent = l.textSpaces;
-    const choices = element('select');
-    for (const mode of ['single','cycle','random','density'] as const) choices.append(option(mode,l[mode]));
-    choices.value = v.fill;
-    const single = input('text','text-field');
-    single.maxLength = 64;
-    single.spellcheck = false;
-    single.value = v.ink;
-    const one = field(l.ink,single);
-    const shuffle = button(l.shuffle, () => {
-      v.seed = Math.random() * 4294967296 >>> 0;
-      this.changed();
-    }, 'pill-button art-tone-reset');
-    function sync() {
-      one.hidden = v.fill !== 'single';
-      for (const node of fields) node.hidden = v.fill === 'single';
-      shuffle.hidden = v.fill !== 'random';
-      update();
-    }
-    choices.addEventListener('change', () => {
-      v.fill = choices.value as Fill;
-      resizeCards([this.root],sync);
-      this.changed();
-    });
-    single.addEventListener('input', () => { v.ink = single.value; this.changed(); });
-    single.addEventListener('blur', () => {
-      v.ink = single.value = textGlyphs({characters:'',extra:'',exclude:''},v)[0] ?? '';
-    });
-    body.append(field(l.fill,choices),one,...fields,shuffle);
-    sync();
+    update();
+    body.append(field(l.preset, preset), field(l.pool, pool, 'stacked'), field(l.extra, extra), field(l.exclude, exclude), sample);
     return body;
   }
 
@@ -322,12 +305,16 @@ export class ArtControls {
     body.append(this.number('exposure', -2, 2, .1), this.number('contrast', -100, 100),
       this.number('gamma', .3, 3, .05), this.number('highlights', -100, 100),
       this.number('shadows', -100, 100), this.number('edges', 0, 100),
-      button(this.labels.resetTone, () => {
-        Object.assign(this.values, tones);
-        this.localize(this.labels);
-        this.changed();
-      }, 'pill-button art-tone-reset'));
+      this.resetPanel(this.labels.resetTone, tones));
     return body;
+  }
+
+  private resetPanel(label: string, defaults: typeof tones | typeof lettering): HTMLButtonElement {
+    return button(label, () => {
+      Object.assign(this.values, defaults);
+      this.localize(this.labels);
+      this.changed();
+    }, 'pill-button art-tone-reset');
   }
 
   private number(key: Numeric, min: number, max: number, step = 1, editing?: () => void): HTMLElement {

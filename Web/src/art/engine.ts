@@ -39,7 +39,7 @@ export const FONT_SIZE = 32;
 const SCRATCH_SIDE = 96;
 
 export class ArtError extends Error {
-  constructor(readonly code: 'few' | 'many' | 'tall' | 'flat' | 'emptySet' | 'textLimit' | 'missingSourceFont', readonly requiredRows?: number) {
+  constructor(readonly code: 'few' | 'many' | 'tall' | 'flat' | 'textLimit' | 'missingSourceFont', readonly requiredRows?: number) {
     super(code);
     this.name = 'ArtError';
   }
@@ -102,7 +102,7 @@ function measureGlyph(ctx: CanvasRenderingContext2D, glyph: string): GlyphMetric
   return { width, height, ink: alpha / (255 * scale ** 2) };
 }
 
-export async function measureFont(font: string, glyphs: readonly string[], signal: AbortSignal): Promise<GlyphMetrics[]> {
+async function measureFont(font: string, glyphs: readonly string[], signal: AbortSignal): Promise<GlyphMetrics[]> {
   const cached = fontCache.get(font) ?? new Map<string, GlyphMetrics>();
   fontCache.delete(font);
   fontCache.set(font, cached);
@@ -151,28 +151,34 @@ async function sampleImage(source: HTMLCanvasElement, columns: number, rows: num
   return context.getImageData(0, 0, columns, rows).data;
 }
 
-export async function convert(source: HTMLCanvasElement, settings: ArtSettings, signal: AbortSignal): Promise<ArtResult> {
+// Both image luminance and text stroke coverage address this same measured character set.
+export async function preparePalette(settings: ArtSettings, signal: AbortSignal) {
   signal.throwIfAborted();
   const glyphs = characterSet(settings.characters, settings.extra, settings.exclude);
   if (glyphs.length < 2) throw new ArtError('few');
   if (glyphs.length > MAX_GLYPHS) throw new ArtError('many');
 
-  const columns = Math.round(settings.columns);
-  if (!Number.isInteger(columns) || columns < 1 || columns > MAX_COLUMNS) throw new RangeError('Invalid art columns');
-  if (!source.width || !source.height) throw new RangeError('Empty art source');
-
   const measured = await measureFont(settings.font, glyphs, signal);
   signal.throwIfAborted();
   const cellWidth = Math.max(...measured.map(glyph => glyph.width));
   const cellHeight = Math.max(...measured.map(glyph => glyph.height));
+  const lookup = densityLookup(measured.map(glyph => glyph.ink / (cellWidth * cellHeight)));
+  if (!lookup) throw new ArtError('flat');
+  return { glyphs, cellWidth, cellHeight, lookup };
+}
+
+export async function convert(source: HTMLCanvasElement, settings: ArtSettings, signal: AbortSignal): Promise<ArtResult> {
+  const { glyphs, cellWidth, cellHeight, lookup } = await preparePalette(settings, signal);
+  const columns = Math.round(settings.columns);
+  if (!Number.isInteger(columns) || columns < 1 || columns > MAX_COLUMNS) throw new RangeError('Invalid art columns');
+  if (!source.width || !source.height) throw new RangeError('Empty art source');
+
   const rows = settings.rows === null
     ? automaticRows(source.width, source.height, columns, cellWidth, cellHeight)
     : Math.round(settings.rows);
   if (rows > MAX_ROWS) throw new ArtError('tall', rows);
   if (!Number.isInteger(rows) || rows < 1) throw new RangeError('Invalid art rows');
 
-  const lookup = densityLookup(measured.map(glyph => glyph.ink / (cellWidth * cellHeight)));
-  if (!lookup) throw new ArtError('flat');
   const pixels = await sampleImage(source, columns, rows, signal);
   const { indices, colors } = await mapPixels(pixels, columns, rows, settings, lookup, signal);
   return { columns, rows, cellWidth, cellHeight, fontSize: FONT_SIZE, font: settings.font, glyphs, indices, colors, background: settings.background };
