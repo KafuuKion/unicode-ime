@@ -2,6 +2,12 @@ import type { LocaleId } from '../localization.js';
 
 // Kept with the optional tool, so the editor does not load these strings at startup.
 const en = {
+  image: 'Image', text: 'Text', kind: 'Source', banner: 'Large banner', textInput: 'Source text', textHint: 'Enter text or paste multiple lines',
+  textInfo: 'Copy plain text, or export an image to preserve spacing and colors.', textLimit: 'Use fewer characters per line or a smaller size. Maximum 320 columns and 240 rows.',
+  face: 'Source font', weight: 'Weight', draw: 'Output font', pixel: 'Classic pixels', style: 'Style', solid: 'Solid', outline: 'Outline',
+  height: 'Glyph height', gap: 'Letter spacing', wrap: 'Per line', manualWrap: 'Wrap earlier at 320 columns. Set to 0 for manual breaks only.', fill: 'Fill', ink: 'Fill character',
+  single: 'One character', cycle: 'Repeat in order', random: 'Random', density: 'By density', shuffle: 'Shuffle', inkColor:'Ink color',
+  emptySet: 'Choose at least one visible character.', missingSourceFont: 'Enter an installed source font name.', textSpaces: 'Spaces are reserved for the background. Exclusions take priority.',
   choose: 'Choose image', source: 'Original', art: 'Art',
   remove: 'Remove image', drop: 'Drop an image here', reset: 'Reset all settings',
   local: 'Drop or paste an image. Images stay on this device.', resetDone: 'Settings reset',
@@ -27,6 +33,12 @@ const en = {
 };
 export type Labels = typeof en;
 const zh: Labels = {
+  image:'图片', text:'文字', kind:'输入来源', banner:'大型横幅', textInput:'源文字', textHint:'输入或粘贴文字，支持多行',
+  textInfo:'复制可获得纯文本，导出PNG可保留字形、间距和颜色。', textLimit:'最多320列、240行，请减少每行字数、调低字高或缩短文字。',
+  face:'源文字字体', weight:'源文字粗细', draw:'绘制字体', pixel:'经典点阵', style:'字形', solid:'实心', outline:'轮廓',
+  height:'字高', gap:'字间距', wrap:'每行字数', manualWrap:'超过320列时提前折行，填0只保留手动换行。', fill:'填充方式', ink:'填充字符',
+  single:'单字符', cycle:'循环', random:'随机', density:'按浓度', shuffle:'重新随机排列', inkColor:'文字颜色',
+  emptySet:'请至少保留一个可见字符。', missingSourceFont:'请输入本机已安装的源文字字体名称。', textSpaces:'空格用于背景。加入和排除同一字符时，优先排除。',
   choose: '选择图片', source: '原图', art: '字符画',
   remove: '移除图片', drop: '松开以导入图片', reset: '重置全部参数',
   local: '支持拖放或粘贴图片，图片仅在本机处理', resetDone: '已重置参数',
@@ -51,6 +63,12 @@ const zh: Labels = {
   chars: '{count}个字符', dimensions: '字符画尺寸',
 };
 const ja: Labels = {
+  image:'画像', text:'文字', kind:'入力形式', banner:'大文字絵', textInput:'元の文字', textHint:'複数行のテキストを入力できます',
+  textInfo:'コピーはプレーンテキストです。PNGに書き出すと配置や色を保てます。', textLimit:'最大320列、240行です。1行の文字数、文字の高さ、または入力を減らしてください。',
+  face:'元のフォント', weight:'元の文字の太さ', draw:'描画フォント', pixel:'ドット文字', style:'字形', solid:'塗りつぶし', outline:'輪郭',
+  height:'文字の高さ', gap:'字間', wrap:'1行の文字数', manualWrap:'320列で折り返します。0で入力した改行のみ使います。', fill:'塗り方', ink:'描画文字',
+  single:'1文字', cycle:'繰り返し', random:'ランダム', density:'濃淡', shuffle:'並べ替える', inkColor:'文字色',
+  emptySet:'表示できる文字を1つ以上指定してください。', missingSourceFont:'端末にある元のフォント名を入力してください。', textSpaces:'空白は背景に使います。除外指定が優先されます。',
   choose: '画像を選択', source: '元画像', art: '文字絵',
   remove: '画像を外す', drop: 'ここに画像をドロップ', reset: 'すべての設定をリセット',
   local: '画像のドロップや貼り付けに対応し、端末内で処理します', resetDone: '設定をリセットしました',

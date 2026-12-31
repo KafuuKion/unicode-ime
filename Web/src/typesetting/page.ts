@@ -9,10 +9,9 @@ import { labels } from './labels.js';
 import { LayoutOptions, layoutResult, modes, type Mode } from './layout.js';
 
 const glyphs: Record<Mode,string> = {
-  frame:'M3 4h18v16H3z M8 9h8m-4 0v7',
+  frame:'M3 4h18v16H3z M8 10V8.5h8V10M12 8.5V16M10 16h4',
   vertical:'M5 4h5m-5 5h5m-5 5h5m-5 5h5M17 4v16m-3-3 3 3 3-3',
   shape:'M12 20 4 12C-1 6 7 0 12 7c5-7 13-1 8 5Z',
-  banner:'M3 5h18v5h-5V8h-2v9h2v3H8v-3h2V8H8v2H3z',
   paragraph:'M3 5h18M6 10h12M3 15h18M8 20h8',
   divider:'M2 12h5m10 0h5M12 7l3 5-3 5-3-5z',
 };
@@ -76,10 +75,8 @@ class TypesettingPage {
       const {frameStyle,frameWrap,frameVertical,framePadding,frameCenter} = DEFAULT_PREFERENCES;
       Object.assign(prefs,{frameStyle,frameWrap,frameVertical,framePadding,frameCenter});
     } else Object.assign(this.settings[mode], new LayoutOptions()[mode]);
-    if (mode !== 'banner') {
-      prefs.frameFont = DEFAULT_PREFERENCES.frameFont;
-      prefs.frameCustomFont = '';
-    }
+    prefs.frameFont = DEFAULT_PREFERENCES.frameFont;
+    prefs.frameCustomFont = '';
     this.host.save();
     this.refresh();
   }
@@ -87,7 +84,7 @@ class TypesettingPage {
   private renderControls(): void {
     const l = labels[this.locale];
     const f = messages(this.locale).ui.frame;
-    const { mode, vertical, shape, banner, paragraph, divider } = this.settings;
+    const { mode, vertical, shape, paragraph, divider } = this.settings;
     const prefs = this.host.model.preferences;
     for (const choice of this.modes.querySelectorAll('button')) {
       const key = choice.dataset.mode as Mode;
@@ -146,18 +143,16 @@ class TypesettingPage {
       body.append(el);
       return el;
     }
-    if (mode !== 'banner') {
-      const custom = input('text','text-field');
-      custom.value = prefs.frameCustomFont;
-      custom.maxLength = 100;
-      custom.placeholder = 'Helvetica Neue';
-      custom.spellcheck = false;
-      custom.addEventListener('input', () => { prefs.frameCustomFont = custom.value; this.host.save(); this.host.update(); });
-      const name = disclosure(field(f.name,custom,'stacked'));
-      select(f.font,f.fonts,prefs.frameFont,key => { prefs.frameFont = key; if (mode !== 'frame') this.host.save(); expand(name,key==='custom'); });
-      expand(name,prefs.frameFont==='custom');
-      body.append(name);
-    }
+    const custom = input('text','text-field');
+    custom.value = prefs.frameCustomFont;
+    custom.maxLength = 100;
+    custom.placeholder = 'Helvetica Neue';
+    custom.spellcheck = false;
+    custom.addEventListener('input', () => { prefs.frameCustomFont = custom.value; this.host.save(); this.host.update(); });
+    const name = disclosure(field(f.name,custom,'stacked'));
+    select(f.font,f.fonts,prefs.frameFont,key => { prefs.frameFont = key; if (mode !== 'frame') this.host.save(); expand(name,key==='custom'); });
+    expand(name,prefs.frameFont==='custom');
+    body.append(name);
     switch (mode) {
       case 'frame': {
         select(f.style,f.styles,prefs.frameStyle,key => { prefs.frameStyle = key; sync(); });
@@ -190,13 +185,6 @@ class TypesettingPage {
         number(l.size,shape.size,5,31,n=>shape.size=n,2);
         check(l.repeat,shape.repeat,b=>shape.repeat=b);
         hint(l.shapeHint);
-        break;
-      case 'banner':
-        select(l.style,l.styles,banner.style,k=>banner.style=k);
-        character(l.ink,banner.ink,'█',s=>banner.ink=s);
-        number(l.tracking,banner.gap,0,5,n=>banner.gap=n);
-        number(l.count,banner.wrap,0,MAX_WRAP,n=>banner.wrap=n);
-        hint(l.bannerHint);
         break;
       case 'paragraph':
         select(l.align,l.horizontal,paragraph.align,k=>paragraph.align=k);

@@ -364,9 +364,14 @@ dialog::backdrop { display: none; }
   transition: color 200ms ease, background-color 200ms ease;
 }
 .nav-item .icon { inline-size: 24px; block-size: 24px; }
+.icon-yen, .icon-kaomoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-yen { font: 450 22px/1 var(--font); }
 .icon-kaomoji {
-  display: grid;
-  place-content: center;
+  gap: 1.5px;
   white-space: nowrap;
   font: 650 15px/1 var(--font);
   translate: 0 -1px;

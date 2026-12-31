@@ -35,11 +35,11 @@ export interface ArtResult {
 export const MAX_GLYPHS = 512;
 export const MAX_COLUMNS = 320;
 export const MAX_ROWS = 240;
-const FONT_SIZE = 32;
+export const FONT_SIZE = 32;
 const SCRATCH_SIDE = 96;
 
 export class ArtError extends Error {
-  constructor(readonly code: 'few' | 'many' | 'tall' | 'flat', readonly requiredRows?: number) {
+  constructor(readonly code: 'few' | 'many' | 'tall' | 'flat' | 'emptySet' | 'textLimit' | 'missingSourceFont', readonly requiredRows?: number) {
     super(code);
     this.name = 'ArtError';
   }
@@ -102,7 +102,7 @@ function measureGlyph(ctx: CanvasRenderingContext2D, glyph: string): GlyphMetric
   return { width, height, ink: alpha / (255 * scale ** 2) };
 }
 
-async function measureFont(font: string, glyphs: readonly string[], signal: AbortSignal): Promise<GlyphMetrics[]> {
+export async function measureFont(font: string, glyphs: readonly string[], signal: AbortSignal): Promise<GlyphMetrics[]> {
   const cached = fontCache.get(font) ?? new Map<string, GlyphMetrics>();
   fontCache.delete(font);
   fontCache.set(font, cached);

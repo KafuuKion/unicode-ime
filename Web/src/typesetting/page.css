@@ -10,7 +10,7 @@
 .layout-modes {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(6, minmax(0,1fr));
+  grid-template-columns: repeat(5, minmax(0,1fr));
   gap: 4px;
   padding: 6px;
 }
@@ -64,7 +64,6 @@
   justify-content: safe center;
   grid-template-columns: max-content;
 }
-.result-output.banner-text { font-size: 12px; line-height: 1; }
 .layout-settings { min-inline-size: 0; padding: 6px 18px 16px; }
 .layout-settings .controls-body { grid-template-columns: minmax(0, 1fr); }
 .layout-settings .field { gap: 8px; min-inline-size: 0; }
@@ -95,11 +94,11 @@
   .typesetting-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + var(--mobile-shelf-height) + 20px); }
   .layout-preview .result-actions { gap: 6px; padding: 4px 10px 10px; }
   .layout-preview .result-head { padding: 12px 16px; }
-
 }
 @media (max-width: 599px) {
-  .layout-modes { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .layout-mode { flex-direction: row; min-block-size: 42px; gap: 5px; }
+  .layout-modes { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .layout-mode { grid-column: span 2; flex-direction: row; min-block-size: 44px; gap: 5px; }
+  .layout-mode:nth-last-child(-n+2) { grid-column: span 3; }
   .layout-mode .icon { inline-size: 17px; block-size: 17px; }
 }
 @media (max-width: 365px) {

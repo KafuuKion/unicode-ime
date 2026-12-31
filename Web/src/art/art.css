@@ -222,3 +222,44 @@
 @media (forced-colors: active) {
   .art-controls, .art-drop, .art-format, .art-stage { border: 1px solid ButtonText; }
 }
+
+.art-kind {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 340px);
+  justify-self: center;
+}
+.art-kind .segment { min-block-size: 38px; }
+.art-text-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 9px; margin-block-end: 14px; }
+.art-text-head .art-expand { position: static; }
+.art-text-head textarea { grid-column: 1 / -1; }
+@media (max-width: 919px) {
+  .art-open:lang(zh) .art-number { grid-template-columns: 5.2em minmax(0,1fr) auto; }
+}
+.art-text-head textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 74px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.art-ink-color {
+  inline-size: 62px;
+  block-size: 34px;
+  border: none;
+  border-radius: 12px;
+  background: var(--field);
+  cursor: pointer;
+}
+.art-ink-color::-webkit-color-swatch { border: none; border-radius: 8px; }
+.art-hint { padding-block: 10px; color: var(--ink-2); font-size: 13px; }
+.art-pane .disclosure:not(.open) { border-top: 0; }
+.art-type .field { gap: 10px; }
+.art-type .field-label { overflow-wrap: anywhere; }
+.art-pane .art-number-head { min-inline-size: 0; overflow-wrap: anywhere; }
+@media (max-width: 759px) {
+  .art-kind .segment { min-block-size: 34px; }
+  .art-text-head { gap: 6px; margin-block-end: 10px; }
+  .art-text-head textarea { min-block-size: 60px; font-size: 17px; padding: 7px 10px; }
+}

@@ -6,8 +6,8 @@ import { button, element, icon, layerVisibility, moveIndicator, type IconName } 
 const PRIMARY_SECTIONS = ['styles', 'transformations', 'escapes'] as const;
 const MORE_SECTIONS = standaloneSections;
 const ALL_SECTIONS = [...PRIMARY_SECTIONS, ...MORE_SECTIONS] as const;
-const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji'>, IconName> = {
-  styles: 'style', transformations: 'transform', escapes: 'code', typesetting: 'typesetting', art: 'art', choyen: 'yen',
+const SECTION_ICONS: Record<Exclude<SectionId, 'kaomoji' | 'choyen'>, IconName> = {
+  styles: 'style', transformations: 'transform', escapes: 'code', typesetting: 'typesetting', art: 'art',
 };
 
 interface NavEntry {
@@ -18,8 +18,10 @@ interface NavEntry {
 }
 
 function sectionIcon(section: SectionId): SVGSVGElement | HTMLSpanElement {
-  if (section !== 'kaomoji') return icon(SECTION_ICONS[section]);
-  const mark = element('span', 'icon icon-kaomoji', '|ω･)');
+  if (section !== 'kaomoji' && section !== 'choyen') return icon(SECTION_ICONS[section]);
+  const mark = element('span', section === 'kaomoji' ? 'icon icon-kaomoji' : 'icon icon-yen');
+  if (section === 'kaomoji') mark.append(element('span', '', '|'), 'ω･)');
+  else mark.textContent = '¥';
   mark.setAttribute('aria-hidden', 'true');
   return mark;
 }

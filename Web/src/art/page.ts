@@ -1,5 +1,7 @@
 import { messages, type LocaleId } from '../localization.js';
 import { button, element, icon, iconButton, input, isEditableTarget, segmented, setIconLabel } from '../ui/dom.js';
+import type { EditorHost } from '../ui/standalone.js';
+import { convertText } from './textArt.js';
 import { ArtControls } from './controls.js';
 import { ArtError, convert, type ArtResult } from './engine.js';
 import { labels } from './labels.js';
@@ -28,6 +30,13 @@ export class ArtPage {
   private locale: LocaleId = 'en';
   private active = false;
   private mode: Mode = 'art';
+  private textMode = false;
+  private initialized = false;
+  private readonly kind = segmented(['image','text'] as const, value => this.switchSource(value === 'text'));
+  private readonly imageHead = element('div', 'art-head');
+  private readonly textHead = element('div','art-text-head');
+  private readonly textTitle = element('label','art-meta');
+  private readonly text = element('textarea','text-field');
   private source: Source | null = null;
   private result: ArtResult | null = null;
   private picture: HTMLCanvasElement | null = null;
@@ -66,7 +75,7 @@ export class ArtPage {
   private failed: ArtError | 'unavailable' | 'failed' | null = null;
   private depth = 0;
 
-  constructor(private readonly root: HTMLElement, tools: HTMLElement, private readonly toast: Toast) {
+  constructor(private readonly root: HTMLElement, tools: HTMLElement, private readonly toast: Toast, private readonly host: EditorHost) {
     this.file.type = 'file';
     this.file.accept = 'image/*';
     this.file.hidden = true;
@@ -78,7 +87,15 @@ export class ArtPage {
     tools.replaceChildren(this.reset, this.choose, this.file);
     const side = element('div', 'art-side');
     const preview = element('div', 'list art-preview');
-    const head = element('div', 'art-head');
+    const head = this.imageHead;
+    this.kind.root.classList.add('art-kind');
+    this.textHead.hidden = true;
+    this.text.id = 'art-source-text';
+    this.textTitle.htmlFor = this.text.id;
+    this.text.rows = 2;
+    this.text.spellcheck = false;
+    this.text.addEventListener('input', () => this.schedule());
+    this.textHead.append(this.textTitle,this.text);
     const id = element('div', 'art-id');
     this.thumb.width = 88;
     this.thumb.height = 88;
@@ -90,7 +107,7 @@ export class ArtPage {
     this.stage.append(this.viewer, this.expand, this.status);
     const foot = element('div', 'art-foot');
     foot.append(this.size, this.copy, this.download);
-    preview.append(head, this.stage, foot);
+    preview.append(head, this.textHead, this.stage, foot);
     side.append(preview, this.info);
     this.dialog.addEventListener('click', event => {
       if (event.target !== this.dialog) return;
@@ -104,7 +121,7 @@ export class ArtPage {
     });
     this.drop.hidden = true;
     this.drop.setAttribute('aria-hidden', 'true');
-    root.replaceChildren(side, this.controls.root, this.drop, this.dialog);
+    root.replaceChildren(this.kind.root,side, this.controls.root, this.drop, this.dialog);
     this.listenForImages();
   }
 
@@ -123,7 +140,11 @@ export class ArtPage {
     setIconLabel(this.remove, l.remove);
     setIconLabel(this.expand, l.expand);
     this.size.title = l.dimensions;
-    this.info.textContent = l.local;
+    this.kind.setLabels(l);
+    this.kind.root.setAttribute('aria-label',l.kind);
+    this.textTitle.textContent = l.banner;
+    this.text.setAttribute('aria-label',l.textInput);
+    this.text.placeholder = l.textHint;
     this.drop.replaceChildren(glyph('photo'), l.drop);
     this.describe();
     this.display();
@@ -139,13 +160,30 @@ export class ArtPage {
       this.render?.abort();
       this.exporting?.abort();
       window.clearTimeout(this.timer);
-    } else if (!this.source) void this.open();
+    } else if (!this.textMode && !this.source) void this.open();
     else if (this.dirty) this.schedule(0);
     else this.display();
   }
 
+  private switchSource(text: boolean): void {
+    if (this.textMode === text) return;
+    this.cancelOpen();
+    this.mode = 'art';
+    this.textMode = text;
+    if (text && !this.initialized) {
+      this.text.value = this.host.model.target().text;
+      this.initialized = true;
+    }
+    this.controls.setTextMode(text);
+    if (this.picture) this.picture.width = 0;
+    this.picture = null;
+    this.describe();
+    this.schedule(0);
+    if (!text && !this.source) void this.open();
+  }
+
   private listenForImages(): void {
-    const available = (): boolean => this.active && !this.root.inert && !this.dialog.open;
+    const available = (): boolean => this.active && !this.textMode && !this.root.inert && !this.dialog.open;
     document.addEventListener('paste', event => {
       if (!available() || isEditableTarget(event.target)) return;
       const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith('image/'));
@@ -180,6 +218,16 @@ export class ArtPage {
   }
 
   private describe(): void {
+    this.kind.select(this.textMode ? 'text' : 'image',this.active);
+    this.choose.hidden = this.imageHead.hidden = this.textMode;
+    this.textHead.hidden = !this.textMode;
+    if (this.textMode) this.textTitle.after(this.expand);
+    else this.viewer.after(this.expand);
+    this.info.textContent = this.textMode ? this.l.textInfo : this.l.local;
+    if (this.textMode) {
+      this.stage.style.setProperty('--image-ratio','2');
+      return;
+    }
     this.thumb.hidden = this.modes.root.hidden = !this.source;
     this.remove.hidden = !this.source?.name;
     if (!this.source) {
@@ -231,16 +279,21 @@ export class ArtPage {
   private schedule(delay = 65): void {
     this.render?.abort();
     this.exporting?.abort();
-    this.dirty = !!this.source;
+    this.dirty = this.textMode ? !!this.text.value.trim() : !!this.source;
+    if (this.textMode) {
+      const options = this.controls.textOptions;
+      this.text.style.fontFamily = options?.font ?? 'var(--mono)';
+      this.text.style.fontWeight = options?.font ? String(options.weight) : '400';
+    }
     this.failed = null;
     this.result = null;
     window.clearTimeout(this.timer);
-    if (this.active && this.source) this.timer = window.setTimeout(() => void this.generate(), delay);
+    if (this.active && this.dirty) this.timer = window.setTimeout(() => void this.generate(), delay);
     this.display();
   }
 
   private async generate(): Promise<void> {
-    if (!this.source) return;
+    if (!this.dirty) return;
     const task = this.render = new AbortController();
     const settings = this.controls.settings;
     try {
@@ -248,16 +301,28 @@ export class ArtPage {
         this.failed = 'unavailable';
         return;
       }
-      const art = await convert(this.source.canvas, settings, task.signal);
+      let art: ArtResult;
+      if (this.textMode) {
+        const options = this.controls.textOptions;
+        if (!options || (this.controls.sourceLocal && (!options.font || !isInstalled(options.font)))) {
+          throw new ArtError('missingSourceFont');
+        }
+        art = await convertText(this.text.value, settings, options, task.signal);
+      } else {
+        if (!this.source) return;
+        art = await convert(this.source.canvas, settings, task.signal);
+      }
       const picture = await paint(art, task.signal);
       if (task.signal.aborted) { picture.width = 0; return; }
       this.result = art;
       if (this.picture) this.picture.width = 0;
       this.picture = picture;
-      this.controls.reportRows(art.rows);
+      if (this.textMode) {
+        this.stage.style.setProperty('--image-ratio',String(Math.max(1,Math.min(2.5,picture.width/picture.height))));
+      } else this.controls.reportRows(art.rows);
     } catch (e) {
       if (task.signal.aborted) return;
-      this.failed = e instanceof ArtError ? e : 'failed';
+      this.failed = e instanceof ArtError ? e : this.textMode && e instanceof RangeError ? new ArtError('textLimit') : 'failed';
     } finally {
       if (!task.signal.aborted) {
         this.dirty = false;
@@ -270,7 +335,8 @@ export class ArtPage {
     const l = this.l, art = this.result;
     this.modes.select(this.mode, this.active);
     const original = this.mode === 'source';
-    const canvas = original ? this.source?.canvas : this.failed ? null : this.picture;
+    const empty = this.textMode ? !this.text.value.trim() : !this.source;
+    const canvas = original ? this.source?.canvas : this.failed || empty ? null : this.picture;
     if (!this.dialog.open) {
       if (canvas) {
         canvas.setAttribute('aria-label', original ? l.source : l.art);
@@ -281,7 +347,7 @@ export class ArtPage {
     this.copy.disabled = this.download.disabled = !art || !!this.opening || !!this.exporting;
     this.expand.disabled = !canvas || !!this.opening || (!original && !art);
     this.size.textContent = art ? art.columns + ' × ' + art.rows : '…';
-    let status = this.opening ? l.loading : !this.source ? l.choose : this.exporting ? l.exporting : this.dirty && !this.picture ? l.processing : '';
+    let status = this.opening ? l.loading : empty ? (this.textMode ? l.textHint : l.choose) : this.exporting ? l.exporting : this.dirty && !this.picture ? l.processing : '';
     if (this.failed && !this.opening) {
       status = this.failed instanceof ArtError
         ? l[this.failed.code].replace('{rows}', String(this.failed.requiredRows)) : l[this.failed];
@@ -350,14 +416,13 @@ export class ArtPage {
   }
 
   private async save(art: ArtResult, format: Format): Promise<void> {
-    if (!this.source) return;
     const task = this.exporting = new AbortController();
     this.display();
     try {
       const blob = await exportFile(art, format, task.signal);
       if (task.signal.aborted) return;
       const anchor = element('a');
-      const stem = this.source.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100) || 'unicode';
+      const stem = this.textMode ? 'banner' : this.source?.name.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100) || 'unicode';
       anchor.download = stem + '-art.' + format;
       anchor.href = URL.createObjectURL(blob);
       document.body.append(anchor);
@@ -373,7 +438,7 @@ export class ArtPage {
 }
 
 let styles: Promise<void> | undefined;
-export async function mount(root: HTMLElement, tools: HTMLElement, toast: Toast): Promise<ArtPage> {
+export async function mount(root: HTMLElement, tools: HTMLElement, toast: Toast, host: EditorHost): Promise<ArtPage> {
   styles ??= new Promise<void>((resolve, reject) => {
     const link = element('link');
     link.rel = 'stylesheet';
@@ -383,5 +448,5 @@ export async function mount(root: HTMLElement, tools: HTMLElement, toast: Toast)
     document.head.append(link);
   });
   await styles;
-  return new ArtPage(root, tools, toast);
+  return new ArtPage(root, tools, toast, host);
 }

@@ -9,8 +9,9 @@ import { frameMeasure } from '../src/typesetting/metrics.js';
 
 const measure = frameMeasure('sans-serif');
 
-test('all six text layouts are reachable with selection, localization, clear and restore', () => {
+test('all five text layouts are reachable with selection, localization, clear and restore', () => {
   assert.equal(sectionFromHash('#typesetting'),'typesetting');
+  assert.deepEqual(modes, ['frame','vertical','shape','paragraph','divider']);
   const settings = new LayoutOptions();
   const model = new AppModel();
   model.activeSection = 'typesetting';
@@ -23,7 +24,7 @@ test('all six text layouts are reachable with selection, localization, clear and
       assert.equal(result.scope,'selection');
       assert.ok(result.operation && result.output);
       assert.equal(result.error,null);
-      assert.equal(result.layout?.banner,mode==='banner');
+      assert.equal(result.layout?.font,'sans-serif');
       model.rememberStyle(result.output);
       assert.equal(model.restored(result.output),'Hi');
     }
@@ -51,13 +52,4 @@ test('heading dividers respect full-width lengths, preserve blank lines and neve
   const d = {mark:'=',width:5,position:'both' as const};
   assert.equal(dividers('春\n\n夏',d,measure),'=== 春 ===\n\n=== 夏 ===');
   assert.equal(dividers('春夏秋冬',{...d,width:2,position:'after'},measure),'春夏秋冬 =');
-});
-
-test('the default banner fits the starter text into a single block', () => {
-  const model = new AppModel();
-  model.activeSection = 'typesetting';
-  model.replaceDraft('Unicode IME','Edit');
-  const settings = new LayoutOptions();
-  settings.mode = 'banner';
-  assert.equal(layoutResult(model,'zh-Hans',settings).output.split('\n').length,7);
 });

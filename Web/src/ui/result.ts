@@ -11,7 +11,7 @@ import { conversionErrorMessage, escapeIssueMessage, messages, type LocaleId } f
 import type { AppModel, HanDictionaryStatus } from '../state/model.js';
 
 export interface Result {
-  readonly layout?: { font: string; compact: boolean; banner: boolean };
+  readonly layout?: { font: string; compact: boolean };
   readonly output: string;
   /** Name of the operation that produced the output, e.g. "Sans Bold" or "Encode". */
   readonly operation: string;
