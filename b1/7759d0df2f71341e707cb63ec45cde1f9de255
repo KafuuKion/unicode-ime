@@ -1,0 +1,43 @@
+Web/scripts/build-grid-font.py
+  s_1934a83848e07c::t_50c6d875ba7093 1-59
+Web/scripts/build.mjs
+  s_1934a83848e07c::t_83170bbce0823b 61
+Web/src/art/art.css
+  s_1934a83848e07c::t_ac867a9a804ff5 1-7,95,165
+Web/src/art/blocks.ts
+  s_1934a83848e07c::t_d5d8f0d21f2cc2 15-17,19-20,25-26,48-49,63-111
+Web/src/art/controls.ts
+  s_1934a83848e07c::t_aba01df407fca8 39,106,280-281,304,323
+Web/src/art/engine.ts
+  s_1934a83848e07c::t_bc0a4495b29c5e 1,188
+Web/src/art/labels.ts
+  s_1934a83848e07c::t_26a97b7f34fb49 24,60,95
+Web/src/art/page.ts
+  s_1934a83848e07c::t_686ff5155fd002 393-395,400
+Web/src/art/processing.ts
+  s_1934a83848e07c::t_a1ca55e09698d5 1,100,103,106,114,124
+Web/src/art/textArt.ts
+  s_1934a83848e07c::t_a6e93800c4ce77 1,30-31,34
+Web/src/art/textMask.ts
+  s_1934a83848e07c::t_db498e1cf90191 1,26,123,153-154,171,176,263,273
+Web/tests/artBlocks.test.ts
+  s_1934a83848e07c::t_3778be81a58c54 3,10,18-23,25,28-29,62-73
+Web/tests/artText.test.ts
+  s_1934a83848e07c::t_56717fad4a6418 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "b17759d0df2f71341e707cb63ec45cde1f9de255",
+  "prompts": {},
+  "sessions": {
+    "s_1934a83848e07c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb6e-686d-7221-820a-6564fa0d4090",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <author@users.noreply.invalid>"
+    }
+  }
+}
