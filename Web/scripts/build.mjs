@@ -58,6 +58,7 @@ await Promise.all([
   cp('src/typesetting/page.css', join(typesetting, 'page.css')),
   cp('src/art/art.css', join(artPage, 'art.css')),
   cp('src/art/sample.avif', sample),
+  cp('src/art/IMEGrid.ttf', join(artPage, 'IMEGrid.ttf')),
   writeFile(`${out}/index.html`,html),
   ...Object.entries(shellFiles).map(([name, source]) => cp(source, join(out, name))),
   ...Object.entries(stageFiles).map(async ([id, name]) => {

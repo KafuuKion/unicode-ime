@@ -390,13 +390,14 @@ export class ArtPage {
   }
 
   private async copyText(): Promise<void> {
-    if (!this.result) return;
-    const text = plainText(this.result);
+    const result = this.result;
+    if (!result) return;
+    const text = plainText(result);
     try {
       await navigator.clipboard.writeText(text);
       this.toast(this.l.copied);
     } catch {
-      if (!this.active) return;
+      if (!this.active || result !== this.result || this.dialog.open) return;
       const box = element('textarea', 'art-manual text-field');
       box.readOnly = true;
       box.value = text;

@@ -1,4 +1,4 @@
-import { gridIndex } from './blocks.js';
+import { blockIndex, sampleRows, fullIndex } from './blocks.js';
 import { graphemes } from '../core/unicode.js';
 import { MAX_COLUMNS, MAX_ROWS } from './engine.js';
 import { frameBudget } from './processing.js';
@@ -23,7 +23,7 @@ export interface TextMask {
   columns: number;
   rows: number;
   coverage: Float32Array;
-  blocks?: Uint8Array;
+  blocks?: Uint16Array;
 }
 
 // Original 5 × 7 lettering. Each number encodes one row from left (16) to right (1).
@@ -120,6 +120,7 @@ function outline(source: TextMask, scale: number): TextMask {
 async function sampler(glyphs: Set<string>, options: MaskOptions, height: number,
   aspect: number, grid:number, checkpoint: () => Promise<void> | undefined) {
   const canvas = document.createElement('canvas');
+  const subRows = sampleRows(grid);
   const scale = grid===3 ? 6 : 4;
   canvas.width = MAX_COLUMNS * scale;
   canvas.height = height * scale;
@@ -149,8 +150,8 @@ async function sampler(glyphs: Set<string>, options: MaskOptions, height: number
     const columns = Math.max(1, Math.ceil(width * sx - 1e-9));
     if (columns > MAX_COLUMNS) throw new RangeError();
     const coverage = new Float32Array(columns * height);
-    const blocks = grid ? new Uint8Array(coverage.length) : null;
-    const samples = new Float32Array(2*grid);
+    const blocks = grid ? new Uint16Array(coverage.length) : null;
+    const samples = new Float32Array(2*subRows);
     const pixelWidth = columns * scale;
     ctx.clearRect(0, 0, pixelWidth, canvas.height);
     ctx.setTransform(sx * scale, 0, 0, sy * scale, 0, 0);
@@ -167,12 +168,12 @@ async function sampler(glyphs: Set<string>, options: MaskOptions, height: number
             const a = data[start + dx * 4]!;
             alpha += a;
             if (blocks) {
-              const k = Math.floor(dy*grid/scale)*2 + Math.floor(dx*2/scale);
+              const k = Math.floor(dy*subRows/scale)*2 + Math.floor(dx*2/scale);
               samples[k] = samples[k]! + a * samples.length / (255*scale*scale);
             }
           }
         }
-        if (blocks) blocks[y*columns+x] = gridIndex(samples);
+        if (blocks) blocks[y*columns+x] = blockIndex(samples,grid);
         coverage[y * columns + x] = alpha / (255 * scale * scale);
       }
     }
@@ -259,7 +260,7 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
     line.reduce((width, tile) => width + tile.columns + gap, -gap)));
   const rows = output.length * (lineHeight + 1) - 1;
   const coverage = new Float32Array(rows * columns);
-  const blocks = grid ? new Uint8Array(coverage.length) : null;
+  const blocks = grid ? new Uint16Array(coverage.length) : null;
   for (const [index, line] of output.entries()) {
     let x = 0;
     for (const tile of line) {
@@ -269,7 +270,7 @@ export async function textMask(text: string, options: MaskOptions, aspect: numbe
         coverage.set(tile.coverage.subarray(start, start + tile.columns), dst);
         if (blocks) {
           if (tile.blocks) blocks.set(tile.blocks.subarray(start,start+tile.columns),dst);
-          else for (let j=0;j<tile.columns;j++) if (coverage[dst+j]) blocks[dst+j]=(1<<(2*grid))-1;
+          else for (let j=0;j<tile.columns;j++) if (coverage[dst+j]) blocks[dst+j]=fullIndex(grid);
         }
       }
       x += tile.columns + gap;

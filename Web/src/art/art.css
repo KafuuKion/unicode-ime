@@ -1,3 +1,10 @@
+/* The font covers only block elements. Other characters keep the chosen face. */
+@font-face {
+  font-family: "IME Grid";
+  src: url("./IMEGrid.ttf") format("truetype");
+  unicode-range: U+2580-259F, U+1CD00-1CDE5, U+1CEA0-1CEAF, U+1FB00-1FB3B, U+1FB82-1FB85, U+1FBE6-1FBE7;
+  font-display: swap;
+}
 /* The preview stays in reach while the controls change. A single canvas carries the whole grid. */
 .art-open .main { --column: 1100px; gap: 22px; padding-block-end: 32px; }
 .art-open .notices { inset-block-end: calc(var(--visual-viewport-bottom) + 32px); }
@@ -85,7 +92,7 @@
 }
 .art-paper [data-value="light"]::before { background: white; }
 .art-characters .field.stacked { gap: 7px; align-items: stretch; }
-.art-characters .text-field { font-family: var(--mono); }
+.art-characters .text-field { font-family: "IME Grid", var(--mono); }
 .art-characters .field > textarea { flex: none; inline-size: 100%; resize: vertical; padding: 10px 12px; line-height: 1.4; }
 .art-characters input.text-field { min-inline-size: 0; inline-size: 50%; flex: 0 0 50%; }
 .art-alphabet { padding-block: 14px 12px; }
@@ -155,7 +162,7 @@
 .art-dialog.art-large { inline-size: 96vw; block-size: 92dvh; }
 .art-zoom { overflow: auto; flex: 1; min-block-size: 0; border-radius: var(--radius-s); background: var(--well); }
 .art-zoom.art-native canvas { inline-size: auto; block-size: auto; margin: auto; }
-.art-manual { font: 14px/1.22 var(--mono); white-space: pre; resize: none; padding: 10px; block-size: 46dvh; }
+.art-manual { font: 14px/1.22 "IME Grid", var(--mono); white-space: pre; resize: none; padding: 10px; block-size: 46dvh; }
 .art-formats { overflow: auto; display: grid; gap: 10px; padding: 5px; }
 .art-format { justify-content: start; gap: 10px; padding: 12px 16px; text-align: start; font-size: 15px; }
 .art-format span { color: var(--ink); font-weight: 450; }

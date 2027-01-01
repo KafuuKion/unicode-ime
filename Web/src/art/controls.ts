@@ -36,7 +36,7 @@ export const initial = () => ({
   ...lettering, gap:1, wrap:12, inkColor:null as string | null,
   columns: 96, rows: 52, lock: true, font: 'mono' as Font, name: '',
   background: null as Background | null, color: true, invert: false,
-  vertical:false, grid:'quarters' as 'quarters'|'sixths'|'eighths',
+  direction:'auto' as 'auto'|'horizontal'|'vertical', grid:'quarters' as 'quarters'|'sixths'|'eighths',
   preset: 'simple' as SetId, custom: sets.simple, extra: '', exclude: '', ...tones,
 });
 
@@ -103,7 +103,7 @@ export class ArtControls {
   private get pool(): string {
     const v = this.values;
     if (v.preset === 'custom') return v.custom;
-    if (v.preset === 'fineBlocks' && v.vertical) return blockSets.verticalBlocks;
+    if (v.preset === 'fineBlocks' && v.direction !== 'auto') return blockSets[v.direction];
     if (v.preset === 'precisionBlocks') return blockSets[v.grid];
     return sets[v.preset];
   }
@@ -277,8 +277,8 @@ export class ArtControls {
     for (const key of Object.keys(sets) as SetId[]) preset.append(option(key, l[key]));
     preset.value = v.preset;
     const direction = element('select');
-    direction.append(option('horizontal',l.horizontal),option('vertical',l.vertical));
-    direction.value = v.vertical ? 'vertical' : 'horizontal';
+    direction.append(option('auto',l.autoDirection),option('horizontal',l.horizontal),option('vertical',l.vertical));
+    direction.value = v.direction;
     const directionRow = field(l.blockDirection,direction);
     const grid = element('select');
     grid.append(option('quarters','2×2'), option('sixths','2×3'), option('eighths','2×4'));
@@ -301,7 +301,7 @@ export class ArtControls {
     const count = element('span');
     const actual = element('code');
     const showFont = () => {
-      actual.style.fontFamily = family(v.font,v.name) ?? '';
+      actual.style.fontFamily = '"IME Grid", ' + (family(v.font,v.name) ?? 'monospace');
     };
     if (this.textMode) {
       body.append(this.fontControl(true, () => this.syncLettering()), element('p','art-hint',l.faceHelp));
@@ -320,7 +320,7 @@ export class ArtControls {
       actual.textContent = chars.map(c => c === ' ' ? '␣' : c).join('');
     };
     for (const control of [preset,direction,grid]) control.addEventListener('change', () => {
-      v.vertical = direction.value === 'vertical';
+      v.direction = direction.value as typeof v.direction;
       v.grid = grid.value as typeof v.grid;
       v.preset = preset.value as SetId;
       pool.value = this.pool;

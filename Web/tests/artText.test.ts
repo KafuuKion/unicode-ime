@@ -97,7 +97,7 @@ test('shared presets contain distinct printable glyphs and explicit background s
     assert.equal(characterSet(preset,'','').join(''),preset,key);
   }
   assert.equal(sets.solidBlocks,' █');
-  assert.equal(sets.fineBlocks,' ▁▂▃▄▅▆▇█');
+  assert.equal(sets.fineBlocks,' ▁▂▃▄▅▆▇█▏▎▍▌▋▊▉');
   assert.ok(sets.boxDrawing.includes('┼') && sets.boxDrawing.includes('╬'));
   assert.ok(sets.geometric.includes('◆'));
 });

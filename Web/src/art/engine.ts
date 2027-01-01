@@ -1,4 +1,4 @@
-import { blockDensity, gridRows } from './blocks.js';
+import { blockDensity, gridRows, sampleRows } from './blocks.js';
 import { graphemes } from '../core/unicode.js';
 import { automaticRows, densityLookup, frameBudget, mapPixels } from './processing.js';
 
@@ -185,7 +185,7 @@ export async function convert(source: HTMLCanvasElement, settings: ArtSettings, 
   if (!Number.isInteger(rows) || rows < 1) throw new RangeError('Invalid art rows');
 
   const grid = gridRows(glyphs);
-  const pixels = await sampleImage(source, grid ? columns*2 : columns, rows*(grid||1), signal);
+  const pixels = await sampleImage(source, grid ? columns*2 : columns, rows*(sampleRows(grid)||1), signal);
   const { indices, colors } = await mapPixels(pixels, columns, rows, settings, lookup, signal, grid);
   return { columns, rows, cellWidth, cellHeight, fontSize: FONT_SIZE, font: settings.font, glyphs, indices, colors, background: settings.background };
 }
